@@ -2,7 +2,7 @@
 
 ## Status
 
-Designed
+In Progress
 
 ## Problem
 
@@ -20,7 +20,7 @@ It is for more than one purpose: a first insight, an introduction, a full lesson
 
 Option 2. The engine is vendored at a fixed commit under its MIT license, so updates elsewhere cannot break a lesson. Upstream: https://github.com/Aaryan1524/Visualize, commit `7acb74bc8aa800a1290f4f4fcf1f7b352c13e29b`.
 
-`prototype/` holds the working prototype. It is the reference for behaviour, not for structure: its code and comments are German, it imports from `~/.claude/skills/visualize`, and it is deleted once the plugin does everything it does.
+The first prototype was the reference for behaviour. It is in the history up to commit `fff71df` and was deleted once the plugin did everything it did.
 
 ## Solution
 
@@ -46,16 +46,16 @@ Option 2. The engine is vendored at a fixed commit under its MIT license, so upd
 
 ### Voice and hearing
 
-- Speech: Pocket TTS by Kyutai, release v4.0.2, standalone binaries for each system, checked by SHA-256 (in `prototype/voice.mjs`). Voices `eve` (female) and `michael` (male), both from VCTK, CC BY 4.0. The German model is `--language german`, the English one is the default.
+- Speech: Pocket TTS by Kyutai, release v4.0.2, standalone binaries for each system, checked by SHA-256 (in `src/speech/voice.js`). Voices `eve` (female) and `michael` (male), both from VCTK, CC BY 4.0. The German model is `--language german`, the English one is the default.
 - Not `juergen`: no license statement was found for it. Not `cosette` and `jean`: their samples are non-commercial.
-- **The speech model drops digits and misreads abbreviations.** "Pumpe 7" lost the 7, "KI" became "Kie". Numbers are written out and abbreviations spelled "K.I."; a Q is only clear as "E Ku", without periods. See `prototype/umschrift.mjs` and its test. Found by transcribing every sentence back to text; keep that check.
+- **The speech model drops digits and misreads abbreviations.** "Pumpe 7" lost the 7, "KI" became "Kie". Numbers are written out and abbreviations spelled "K.I."; a Q is only clear as "E Ku", without periods. See `languages/de/speech.js` and its test. Found by transcribing every sentence back to text; keep that check.
 - Hearing: Parakeet TDT 0.6b v3 (int8) through `sherpa-onnx-node` 2.0.4, 25 European languages, CC BY 4.0, about 670 MB once. Under 0.1 s for a question. Standard German works perfectly in the owner's test. Dialects are untested.
 - `ffmpeg` makes the audio about eight times smaller when it is there. Without it the page carries WAV.
 - Attribution stands behind the sources button. It is required by CC BY.
 
 ### Safety of the live link
 
-Local server on 127.0.0.1, random page path and separate agent key, `Host` checked against DNS rebinding, `Origin` checked on every POST, connection file with mode 0600, limits on every body. Tests exist in `prototype/test/live.test.mjs`; keep each of them.
+Local server on 127.0.0.1, random page path and separate agent key, `Host` checked against DNS rebinding, `Origin` checked on every POST, connection file with mode 0600, limits on every body. Tests exist in `test/lesson-server.test.js`; keep each of them.
 
 ### What a good lesson does
 
@@ -71,7 +71,9 @@ Local server on 127.0.0.1, random page path and separate agent key, `Host` check
 ### Traps already met
 
 - The background of the page must equal the one of the engine: `#030407` dark, `#e2e1e0` light. Otherwise an edge shows.
-- `node --test` runs every file in `test/`. Browser checks live elsewhere.
+- `node --test` runs every file in `test/`. Browser checks live in `browser-tests/`.
+- Chrome starts its updater, which keeps the output pipe of a test open. Browser tests run with `--test-force-exit`.
+- Puppeteer counts as a click as soon as it asks the page something. A test of the time before the first click must not touch the page.
 - Headless Chrome reads a fake microphone file only with `--disable-features=AudioServiceSandbox`, as 48 kHz stereo WAV.
 - The drawing engine needs Node 24 and `esbuild`. Dependencies are installed with `--ignore-scripts`.
 - Labels that point into the picture must not run across words.
@@ -87,14 +89,21 @@ Local server on 127.0.0.1, random page path and separate agent key, `Host` check
 
 ### Story 1: The plugin builds a lesson on its own
 
-**Status:** Pending
+**Status:** Done
 
 Vendor the drawing engine, move the prototype into an English structure (`src/player`, `src/speech`, `src/live`, `src/build`, `lessons/`), add the plugin manifest.
 
-- [ ] The ontology lesson builds with `~/.claude/skills/visualize` absent, on a machine that has only Node 24.
-- [ ] The built page passes the browser checks of the prototype: playing, pausing, repeating, voice on/off, voice switch, asking by text, asking by microphone, narrow screen.
-- [ ] No German identifier or comment is left outside of language data and lessons, and `prototype/` is gone.
-- [ ] `LICENSE` is MIT, and `NOTICE` names every vendored or downloaded part with its license.
+- [x] The ontology lesson builds with `~/.claude/skills/visualize` absent, on a machine that has only Node 24.
+- [x] The built page passes the browser checks of the prototype: playing, pausing, repeating, voice on/off, voice switch, asking by text, asking by microphone, narrow screen.
+- [x] No German identifier or comment is left outside of language data and lessons, and `prototype/` is gone.
+- [x] `LICENSE` is MIT, and `NOTICE` names every vendored or downloaded part with its license.
+
+**Implementation Notes:**
+- A scene names its engine `unfoldly/drawing` and the player names its scene `lesson-scene`; the builder resolves both. Considered: relative imports. Chose names because a scene drawn for a topic will live outside this repository.
+- What an answer changes in the picture holds for that answer. The next one that shows something starts from the picture of the lesson, one that shows nothing keeps what the reader sees.
+- The connection file lies in the cache folder of the user, not in the shared temporary folder. The browser is started with an address that works once, because other people on the machine can read that command.
+- German texts are data already, in `languages/de`. Loading and checking a language belongs to Story 2.
+- The samples page for comparing voices was not taken over; the voices are chosen.
 
 ### Story 2: Languages are data, English and German ship
 

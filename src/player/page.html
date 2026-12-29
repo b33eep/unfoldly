@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="{{language}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>{{title}}</title>
+<style>{{STYLE}}</style>
+</head>
+<body class="waiting">
+<main>
+  <div id="stage"><canvas id="picture" role="img" aria-label="{{picture}}"></canvas></div>
+  <section id="words">
+    <p id="text" aria-live="polite"></p>
+    <div id="foot">
+      <form id="ask" hidden><input id="question" autocomplete="off" maxlength="500" placeholder="{{invite}}" aria-label="{{question}}"><button id="mic" type="button"></button></form>
+      <div id="suggestions"></div>
+      <button id="next" type="button">{{next}}</button>
+    </div>
+  </section>
+  <nav id="progress" aria-label="{{steps}}"></nav>
+</main>
+<div id="corner">
+  <button id="again" type="button" aria-label="{{repeat}}" title="{{repeatHint}}"></button>
+  <button id="pause" type="button" title="{{pauseHint}}"></button>
+  <button id="sound" type="button" title="{{soundHint}}"></button>
+  <button id="voice" type="button"></button>
+  <button id="more" type="button" aria-label="{{sources}}" title="{{sources}}" aria-expanded="false">⋯</button>
+</div>
+<aside id="panel" hidden></aside>
+<div id="intro"><h1>{{title}}</h1><button id="start" type="button">{{start}}</button></div>
+<script id="lesson" type="application/json">{{LESSON}}</script>
+<script>{{PLAYER}}</script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+// Typed and spoken questions to the Claude session, and its answers.
+import { ICON } from "./icons.js";
+import { startRecording } from "./microphone.js";
+
+const SLOW_AFTER_MS = 1500;
+
+/**
+ * `lesson` is what a conversation needs from the player:
+ * `whereabouts()` for the session, `showQuestion(question)` returning whether it is still shown,
+ * `showNotice(text)`, `tellAnswer(beats)`, and `interrupt()` returning how to go on afterwards.
+ */
+export function startConversation({ form, field, button, texts, lesson }) {
+  let attempt = null; // An AbortController while the reader speaks a question, until it is sent or called off.
+  let recording = null;
+  let heldAnswer = null; // It came while the microphone was open.
+  const hint = (text) => { field.placeholder = text; };
+
+  async function ask(question) {
+    const isStillShown = lesson.showQuestion(question);
+    hint(texts.thinking);
+    const response = await fetch("ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, ...lesson.whereabouts() }),
+    }).catch(() => null);
+    if (response?.ok || !isStillShown()) return;
+    hint(texts.invite);
+    lesson.showNotice(texts.disconnected);
+  }
+
+  function showButton(state) {
+    const isListening = state === "listening";
+    button.innerHTML = isListening ? ICON.stop : ICON.microphone;
+    button.classList.toggle("listening", isListening);
+    button.disabled = state === "busy";
+    button.setAttribute("aria-label", isListening ? texts.doneSpeaking : texts.speak);
+    button.title = isListening ? texts.doneSpeaking : texts.speakHint;
+  }
+
+  async function toText(samples, hearingReady, signal) {
+    hint(texts.oneMoment);
+    const slow = setTimeout(() => hint(texts.loadingHearing), SLOW_AFTER_MS);
+    try {
+      if (!(await hearingReady).ok) throw new Error("The hearing model is not ready.");
+      const response = await fetch("speech", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: samples, signal });
+      if (!response.ok) throw new Error("The speech could not be turned into text.");
+      return (await response.json()).text;
+    } finally {
+      clearTimeout(slow);
+    }
+  }
+
+  /** Listens once. Returns the question, or the reason why there is none, or neither when it was called off. */
+  async function listen(signal) {
+    hint(texts.openingMicrophone);
+    try {
+      const hearingReady = fetch("hearing", { method: "POST", signal });
+      // It is awaited only after the recording. Until then a failure must not go unhandled.
+      hearingReady.catch(() => {});
+      recording = await startRecording((level) => button.style.setProperty("--level", level), signal);
+      showButton("listening");
+      hint(texts.listening);
+      const { samples, silent } = await recording.result;
+      signal.throwIfAborted();
+      recording = null;
+      showButton("busy");
+      if (silent) return { reason: texts.heardNothing };
+      const question = await toText(samples, hearingReady, signal);
+      signal.throwIfAborted();
+      return question ? { question } : { reason: texts.notUnderstood };
+    } catch (error) {
+      if (signal.aborted) return {};
+      return { reason: error.name === "NotAllowedError" ? texts.microphoneBlocked : texts.hearingFailed };
+    } finally {
+      recording = null;
+    }
+  }
+
+  /** Holds the lesson, listens, and sends what was said like a typed question. */
+  async function talk() {
+    recording?.stop();
+    if (attempt) return;
+    attempt = new AbortController();
+    const goOn = lesson.interrupt();
+    showButton("busy");
+    const { signal } = attempt;
+    const { question, reason } = await listen(signal);
+    attempt = null;
+    showButton("idle");
+
+    const answer = heldAnswer;
+    heldAnswer = null;
+    if (question) await ask(question);
+    else if (!signal.aborted) hint(reason);
+    if (answer) lesson.tellAnswer(answer);
+    else goOn();
+  }
+
+  function callOff() {
+    if (!attempt) return;
+    attempt.abort();
+    hint(texts.invite);
+  }
+
+  function connect() {
+    // A page opened as a file has no session behind it.
+    if (!location.protocol.startsWith("http")) return;
+    const channel = new EventSource("events");
+    channel.onopen = () => { form.hidden = false; };
+    channel.addEventListener("answer", (event) => {
+      const { beats } = JSON.parse(event.data);
+      if (attempt) { heldAnswer = beats; return; }
+      hint(texts.invite);
+      lesson.tellAnswer(beats);
+    });
+  }
+
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const question = field.value.trim();
+    if (!question) return;
+    field.value = "";
+    callOff();
+    ask(question);
+  };
+  button.onclick = talk;
+  showButton("idle");
+  connect();
+
+  return {
+    talk: () => { if (!form.hidden) talk(); },
+    callOff,
+    isListening: () => Boolean(recording),
+  };
+}

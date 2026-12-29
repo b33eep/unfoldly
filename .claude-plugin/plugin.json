@@ -1,0 +1,7 @@
+{
+  "name": "unfoldly",
+  "version": "0.1.0",
+  "description": "One command turns a topic into a calm page with one growing picture, a voice and a place to ask.",
+  "license": "MIT",
+  "keywords": ["explainer", "lesson", "visualization", "voice"]
+}

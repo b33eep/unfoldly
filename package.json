@@ -1,0 +1,32 @@
+{
+  "name": "unfoldly",
+  "version": "0.1.0",
+  "description": "Turns a topic into a calm page with one growing picture, a voice and a place to ask.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "unfoldly": "src/cli.js"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:browser": "node --test --test-force-exit \"browser-tests/**/*.test.js\"",
+    "lint": "eslint .",
+    "build:lessons": "node src/cli.js build lessons/ontology/lesson.mjs",
+    "proof": "npm run lint && npm test && npm run build:lessons && npm run test:browser"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "sherpa-onnx-node": "2.0.4",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "puppeteer-core": "26.3.0"
+  }
+}
