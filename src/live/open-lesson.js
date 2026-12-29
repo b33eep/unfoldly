@@ -2,12 +2,10 @@ import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { forgetConnection, saveConnection } from "./connection.js";
 import { createLessonServer, readLesson } from "./lesson-server.js";
-
-const BROWSER_COMMANDS = { darwin: ["open"], win32: ["rundll32", "url.dll,FileProtocolHandler"] };
+import { systemFor } from "../system.js";
 
 function openBrowser(url, pageUrl) {
-  const [command, ...args] = BROWSER_COMMANDS[process.platform] ?? ["xdg-open"];
-  execFile(command, [...args, url], (error) => {
+  execFile(...systemFor().browserCommand(url), (error) => {
     if (error) console.error(`Open this address in a browser: ${pageUrl}`);
   });
 }

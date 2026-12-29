@@ -1,0 +1,93 @@
+# unfoldly
+
+A plugin for [Claude Code](https://code.claude.com). You name a topic, and a few minutes later a calm page opens that explains it: one picture that grows
+sentence by sentence, a voice that tells it, and a field to ask in.
+
+```
+/unfoldly Why doesn't correlation mean causation?
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/correlation.dark.png">
+  <img src="docs/pictures/correlation.light.png" alt="Three steps of one lesson. First an arrow marked 'Cause?' leads from an ice cream to a sunburned person. Then a sun appears between them, with an arrow to each. At last the ice cream is gone, and the person is still sunburned.">
+</picture>
+
+These are the three steps the command made for this question. The page tells them aloud, and the picture changes with each sentence.
+
+- **Ask on the page**, by typing or speaking. The answer comes from your Claude session, is spoken, and can change the picture.
+- **Keep the page.** It is one HTML file with its voices inside. It works offline and on a phone. Only asking needs the session.
+- **In your language.** English and German have a voice. For any other language you get the lesson in English.
+
+## What you need
+
+| | |
+|---|---|
+| [Claude Code](https://code.claude.com/docs/en/setup) | |
+| [Node.js](https://nodejs.org) 24 or later | If your usual Node is older and you use nvm, a newer one beside it is found |
+| [Google Chrome](https://www.google.com/chrome/) | The command looks at every picture in it before it shows you the page. The finished page opens in your usual browser |
+| On Windows: [Git for Windows](https://git-scm.com/downloads/win) | It brings Git Bash. The instructions Claude follows here are written for it |
+| [ffmpeg](https://ffmpeg.org), optional | Makes a page about five times smaller, 2 MB instead of 12 |
+
+It is developed on macOS. On Linux it was tried in a container. On Windows nobody has tried it yet. Windows on ARM is not supported: the voice program does not exist for it.
+Your browser has to draw in 3D (WebGL), as it does on any usual computer. A virtual machine without a graphics card may not: there checking a lesson takes minutes instead of
+seconds, and the finished page does not start unless you start Chrome with `--enable-unsafe-swiftshader`.
+
+## Install
+
+Clone this repository into the folder where Claude Code looks for your own plugins, then start a new session. On Windows, type this in Git Bash:
+
+```bash
+git clone <address of this repository> ~/.claude/skills/unfoldly
+```
+
+To try it for one session only, clone it anywhere and start `claude --plugin-dir <that folder>`. To remove it, delete that folder,
+`~/.cache/unfoldly`, and the one folder of the voice named in the table below.
+
+## What is downloaded
+
+All of it comes with the first lesson, once, about 1 GB together:
+
+| What | Size | From | Where it goes |
+|---|---|---|---|
+| Packages for drawing, building and hearing | 100 MB | npm | `node_modules` in the plugin's folder |
+| The voice program | 8 MB | GitHub | `~/.cache/unfoldly` |
+| The voice of a language, for each language you use | 220 MB | Hugging Face | `~/.cache/huggingface/hub/models--kyutai--pocket-tts-without-voice-cloning`. Other programs keep their models beside it |
+| The hearing model. It understands your spoken questions, and finds words the voice says wrong | 670 MB | Hugging Face | `~/.cache/unfoldly` |
+
+Your lessons are in `~/unfoldly`, a folder for each topic. [NOTICE](NOTICE) names every part, who made it, and its license.
+
+## What stays on your machine
+
+- **Your voice.** Speech becomes text on your machine, and the recording is not kept.
+- **The spoken lesson.** It is made on your machine, too.
+- **The page.** While it is open, a small server hands it to your browser. Only your own machine can reach it.
+
+unfoldly counts and reports nothing, and it switches off the reports of the library that downloads the voice. What does leave your machine is what leaves it in every Claude session: your topic and the text of your questions go to Claude, and
+Claude searches the web for facts.
+
+If you have the skill `last30days`, Claude can use it for topics where it helps to know what people experience. You do not need it.
+
+A lesson is a small program that Claude writes for you. Build or check only lessons you trust, as with any code from somebody else. [SECURITY.md](SECURITY.md) says more.
+
+## Add a language
+
+A language is one folder in `languages`, named after its code, such as `fr`. No other code changes. It holds the texts of the page, two voices, and how numbers and
+abbreviations are spoken. [CONTRIBUTING.md](CONTRIBUTING.md#a-new-language) goes through it.
+
+## Draw a scene of your own
+
+A lesson is two files: a scene that draws the picture, and the sentences that change it. [`skills/unfoldly/example`](skills/unfoldly/example) is a small complete one. Copy the
+folder, change it, and look at it:
+
+```bash
+node src/start.js check my-lesson/en.mjs --out my-lesson
+node src/start.js build my-lesson/en.mjs --out my-lesson
+node src/start.js open my-lesson/<id>.en.html
+```
+
+`check` names what is wrong and writes a picture of every step and every sentence. [`picture.md`](skills/unfoldly/references/picture.md) describes the building blocks, and
+[`story.md`](skills/unfoldly/references/story.md) what goes into a lesson file.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The drawing engine is [Visualize](https://github.com/Aaryan1524/Visualize) by Aaryan.

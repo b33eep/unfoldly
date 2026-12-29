@@ -2,7 +2,7 @@
 
 ## Status
 
-In Progress
+Done
 
 ## Problem
 
@@ -46,7 +46,7 @@ The first prototype was the reference for behaviour. It is in the history up to 
 
 ### Voice and hearing
 
-- Speech: Pocket TTS by Kyutai, release v4.0.2, standalone binaries for each system, checked by SHA-256 (in `src/speech/voice.js`). Voices `eve` (female) and `michael` (male), both from VCTK, CC BY 4.0. The German model is `--language german`, the English one is the default.
+- Speech: Pocket TTS by Kyutai, release v4.0.2, standalone binaries for each system, checked by SHA-256 (in `src/speech/voice-program.js`). Voices `eve` (female) and `michael` (male), both from VCTK, CC BY 4.0. The German model is `--language german`, the English one is the default.
 - Not `juergen`: no license statement was found for it. Not `cosette` and `jean`: their samples are non-commercial.
 - **The speech model drops digits and misreads abbreviations.** In German, "Pumpe 7" lost the 7 and "KI" became "Kie". Numbers are written out. Abbreviations are spelled with spaces ("U S B"), because with periods the voice swallows words around them; only "K.I." needs periods, and a Q is clear only as "Ku". The English model reads letters right by itself, but not units such as km/h. See `languages/de/speech.js` and its test. Found by transcribing every sentence back to text; keep that check.
 - Hearing: Parakeet TDT 0.6b v3 (int8) through `sherpa-onnx-node` 2.0.4, 25 European languages, CC BY 4.0, about 670 MB once. Under 0.1 s for a question. Standard German works perfectly in the owner's test. Dialects are untested.
@@ -202,14 +202,25 @@ The skill `/unfoldly <topic>` with its instructions for research, story, picture
 
 ### Story 6: It runs on Windows, and a stranger can use it
 
-**Status:** Pending
+**Status:** Done
 
-- [ ] A workflow file runs tests and builds a lesson on macOS, Windows and Linux. It is ready but not pushed.
-- [ ] Paths, opening the browser, unpacking and temporary files are covered by tests that do not depend on the system they run on.
-- [ ] The README explains what it is with a picture, how to install it, what is downloaded and how large, what stays local, and how to add a language or a scene. `CONTRIBUTING.md` and `SECURITY.md` exist.
-- [ ] A scan of files and commit history finds no private names, paths, hosts or addresses.
+- [x] A workflow file runs tests and builds a lesson on macOS, Windows and Linux. It is ready but not pushed.
+- [x] Paths, opening the browser, unpacking and temporary files are covered by tests that do not depend on the system they run on.
+- [x] The README explains what it is with a picture, how to install it, what is downloaded and how large, what stays local, and how to add a language or a scene. `CONTRIBUTING.md` and `SECURITY.md` exist.
+- [x] A scan of files and commit history finds no private names, paths, hosts or addresses.
+
+**Implementation Notes:**
+- `src/system.js` holds every command and place that differs between the systems, and gets the system as a parameter. So one machine tests all three. Considered: tests of the browser and of `start.js` one by one. The owner chose the module.
+- What the tests cannot show is whether a system accepts a command. That is what the workflow is for: on each system it downloads everything afresh, builds a lesson, turns its sentences back into text, opens it in a real browser, sends it an answer and checks it in Chrome. It has not run on GitHub yet. The browser tests are not part of it: they have time limits, and the machines there have no graphics card. The owner left it at that.
+- Windows unpacks with `%SystemRoot%\System32\tar.exe`. Claude Code uses Git Bash there, whose tar takes `C:` for another computer and opens no ZIP file. Found by trying GNU tar on the Windows archive.
+- The voice program is unpacked beside its place and moved there when it is complete. Before, a run that broke off left half a program that counted as installed.
+- The library that downloads the voice model would report its transfers and send a stored Hugging Face login. Both are switched off.
+- Tried in a Debian container on ARM without a graphics card, with the real Chrome 159: installing, building, hearing (28 of 28), checking (57 s with 16 cores, 2 minutes with 4), opening through `xdg-open`, answering, and the fast tests. Two things came up only there: Chrome (seen with Chromium 156) never finishes a picture of a tab that lies behind another one, so every tab gets a window of its own, and it draws in 3D without a graphics card only with `--enable-unsafe-swiftshader`.
+- Known fault: without a graphics card the drawing engine leaves out its last step, and the ground of the picture is lighter than the page, so an edge shows. The engine is not edited here.
+- The scan covered every stored version of every file, all paths and all commit messages. It found only the name of the author and the anonymous GitHub address in the commits.
 
 ## Open for the owner
 
 - The first run on a real Windows machine.
 - When and where to publish.
+- When it is published: switch on "Private vulnerability reporting" in the settings of the repository. `SECURITY.md` names it as the only way to report a problem, and GitHub has it off at first.

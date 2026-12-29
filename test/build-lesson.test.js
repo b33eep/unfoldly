@@ -16,8 +16,10 @@ async function withEmptyHome(run) {
   try {
     await run(home);
   } finally {
-    Object.assign(process.env, { HOME, USERPROFILE });
-    if (USERPROFILE === undefined) delete process.env.USERPROFILE;
+    for (const [name, value] of Object.entries({ HOME, USERPROFILE })) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
     await rm(home, { recursive: true });
   }
 }

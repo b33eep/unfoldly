@@ -24,12 +24,15 @@ const FRAME_MS = 50;
 // The engine complains about it as well, without saying in which sentence. The rules of the check name that.
 const UNKNOWN_FOCUS = "Unknown focus part id";
 
+// Without a graphics card Chrome never finishes a picture of a tab that lies behind another one.
+const IN_ITS_OWN_WINDOW = { type: "window" };
+
 const placeOf = (telling, i) => `${telling} ${i + 1}, picture`;
 
 const withoutVoice = async (beats) => beats;
 
 async function openTab(browser, noteError) {
-  const tab = await browser.newPage();
+  const tab = await browser.newPage(IN_ITS_OWN_WINDOW);
   tab.on("pageerror", noteError);
   tab.on("console", (message) => {
     if (message.type() === "error" && !message.text().includes(UNKNOWN_FOCUS)) noteError(message.text());
@@ -152,7 +155,7 @@ async function joinPictures(browser, files, { sheet, columns, picturesFolder, pa
   const page = join(pageFolder, `${sheet}.html`);
   const pictures = files.map((file) => `<img src="${pathToFileURL(file).href}">`).join("");
   await writeFile(page, `<style>body{margin:0;background:#888;display:grid;grid-template-columns:repeat(${columns},1fr);gap:8px}img{width:100%}</style>${pictures}`);
-  const tab = await browser.newPage();
+  const tab = await browser.newPage(IN_ITS_OWN_WINDOW);
   await tab.setViewport({ width: 1600, height: 500 });
   await tab.goto(pathToFileURL(page).href);
   await tab.screenshot({ path, fullPage: true });
