@@ -9,13 +9,13 @@ const COL = { machine: -5, order: 0, customer: 5 }, TOP = 2.75, W = 1.95, H = 0.
 const skin = (color, more = {}) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.45, ...more }); m.userData.lockColor = m.userData.glows = true; return m; };
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-/** The records, as a table shows them and as people call them. */
-export const MACHINES = [{ code: "EQ-07", name: "Pumpe 7", y: 0.1 }, { code: "EQ-02", name: "Presse 2", y: -1.75 }];
+/** The records, as a table shows them. What people call them stands in the words of the lesson. */
+export const MACHINES = [{ code: "EQ-07", y: 0.1 }, { code: "EQ-02", y: -1.75 }];
 export const ORDERS = [
-  { code: "118", name: "Auftrag 118", y: 0.65, machine: 0, customer: 0 },
-  { code: "121", name: "Auftrag 121", y: -0.15, machine: 0, customer: 0 },
-  { code: "125", name: "Auftrag 125", y: -0.95, machine: 0, customer: 1 },
-  { code: "130", name: "Auftrag 130", y: -1.75, machine: 1, customer: 2 },
+  { code: "118", y: 0.65, machine: 0, customer: 0 },
+  { code: "121", y: -0.15, machine: 0, customer: 0 },
+  { code: "125", y: -0.95, machine: 0, customer: 1 },
+  { code: "130", y: -1.75, machine: 1, customer: 2 },
 ];
 export const CUSTOMERS = [{ code: "K-4711", name: "Keller", y: 0.35 }, { code: "K-4720", name: "Rossi", y: -0.75 }, { code: "K-4733", name: "Weber", y: -1.75 }];
 
@@ -28,10 +28,10 @@ export function follow({ links = 2, press = 0, norule = 0, wrong = 0 } = {}) {
   const right = customers.filter((c) => orders.some((i) => ORDERS[i].customer === c));
   return { start, known, orders, customers, right, target };
 }
-export function answerText(found) {
-  if (found.customers.length) return "Es warten: " + found.customers.map((c) => CUSTOMERS[c].name).join(" und ");
-  if (found.orders.length) return found.orders.length === 1 ? "1 Auftrag, aber kein Kunde" : found.orders.length + " Aufträge, aber keine Kunden";
-  return "Dazu finde ich nichts";
+export function answerText(found, words) {
+  if (found.customers.length) return words.waiting.replace("{customers}", found.customers.map((c) => CUSTOMERS[c].name).join(words.and));
+  if (found.orders.length) return found.orders.length === 1 ? words.oneOrder : words.severalOrders.replace("{count}", found.orders.length);
+  return words.nothing;
 }
 
 function bar(from, to, color = CONCEPT) {
@@ -42,7 +42,7 @@ function bar(from, to, color = CONCEPT) {
 /** How much of the world the camera shows at zoom 1, and the size of what is drawn in it. */
 export const frame = { visibleHeight: 9.6, width: 14.4, height: 7.7 };
 
-export function mount(canvas, ctx = {}) {
+export function mount(canvas, { words, ...ctx }) {
   const stage = createStudioStage(canvas, {
     theme: ctx.theme === "dark" ? "dark" : "light", frustumSize: frame.visibleHeight, initialCamera: "hero", pixelRatioCap: 2,
     cameraPresets: {
@@ -55,15 +55,15 @@ export function mount(canvas, ctx = {}) {
 
   // Concepts.
   const concept = (id, text, x, y, color = CONCEPT, width = 2.7, height = 0.82, letters = 0.46) => { const t = tile({ text, width, height, depth: 0.5, color, letters }); t.group.position.set(x, y, 0); parts[id].add(t.group); return t; };
-  concept("machine", "Maschine", COL.machine, TOP); concept("order", "Auftrag", COL.order, TOP); concept("customer", "Kunde", COL.customer, TOP);
-  const pump = concept("pump", "Pumpe", COL.machine, 1.36, CONCEPT, 1.95, 0.62, 0.38);
+  concept("machine", words.machine, COL.machine, TOP); concept("order", words.order, COL.order, TOP); concept("customer", words.customer, COL.customer, TOP);
+  const pump = concept("pump", words.pump, COL.machine, 1.36, CONCEPT, 1.95, 0.62, 0.38);
   const isA = linkArc({ color: RULE, beads: 3 }); isA.set({ from: [COL.machine, 1.67, 0], to: [COL.machine, TOP - 0.42, 0], lift: 0, width: 0.05 });
-  const isAWord = lettering({ text: "ist eine", width: 1.5, height: 0.4, letters: 0.3, ink: RULE }); isAWord.mesh.position.set(COL.machine + 0.75, 2.0, 0.2); parts.rule.add(isA.group, isAWord.mesh);
+  const isAWord = lettering({ text: words.isA, width: 1.5, height: 0.4, letters: 0.3, ink: RULE }); isAWord.mesh.position.set(COL.machine + 0.75, 2.0, 0.2); parts.rule.add(isA.group, isAWord.mesh);
   // What follows from the rule. It is not written in any table.
-  const follows = ["Also ist Pumpe 7", "eine Maschine"].map((text, i) => { const l = lettering({ text, width: 2.6, height: 0.42, letters: 0.31, ink: RULE }); l.mesh.position.set(COL.machine + 2.45, 1.5 - i * 0.42, 0.2); parts.rule.add(l.mesh); return { l, text }; });
+  const follows = words.conclusion.map((text, i) => { const l = lettering({ text, width: 2.6, height: 0.42, letters: 0.31, ink: RULE }); l.mesh.position.set(COL.machine + 2.45, 1.5 - i * 0.42, 0.2); parts.rule.add(l.mesh); return { l, text }; });
 
   // Relations between concepts, each with its verb.
-  const relations = [[COL.machine, COL.order, "fertigt"], [COL.order, COL.customer, "gehört"]].map(([from, to, verb]) => {
+  const relations = [[COL.machine, COL.order, words.processes], [COL.order, COL.customer, words.belongsTo]].map(([from, to, verb]) => {
     const arc = linkArc({ color: 0x2fb3a3, beads: 5 }), word = lettering({ text: verb, width: 2.2, height: 0.5, letters: 0.36, ink: 0x2fb3a3 }), g = new THREE.Group();
     arc.set({ from: [from + 1.35, TOP, 0], to: [to - 1.35, TOP, 0], lift: 0.3, width: 0.07 }); word.mesh.position.set((from + to) / 2, TOP - 0.22, 0.1); g.add(arc.group, word.mesh); parts.relations.add(g);
     return { arc, word, g, verb };
@@ -72,7 +72,7 @@ export function mount(canvas, ctx = {}) {
   // Records.
   const record = (row, x, part) => { const t = tile({ text: row.code, width: W, height: H, depth: 0.36, color: RECORD, letters: 0.33 }); t.group.position.set(x, row.y, 0); parts[part].add(t.group); return t; };
   const machines = MACHINES.map((r) => record(r, COL.machine, "machines")), orders = ORDERS.map((r) => record(r, COL.order, "orders")), customers = CUSTOMERS.map((r) => record(r, COL.customer, "customers"));
-  const heads = [["T_EQP", COL.machine, "machines"], ["T_AUF", COL.order, "orders"], ["T_KND", COL.customer, "customers"]].map(([text, x, part]) => { const l = lettering({ text, width: 2, height: 0.5, letters: 0.32, ink: QUIET }); l.mesh.position.set(x, 1.35, 0.1); parts[part].add(l.mesh); return { l, text }; });
+  const heads = [[words.tables[0], COL.machine, "machines"], [words.tables[1], COL.order, "orders"], [words.tables[2], COL.customer, "customers"]].map(([text, x, part]) => { const l = lettering({ text, width: 2, height: 0.5, letters: 0.32, ink: QUIET }); l.mesh.position.set(x, 1.35, 0.1); parts[part].add(l.mesh); return { l, text }; });
 
   // Rails from each concept down to its records.
   const rail = (x, rows, inner) => { parts.mapping.add(bar([x, TOP - 0.4], [x, Math.min(...rows.map((r) => r.y))])); for (const r of rows) parts.mapping.add(bar([Math.min(x, inner), r.y], [Math.max(x, inner), r.y])); };
@@ -115,13 +115,13 @@ export function mount(canvas, ctx = {}) {
       // A change always shows its result, whichever step it is made from.
       const view = changed ? 5 : sim.view ?? 5, found = follow({ links, press, norule, wrong }), named = view >= 3, asked = view >= 5, ruled = view >= 4 && !(norule > 0);
 
-      machines.forEach((t, i) => { t.write(named ? MACHINES[i].name : MACHINES[i].code); t.paint(asked && i === found.start ? PATH : view === 4 && i === 0 ? RULE : RECORD); });
+      machines.forEach((t, i) => { t.write(named ? words.machines[i] : MACHINES[i].code); t.paint(asked && i === found.start ? PATH : view === 4 && i === 0 ? RULE : RECORD); });
       pump.paint(view === 4 ? RULE : CONCEPT); follows.forEach(({ l, text }) => { l.mesh.visible = view === 4; l.write(text, dark ? 0xe9b949 : 0x8a5f08); });
-      orders.forEach((t, i) => { t.write(named ? ORDERS[i].name : ORDERS[i].code); t.paint(asked && found.orders.includes(i) ? PATH : RECORD); });
+      orders.forEach((t, i) => { t.write(named ? words.numberedOrder.replace("{number}", ORDERS[i].code) : ORDERS[i].code); t.paint(asked && found.orders.includes(i) ? PATH : RECORD); });
       customers.forEach((t, i) => { t.write(named ? CUSTOMERS[i].name : CUSTOMERS[i].code); t.paint(asked && found.customers.includes(i) ? (found.right.includes(i) ? PATH : WRONG) : RECORD); });
       heads.forEach((h) => { h.l.mesh.visible = view === 0; h.l.write(h.text, dark ? 0xaab4c1 : 0x5d6673); });
       relations.forEach((r, i) => { r.g.visible = links > i; r.arc.update(step, 0.9); r.word.write(r.verb, dark ? 0x5fd3c4 : 0x146b60); });
-      isA.update(step, 0.7); isAWord.write("ist eine", dark ? 0xe9b949 : 0x8a5f08);
+      isA.update(step, 0.7); isAWord.write(words.isA, dark ? 0xe9b949 : 0x8a5f08);
 
       ORDERS.forEach((o, i) => {
         const on = asked && found.orders.includes(i), hop = on && links > 1, bad = wrong > 0 && i === 2;
@@ -130,8 +130,8 @@ export function mount(canvas, ctx = {}) {
         first[i].update(step, on ? 1.5 : 0); second[i].update(step, hop ? 1.5 : 0);
       });
 
-      question.write(press > 0 ? "Wer wartet, wenn Presse 2 ausfällt?" : "Wer wartet, wenn Pumpe 7 ausfällt?");
-      answer.write(asked ? answerText(found) : "?"); answer.paint(!asked || !found.customers.length ? EMPTY : found.right.length < found.customers.length ? WRONG : PATH);
+      question.write(words.questions[found.start]);
+      answer.write(asked ? answerText(found, words) : "?"); answer.paint(!asked || !found.customers.length ? EMPTY : found.right.length < found.customers.length ? WRONG : PATH);
       asks.set({ from: [-3.55, FOOT + 0.4, 0.12], to: [COL.machine + W / 2 - 0.15, MACHINES[found.start].y - H / 2, 0.12], lift: 0, width: slow("ask", asked ? 0.06 : 0, k) }); asks.update(step, 1.5);
       replies.forEach((a, i) => { const on = asked && found.customers.includes(i); a.set({ from: [COL.customer - W / 2 + 0.06, CUSTOMERS[i].y - H / 2 + 0.04, 0.2], to: [2.5 + i * 0.4, FOOT + 0.4, 0.12], lift: 0, width: slow("r" + i, on ? 0.06 : 0, k), color: on && !found.right.includes(i) ? WRONG : PATH }); a.update(step, 1.5); });
 

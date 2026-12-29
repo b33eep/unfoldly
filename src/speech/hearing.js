@@ -16,7 +16,7 @@ const FILES = {
   "joiner.int8.onnx": "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98",
   "tokens.txt": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d",
 };
-const SAMPLE_RATE = 16000;
+export const SAMPLE_RATE = 16000;
 
 const exists = (path) => access(path).then(() => true, () => false);
 

@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { loadLanguage } from "../languages.js";
@@ -37,15 +37,15 @@ async function voiceScenes(scenes, voice, language) {
 }
 
 /** Builds a lesson into one HTML file that works offline, and returns the path of that file. */
-export async function buildLesson(lessonFile, { outFolder, voice = voiceBeats }) {
-  const file = lessonFile instanceof URL ? fileURLToPath(lessonFile) : resolve(lessonFile);
-  const { default: lesson } = await import(pathToFileURL(file));
+export async function buildLesson(lessonFile, { outFolder, voice = voiceBeats, languages }) {
+  const file = lessonFile instanceof URL ? lessonFile : pathToFileURL(resolve(lessonFile));
+  const { default: lesson } = await import(file);
   const { scene, ...content } = lesson;
-  const language = await loadLanguage(lesson.language);
+  const language = await loadLanguage(lesson.language, { folder: languages });
 
   const [voiced, player, page, style] = await Promise.all([
     voiceScenes([...lesson.steps, ...lesson.asides.map((aside) => aside.beats)], voice, language),
-    bundlePlayer(resolve(dirname(file), scene)),
+    bundlePlayer(fileURLToPath(new URL(scene, file))),
     readFile(join(PLAYER, "page.html"), "utf8"),
     readFile(join(PLAYER, "style.css"), "utf8"),
   ]);
@@ -58,7 +58,7 @@ export async function buildLesson(lessonFile, { outFolder, voice = voiceBeats })
   const html = page.replace(/\{\{(\w+)\}\}/g, (_, name) => blocks[name] ?? escapeHtml(words[name]));
 
   await mkdir(outFolder, { recursive: true });
-  const target = join(outFolder, `${lesson.id}.html`);
+  const target = join(outFolder, `${lesson.id}.${language.code}.html`);
   await writeFile(target, html);
   return target;
 }

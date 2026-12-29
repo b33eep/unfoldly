@@ -1,9 +1,10 @@
-import { toSpeech } from "./speech.js";
+import { periodsInside, toSpeech } from "./speech.js";
 
 export default {
   code: "de",
   speechModel: "german",
   toSpeech,
+  periodsInside,
   voices: [
     { id: "eve", kind: "female", name: "Frauenstimme" },
     { id: "michael", kind: "male", name: "Männerstimme" },

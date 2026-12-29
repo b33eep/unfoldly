@@ -48,7 +48,7 @@ The first prototype was the reference for behaviour. It is in the history up to 
 
 - Speech: Pocket TTS by Kyutai, release v4.0.2, standalone binaries for each system, checked by SHA-256 (in `src/speech/voice.js`). Voices `eve` (female) and `michael` (male), both from VCTK, CC BY 4.0. The German model is `--language german`, the English one is the default.
 - Not `juergen`: no license statement was found for it. Not `cosette` and `jean`: their samples are non-commercial.
-- **The speech model drops digits and misreads abbreviations.** "Pumpe 7" lost the 7, "KI" became "Kie". Numbers are written out and abbreviations spelled "K.I."; a Q is only clear as "E Ku", without periods. See `languages/de/speech.js` and its test. Found by transcribing every sentence back to text; keep that check.
+- **The speech model drops digits and misreads abbreviations.** In German, "Pumpe 7" lost the 7 and "KI" became "Kie". Numbers are written out. Abbreviations are spelled with spaces ("U S B"), because with periods the voice swallows words around them; only "K.I." needs periods, and a Q is clear only as "Ku". The English model reads letters right by itself, but not units such as km/h. See `languages/de/speech.js` and its test. Found by transcribing every sentence back to text; keep that check.
 - Hearing: Parakeet TDT 0.6b v3 (int8) through `sherpa-onnx-node` 2.0.4, 25 European languages, CC BY 4.0, about 670 MB once. Under 0.1 s for a question. Standard German works perfectly in the owner's test. Dialects are untested.
 - `ffmpeg` makes the audio about eight times smaller when it is there. Without it the page carries WAV.
 - Attribution stands behind the sources button. It is required by CC BY.
@@ -107,12 +107,20 @@ Vendor the drawing engine, move the prototype into an English structure (`src/pl
 
 ### Story 2: Languages are data, English and German ship
 
-**Status:** Pending
+**Status:** Done
 
-- [ ] A folder per language holds page texts, number and abbreviation rules, voices and speech model names. A test adds an invented third language as a folder only and builds a page with it.
-- [ ] The ontology lesson exists in English and German from the same scene; words inside the picture follow the language.
-- [ ] Spoken text for English and German is tested with numbers, years, decimals, units and abbreviations.
-- [ ] Every sentence of both lessons, transcribed back with the hearing model, matches its text except for spelling and punctuation.
+- [x] A folder per language holds page texts, number and abbreviation rules, voices and speech model names. A test adds an invented third language as a folder only and builds a page with it.
+- [x] The ontology lesson exists in English and German from the same scene; words inside the picture follow the language.
+- [x] Spoken text for English and German is tested with numbers, years, decimals, units and abbreviations.
+- [x] Every sentence of both lessons, transcribed back with the hearing model, matches its text except for spelling and punctuation.
+
+**Implementation Notes:**
+- A lesson is one file per language (`lessons/<name>/<code>.mjs`) with all its sentences and the `words` of its picture; the scene gets the words when it is mounted. Considered: one lesson file with every text in several languages. Chose files because a lesson made for one reader is one file, and a sentence may fall differently in another language. A test keeps pictures and focus of both languages the same.
+- English is the measure for a language: loading one names every text and part it lacks.
+- `unfoldly listen <lesson>` speaks every sentence, turns it back into text and names those that come back different. It found a voice that stuttered and "too" heard as "2"; both sentences were reworded.
+- The voice says the same text the same way every time, so a lesson that passed once keeps passing.
+- A sentence that stays unclear carries its own wording for the voice in `spoken`.
+- The rules for numbers cover the common ways to write amounts, dates, times and units, and what no rule knows is still put into words. They will not cover everything. Considered: writing the spoken text of every sentence with a digit by hand, or more rounds of searching. Chose to stop here, and to give unusual notations their own `spoken` (Story 4).
 
 ### Story 3: A check says whether a lesson is good enough to show
 
@@ -132,6 +140,7 @@ The skill `/unfoldly <topic>` with its instructions for research, story, picture
 - [ ] It asks at most one question, and none when the request is clear.
 - [ ] It researches primary sources. For topics where the last weeks matter it uses the skill `last30days` when that is installed, and web search otherwise.
 - [ ] It draws a new scene for the topic from documented building blocks, runs the check of Story 3, opens the page and answers questions there.
+- [ ] The instructions say: run `unfoldly listen` on every new lesson, reword what it names, and give a sentence with an unusual notation its own `spoken`.
 - [ ] A dry run on the topic "electric motor" in German and one on "What is inflation?" in English each end with a page that passes the check.
 
 ### Story 5: Three different topics prove the pictures

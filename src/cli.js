@@ -5,9 +5,11 @@ import { loadLanguage } from "./languages.js";
 import { toBeats } from "./live/beats.js";
 import { readConnection, sendAnswer, waitForQuestion } from "./live/connection.js";
 import { openLesson } from "./live/open-lesson.js";
+import { listenBack } from "./speech/listen-back.js";
 import { voiceBeats } from "./speech/voice.js";
 
-const USAGE = `unfoldly build <lesson.mjs> [--out <folder>]
+const USAGE = `unfoldly build <lesson.mjs>… [--out <folder>]
+unfoldly listen <lesson.mjs>…
 unfoldly open <page.html> [--no-browser]
 unfoldly wait
 unfoldly send --say "A sentence. Another one." [--show '{"view":5}'] [--focus machine,pump]
@@ -18,13 +20,28 @@ const OPTIONS = { out: { ...TEXT, default: "dist" }, say: TEXT, beats: TEXT, sho
 
 async function answer(options) {
   const language = await loadLanguage((await readConnection()).language);
-  await sendAnswer(await voiceBeats(toBeats(options), language));
+  await sendAnswer(await voiceBeats(toBeats(options, language), language));
+}
+
+async function build(files, outFolder) {
+  for (const file of files) console.log(await buildLesson(file, { outFolder }));
+}
+
+/** Speaks every sentence, turns it back into text, and names those that come back different. */
+async function listen(files) {
+  for (const file of files) {
+    const { count, differences } = await listenBack(file);
+    for (const { voice, written, heard } of differences) console.log(`${voice}\n  written: ${written}\n  heard:   ${heard}`);
+    console.log(`${file}: ${count - differences.length} of ${count} recordings match their text.`);
+    if (differences.length) process.exitCode = 1;
+  }
 }
 
 async function main(args) {
-  const { positionals: [command, file], values } = parseArgs({ args, allowPositionals: true, options: OPTIONS });
-  if (command === "build" && file) console.log(await buildLesson(file, { outFolder: values.out }));
-  else if (command === "open" && file) console.log(await openLesson(file, { showBrowser: !values["no-browser"] }));
+  const { positionals: [command, ...files], values } = parseArgs({ args, allowPositionals: true, options: OPTIONS });
+  if (command === "build" && files.length) await build(files, values.out);
+  else if (command === "listen" && files.length) await listen(files);
+  else if (command === "open" && files.length === 1) console.log(await openLesson(files[0], { showBrowser: !values["no-browser"] }));
   else if (command === "wait") console.log(JSON.stringify(await waitForQuestion()));
   else if (command === "send" && (values.say || values.beats)) await answer(values);
   else throw new Error(`Usage:\n${USAGE}`);

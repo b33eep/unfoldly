@@ -48,9 +48,9 @@ function toMicrophoneWav(wav) {
   return out;
 }
 
-export async function prepareLesson() {
+export async function prepareLesson(language) {
   const folder = await mkdtemp(join(tmpdir(), "unfoldly-browser-"));
-  const file = await buildLesson(join(ROOT, "lessons", "ontology", "lesson.mjs"), { outFolder: folder });
+  const file = await buildLesson(join(ROOT, "lessons", "ontology", `${language}.mjs`), { outFolder: folder });
   await mkdir(SHOTS, { recursive: true });
 
   const lesson = {
@@ -71,9 +71,9 @@ export async function prepareLesson() {
       return { address, ended, command };
     },
     spokenQuestion: async (text) => {
-      const language = await loadLanguage("de");
+      const spoken = await loadLanguage(language);
       const recording = join(folder, "question.wav");
-      await writeFile(recording, toMicrophoneWav(await readFile(await speakToFile(text, language.voices[0].id, language))));
+      await writeFile(recording, toMicrophoneWav(await readFile(await speakToFile(text, spoken.voices[0].id, spoken))));
       return recording;
     },
     /** A microphone in a room where nobody speaks. */

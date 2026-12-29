@@ -1,10 +1,22 @@
 // Every sentence has its own audio and can change the picture.
 // `show` holds from its sentence on, until a later sentence shows something else.
+import shared from "./shared.mjs";
+
 export default {
-  id: "ontology",
+  ...shared,
   language: "de",
   title: "Wie eine KI mit einer Ontologie arbeitet",
-  scene: "./scene.mjs",
+  words: {
+    machine: "Maschine", pump: "Pumpe", order: "Auftrag", customer: "Kunde",
+    isA: "ist eine", processes: "fertigt", belongsTo: "gehört",
+    conclusion: ["Also ist Pumpe 7", "eine Maschine"],
+    tables: ["T_EQP", "T_AUF", "T_KND"],
+    machines: ["Pumpe 7", "Presse 2"],
+    numberedOrder: "Auftrag {number}",
+    questions: ["Wer wartet, wenn Pumpe 7 ausfällt?", "Wer wartet, wenn Presse 2 ausfällt?"],
+    waiting: "Es warten: {customers}", and: " und ",
+    oneOrder: "1 Auftrag, aber kein Kunde", severalOrders: "{count} Aufträge, aber keine Kunden", nothing: "Dazu finde ich nichts",
+  },
   parts: {
     machine: "Begriff Maschine", pump: "Begriff Pumpe", order: "Begriff Auftrag", customer: "Begriff Kunde",
     rule: "Regel «ist eine»", relations: "Beziehungen fertigt und gehört", mapping: "Schienen vom Begriff zur Tabellenzeile",
@@ -16,7 +28,6 @@ export default {
     links: "bekannte Beziehungen, 0 bis 2", press: "1 heisst: Presse 2 fällt aus statt Pumpe 7",
     norule: "1 heisst: die Regel fehlt", wrong: "1 heisst: Auftrag 125 ist falsch bei Weber eingetragen",
   },
-  start: { view: 0, links: 2, press: 0, norule: 0, wrong: 0 },
   steps: [
     [
       { text: "Ein Betrieb fragt seine KI: Wer wartet, wenn Pumpe 7 ausfällt?", show: { view: 0 }, focus: ["question"] },
@@ -39,7 +50,7 @@ export default {
     [
       { text: "In den Daten steht nur, dass Pumpe 7 eine Pumpe ist.", focus: ["machines", "pump"] },
       { text: "Die Ontologie sagt dazu: Jede Pumpe ist eine Maschine.", show: { view: 4 }, focus: ["rule", "pump", "machine", "machines"] },
-      { text: "Daraus schliesst das System selbst, dass auch Pumpe 7 eine Maschine ist.", focus: ["rule", "pump", "machine", "machines"] },
+      { text: "Daraus schliesst das System selbst: Pumpe 7 ist eine Maschine.", focus: ["rule", "pump", "machine", "machines"] },
     ],
     [
       { text: "Jetzt übersetzt die KI die Frage in eine Abfrage mit diesen Begriffen.", focus: ["question"] },
@@ -52,7 +63,7 @@ export default {
       question: "Was, wenn die Regel fehlt?",
       beats: [
         { text: "Dann weiss niemand mehr, dass Pumpe 7 eine Maschine ist.", show: { view: 5, norule: 1 }, focus: ["machines", "pump", "machine"] },
-        { text: "«Fertigt» gilt aber nur für Maschinen, also findet die KI keine Aufträge und keine Kunden." },
+        { text: "Aufträge fertigen aber nur Maschinen, also findet die KI weder Aufträge noch Kunden." },
         { text: "Die Daten sind alle noch da. Es fehlt nur ein Satz." },
       ],
     },

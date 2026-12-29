@@ -6,14 +6,15 @@ import { browserPage, prepareLesson, rest } from "./browser-page.js";
 const SPOKEN_QUESTION = "Was passiert, wenn alle Pumpen ausfallen?";
 
 let lesson;
+let english;
 let offline;
 let silence;
 before(async () => {
-  lesson = await prepareLesson();
+  [lesson, english] = await Promise.all([prepareLesson("de"), prepareLesson("en")]);
   offline = pathToFileURL(lesson.file).href;
   silence = await lesson.silence();
 });
-after(() => lesson?.remove());
+after(() => Promise.all([lesson?.remove(), english?.remove()]));
 
 const isTalking = () => globalThis.unfoldly.state().at > 0;
 const isListening = () => globalThis.unfoldly.state().listening;
@@ -331,6 +332,31 @@ describe("the page of a lesson", { concurrency: 6, timeout: 90000 }, () => {
     await until(isTalking, 3000);
     assert.match((await state()).saying, /^Die Antwort steckt/);
   }));
+
+  test("the English page speaks English, on its buttons and in its answers", async () => {
+    const { address, ended, command } = await english.openSession();
+    await browserPage(address, async ({ page, state, until, label, shoot }) => {
+      await page.waitForSelector("#ask:not([hidden])");
+      assert.equal(await page.$eval("html", (html) => html.lang), "en");
+      assert.match((await state()).saying, /^A company asks/);
+      const labels = await Promise.all(["pause", "again", "sound", "voice", "more"].map(label));
+      assert.deepEqual(labels, ["Pause", "Repeat this step", "Turn the voice off", "Female voice. Switch to: Male voice", "Sources"]);
+      for (const step of [1, 3, 5, 6]) {
+        await page.click(`#progress button:nth-child(${step})`);
+        await rest(1300);
+        await shoot(`english-step-${step}`);
+      }
+      assert.equal(await page.$eval("#next", (button) => button.textContent), "From the start");
+
+      await command("send", "--say", "Only Weber has to wait, e.g. until Monday. Press 2 only processes order 130.", "--show", '{"view":5,"press":1}');
+      await until(() => globalThis.unfoldly.state().sim.press === 1);
+      assert.equal(await page.$$eval("#text span", (sentences) => sentences.length), 2);
+      await rest(1200);
+      await shoot("english-answer");
+      assert.equal(await page.$eval("#next", (button) => button.textContent), "Back to the topic");
+    });
+    await ended;
+  });
 
   test("everything fits on a narrow screen", async () => {
     const { address, ended } = await lesson.openSession();

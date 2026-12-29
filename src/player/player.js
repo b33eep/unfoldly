@@ -17,7 +17,7 @@ const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[na
 
 const light = matchMedia("(prefers-color-scheme: light)");
 const theme = () => (light.matches ? "light" : "dark");
-const scene = mount(el.picture, { theme: theme() });
+const scene = mount(el.picture, { theme: theme(), words: lesson.words });
 
 let step = 0;
 let aside = null; // While something beside the lesson is shown: the picture the lesson was left with.
