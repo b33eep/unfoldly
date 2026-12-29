@@ -1,0 +1,54 @@
+unfoldly
+Copyright (c) 2026 The unfoldly authors. MIT License, see LICENSE.
+
+This file names every part that comes from somebody else.
+
+
+In this repository
+
+  Visualize, the drawing engine in vendor/visualize
+    By Aaryan. MIT License, see vendor/visualize/LICENSE.
+    https://github.com/Aaryan1524/Visualize
+    Commit 7acb74bc8aa800a1290f4f4fcf1f7b352c13e29b, the files unchanged.
+    Its map of the land (land.ts) is made with Natural Earth, public domain.
+
+
+Installed with npm
+
+  Three.js            MIT License           https://threejs.org
+  esbuild             MIT License           https://esbuild.github.io
+  sherpa-onnx         Apache License 2.0    https://github.com/k2-fsa/sherpa-onnx
+    It brings ONNX Runtime, MIT License     https://onnxruntime.ai
+  puppeteer-core      Apache License 2.0    https://pptr.dev
+
+  Only for working on unfoldly itself:
+  ESLint, globals     MIT License           https://eslint.org
+
+
+Downloaded on first use, to the reader's own machine
+
+  Pocket TTS, the voice program, release v4.0.2
+    By Kyutai. MIT License.
+    https://github.com/kyutai-labs/pocket-tts
+
+  Pocket TTS, the speech models
+    By Kyutai. Creative Commons Attribution 4.0 International.
+    https://huggingface.co/kyutai/pocket-tts-without-voice-cloning
+
+  The voices "eve" and "michael"
+    Made from recordings of the VCTK Corpus, Centre for Speech Technology
+    Research, University of Edinburgh.
+    Creative Commons Attribution 4.0 International.
+    https://datashare.ed.ac.uk/handle/10283/3443
+
+  Parakeet TDT 0.6b v3, the hearing model
+    By NVIDIA, converted to ONNX (int8) by the sherpa-onnx project.
+    Creative Commons Attribution 4.0 International.
+    https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+
+
+Inside every built page
+
+  Three.js and Visualize, with their license texts in the page's code, and
+  speech made with Pocket TTS and the voices above. The sources button of the
+  page names them.

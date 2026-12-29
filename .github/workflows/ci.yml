@@ -1,0 +1,80 @@
+name: Tests and a lesson
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests on ${{ matrix.os }}
+    strategy: &systems
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm test
+
+  lesson:
+    name: A lesson on ${{ matrix.os }}
+    strategy: *systems
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        # Claude Code uses Git Bash on Windows. Its tools come first there, for example another tar.
+        shell: bash
+    env:
+      LESSON: skills/unfoldly/example/en.mjs
+      # Linux has no desktop here. xdg-open then starts what this names, and other systems do not look at it.
+      BROWSER: google-chrome --headless --enable-unsafe-swiftshader
+    steps:
+      - *checkout
+      - *node
+
+      # Nothing is installed or cached before this step: it is what a new user goes through.
+      - name: Build a lesson, with everything it downloads
+        run: node src/start.js build "$LESSON"
+
+      # The next steps do not need each other, so each one tells what works on this system.
+      - name: Turn every spoken sentence back into text
+        if: ${{ !cancelled() }}
+        run: node src/start.js listen "$LESSON"
+
+      - name: Open the lesson in the usual browser and send it an answer
+        if: ${{ !cancelled() }}
+        run: |
+          node src/start.js open dist/lever.en.html &
+          for _ in $(seq 30); do
+            sleep 2
+            if node src/start.js send --say "This page is open."; then exit 0; fi
+          done
+          exit 1
+
+      - name: Check the lesson in Chrome and take its pictures
+        if: ${{ !cancelled() }}
+        run: node src/start.js check "$LESSON"
+
+      - name: Keep the page and its pictures to look at
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lesson-${{ matrix.os }}
+          path: dist/
+          if-no-files-found: ignore

@@ -1,0 +1,33 @@
+{
+  "name": "unfoldly",
+  "version": "0.1.0",
+  "description": "Ask how something works, and watch it explained. One picture that grows sentence by sentence, a voice that tells it, and room for your next question.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "unfoldly": "src/cli.js"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:browser": "node --test --test-force-exit --test-concurrency=1 \"browser-tests/**/*.test.js\"",
+    "lint": "eslint .",
+    "build:lessons": "node src/cli.js build lessons/ontology/de.mjs lessons/ontology/en.mjs",
+    "listen:lessons": "node src/cli.js listen lessons/ontology/de.mjs lessons/ontology/en.mjs",
+    "proof": "npm run lint && npm test && npm run build:lessons && npm run listen:lessons && npm run test:browser"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "puppeteer-core": "26.3.0",
+    "sherpa-onnx-node": "2.0.4",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1"
+  }
+}

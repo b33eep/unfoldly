@@ -1,0 +1,12 @@
+{
+  "name": "unfoldly",
+  "owner": { "name": "b33eep" },
+  "description": "Ask how something works, and watch it explained. One picture that grows sentence by sentence, a voice that tells it, and room for your next question.",
+  "plugins": [
+    {
+      "name": "unfoldly",
+      "source": "./",
+      "description": "Ask how something works, and watch it explained. One picture that grows sentence by sentence, a voice that tells it, and room for your next question."
+    }
+  ]
+}
