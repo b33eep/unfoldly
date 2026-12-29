@@ -1,0 +1,7 @@
+node_modules/
+dist/
+shots/
+.env
+.DS_Store
+prototype/fertig/
+prototype/bilder/

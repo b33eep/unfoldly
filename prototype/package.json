@@ -1,0 +1,18 @@
+{
+  "name": "themen-einfuehrung-prototyp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node build.mjs lektionen/ontologie.mjs",
+    "open": "node live.mjs open fertig/ontologie.html",
+    "test": "node --test test/*.test.mjs",
+    "check": "node browser-check.mjs && node steuerung-check.mjs"
+  },
+  "dependencies": {
+    "sherpa-onnx-node": "2.0.4"
+  }
+}

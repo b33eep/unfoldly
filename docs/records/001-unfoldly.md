@@ -1,0 +1,148 @@
+# Record 001: unfoldly, a topic explained in pictures, sentence by sentence
+
+## Status
+
+Designed
+
+## Problem
+
+A chat explains well, but it is text. Video generators take hours, and existing visual skills show many buttons at once and are English only. We want one command that takes any topic and returns a calm page: one picture that grows with the narration, a voice, and a place to ask.
+
+It is for more than one purpose: a first insight, an introduction, a full lesson, a deep dive, or clearing up one thing somebody did not understand.
+
+## Options
+
+1. **Hide the buttons of Visualize.** Small, but it hangs on that project's internals, and English remains in the page.
+2. **Own player, only the drawing engine of Visualize.** The scene interface is small and separate (`mount(canvas, { theme })`, then `update(dt, sim)`, `setFocus`, `setCamera`, `setTheme`, `resize`). We own the page.
+3. **Own drawing engine.** Full control, months of work.
+
+## Decision
+
+Option 2. The engine is vendored at a fixed commit under its MIT license, so updates elsewhere cannot break a lesson. Upstream: https://github.com/Aaryan1524/Visualize, commit `7acb74bc8aa800a1290f4f4fcf1f7b352c13e29b`.
+
+`prototype/` holds the working prototype. It is the reference for behaviour, not for structure: its code and comments are German, it imports from `~/.claude/skills/visualize`, and it is deleted once the plugin does everything it does.
+
+## Solution
+
+### What holds for the plugin
+
+- **Name** `unfoldly`, command `/unfoldly <topic>`. License MIT.
+- **Repository language is English**: code, comments, docs, commits. Lessons are in the language of the reader.
+- **Languages are data.** English and German ship first. A language is one folder: texts of the page, how numbers and abbreviations are spoken, voices. Adding one changes no code.
+- **Everything local by default.** Voice and speech recognition run on the machine. No telemetry. Only what the reader types or says reaches the running Claude session, as text.
+- **No private data in the repository**: no names of people, customers or companies, no local paths, no private hosts. Examples are invented.
+- **Works on macOS, Windows and Linux.** Commands that exist on one system only (`say`, `afconvert`, `open`) are not used without an alternative.
+- **Nothing is published, pushed or released** by the build. That is the owner's decision.
+
+### What the page is
+
+- Picture, text, "next", one field to ask in. Top right: repeat, pause/play, voice on/off, voice female/male, sources. Nothing else by default.
+- The unit is the **sentence** (`{ text, spoken?, show?, focus? }`). Each has its own audio. The spoken sentence is bright, and the picture changes exactly with it.
+- Voice off keeps the audio running muted, so text and picture keep their pace.
+- Switching the voice restarts the current sentence with the other voice.
+- After the last step the page offers prepared questions. A typed or spoken question goes to the session, and the answer comes back as sentences that can change the picture.
+- A finished page is one HTML file that works offline, with its voices inside. Only asking needs the session.
+- Dark and light follow the system. It works on a phone.
+
+### Voice and hearing
+
+- Speech: Pocket TTS by Kyutai, release v4.0.2, standalone binaries for each system, checked by SHA-256 (in `prototype/voice.mjs`). Voices `eve` (female) and `michael` (male), both from VCTK, CC BY 4.0. The German model is `--language german`, the English one is the default.
+- Not `juergen`: no license statement was found for it. Not `cosette` and `jean`: their samples are non-commercial.
+- **The speech model drops digits and misreads abbreviations.** "Pumpe 7" lost the 7, "KI" became "Kie". Numbers are written out and abbreviations spelled "K.I."; a Q is only clear as "E Ku", without periods. See `prototype/umschrift.mjs` and its test. Found by transcribing every sentence back to text; keep that check.
+- Hearing: Parakeet TDT 0.6b v3 (int8) through `sherpa-onnx-node` 2.0.4, 25 European languages, CC BY 4.0, about 670 MB once. Under 0.1 s for a question. Standard German works perfectly in the owner's test. Dialects are untested.
+- `ffmpeg` makes the audio about eight times smaller when it is there. Without it the page carries WAV.
+- Attribution stands behind the sources button. It is required by CC BY.
+
+### Safety of the live link
+
+Local server on 127.0.0.1, random page path and separate agent key, `Host` checked against DNS rebinding, `Origin` checked on every POST, connection file with mode 0600, limits on every body. Tests exist in `prototype/test/live.test.mjs`; keep each of them.
+
+### What a good lesson does
+
+- It opens with a concrete question from everyday life, and the end answers it.
+- It goes from what the reader knows to what is new, 4 to 7 steps, 2 to 3 short sentences each.
+- One picture for the whole lesson. It grows. No step shows the same picture as the one before.
+- **Every abbreviation in picture or text is explained when it first appears, or left out.** Both questions the first reader asked were about unexplained codes.
+- The picture shows the thing itself where there is one, and boxes with links only where the subject is relations.
+- Facts come from primary sources, with their names behind the sources button. Invented examples say so. What a lesson simplifies, it says.
+- What is current carries its date.
+- No rhetorical build-up, no marketing tone.
+
+### Traps already met
+
+- The background of the page must equal the one of the engine: `#030407` dark, `#e2e1e0` light. Otherwise an edge shows.
+- `node --test` runs every file in `test/`. Browser checks live elsewhere.
+- Headless Chrome reads a fake microphone file only with `--disable-features=AudioServiceSandbox`, as 48 kHz stereo WAV.
+- The drawing engine needs Node 24 and `esbuild`. Dependencies are installed with `--ignore-scripts`.
+- Labels that point into the picture must not run across words.
+
+## Out of Scope
+
+- Publishing the repository, a marketplace entry, a website.
+- Languages beyond English and German.
+- A larger speech model for dialects.
+- Grading, levels, spaced repetition.
+
+## Stories
+
+### Story 1: The plugin builds a lesson on its own
+
+**Status:** Pending
+
+Vendor the drawing engine, move the prototype into an English structure (`src/player`, `src/speech`, `src/live`, `src/build`, `lessons/`), add the plugin manifest.
+
+- [ ] The ontology lesson builds with `~/.claude/skills/visualize` absent, on a machine that has only Node 24.
+- [ ] The built page passes the browser checks of the prototype: playing, pausing, repeating, voice on/off, voice switch, asking by text, asking by microphone, narrow screen.
+- [ ] No German identifier or comment is left outside of language data and lessons, and `prototype/` is gone.
+- [ ] `LICENSE` is MIT, and `NOTICE` names every vendored or downloaded part with its license.
+
+### Story 2: Languages are data, English and German ship
+
+**Status:** Pending
+
+- [ ] A folder per language holds page texts, number and abbreviation rules, voices and speech model names. A test adds an invented third language as a folder only and builds a page with it.
+- [ ] The ontology lesson exists in English and German from the same scene; words inside the picture follow the language.
+- [ ] Spoken text for English and German is tested with numbers, years, decimals, units and abbreviations.
+- [ ] Every sentence of both lessons, transcribed back with the hearing model, matches its text except for spelling and punctuation.
+
+### Story 3: A check says whether a lesson is good enough to show
+
+**Status:** Pending
+
+- [ ] One command checks a lesson and names each problem with its place: unknown parts in `focus`, controls the scene does not have, two steps with the same picture, sentences over 25 words, abbreviations never explained, missing sources, a claim with a number and no source.
+- [ ] It takes a picture of every step in dark and light for the author to look at, in under a minute.
+- [ ] The ontology lesson passes, and a broken copy fails on each point.
+
+### Story 4: One command from topic to open page
+
+**Status:** Pending
+
+The skill `/unfoldly <topic>` with its instructions for research, story, picture, facts and answering.
+
+- [ ] It picks the kind from the request: insight, introduction, lesson, deep dive or clearing up a misunderstanding. Each has its own length and opening, and the reader's language is used.
+- [ ] It asks at most one question, and none when the request is clear.
+- [ ] It researches primary sources. For topics where the last weeks matter it uses the skill `last30days` when that is installed, and web search otherwise.
+- [ ] It draws a new scene for the topic from documented building blocks, runs the check of Story 3, opens the page and answers questions there.
+- [ ] A dry run on the topic "electric motor" in German and one on "What is inflation?" in English each end with a page that passes the check.
+
+### Story 5: Three different topics prove the pictures
+
+**Status:** Pending
+
+- [ ] One technical, one abstract and one current topic are built with the command alone. Each page passes the check, and its pictures were looked at step by step.
+- [ ] What went wrong is written into the skill's instructions as a rule, not only fixed in the page.
+- [ ] The time from command to open page is recorded for each.
+
+### Story 6: It runs on Windows, and a stranger can use it
+
+**Status:** Pending
+
+- [ ] A workflow file runs tests and builds a lesson on macOS, Windows and Linux. It is ready but not pushed.
+- [ ] Paths, opening the browser, unpacking and temporary files are covered by tests that do not depend on the system they run on.
+- [ ] The README explains what it is with a picture, how to install it, what is downloaded and how large, what stays local, and how to add a language or a scene. `CONTRIBUTING.md` and `SECURITY.md` exist.
+- [ ] A scan of files and commit history finds no private names, paths, hosts or addresses.
+
+## Open for the owner
+
+- The first run on a real Windows machine.
+- When and where to publish.
