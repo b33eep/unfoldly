@@ -23,13 +23,15 @@ Option 3. Depth comes at once as a fuller answer, and as a chapter where the pic
 
 ## Solution
 
-- **Chapters.** A lesson can name others: `deeper: [{ question, step, lesson: "./attention/en.mjs" }]`. The list is flat, a chapter has none itself, and there are five at most. Each is a normal lesson with its own scene, voices and sources.
+- **Chapters.** A lesson can name others: `deeper: [{ question, step, lesson: "./attention/en.mjs" }]`. The list is flat, a chapter has none itself, and five are usual; more are made when the reader asks for more. Each is a normal lesson with its own scene, voices and sources.
 - **One file.** The page holds the overview and all chapters, and works offline as before. It is built again when one is added. Spoken sentences are kept, so that is quick.
 - **On the page** they stand at the end of the overview, like the prepared questions, and each leads back to the place it was opened from. No new button.
 - **Three ways to get there:** the request says it ("in detail"); a question on the page gets a fuller answer at once; an answer offers a chapter when the picture cannot show it, and it is built only after a yes.
-- **One question before the work, when the depth is unclear.** A large topic without a word about depth gets one question with choices that name time and use. A small question or a request that says how deep gets none.
+- **One question before the work, when the depth is unclear.** A large topic without a word about depth gets one question with choices that name time and use. A small question, "What is …?" about any topic, or a request that says how deep gets none.
+- **Who it is for, and what for.** The purpose changes a lesson most: curiosity, school or an exam, work, somebody else. For a large topic this is asked together with the depth, in one go, and only what the request leaves open. A small question is not held up: the first sentence says what is assumed.
+- **Trying it out.** Where changing something shows more than watching it, a sentence hands one control of the picture to the reader, with a question that the trying answers. Never for its own sake.
 - **Building happens beside the session**, so that it can go on answering. One chapter at a time for a question on the page, and the same wish is not built twice.
-- **A step has at most 160 letters and a lesson at most 7 steps.** How much a reader knows already is separate from how long the lesson is.
+- **A step has at most 160 letters and a lesson usually at most 7 steps.** One with more is not wrong: `check` asks its author whether the picture is still calm. How much a reader knows already is separate from how long the lesson is.
 
 ### Seams
 
@@ -45,12 +47,20 @@ Option 3. Depth comes at once as a fuller answer, and as a chapter where the pic
 
 ### Story 1: Ask for detail and get it at once
 
-**Status:** Pending
+**Status:** Done
 
-- [ ] Asked for more detail on the page, a session answers with up to five short sentences (about 240 letters) and changes the picture along with them. Other answers stay at one to three.
-- [ ] A large topic without a word about depth gets one question with choices that name the time and the use. "Why is the sky blue?" and "… in detail" get none.
-- [ ] The instructions keep length and prior knowledge apart, end at 7 steps, say what stays and what leaves when a picture gets full, and how to cite a calculation of one's own.
-- [ ] Fresh agents that know only the instructions behave this way in a dry run of each case.
+- [x] Asked for more detail on the page, a session answers with up to five short sentences (about 240 letters) and changes the picture along with them. Other answers stay at one to three.
+- [x] A large topic without a word about depth gets one question with choices that name the time and the use. "Why is the sky blue?" and "… in detail" get none.
+- [x] The instructions keep length and prior knowledge apart, end at 7 steps, say what stays and what leaves when a picture gets full, and how to cite a calculation of one's own.
+- [x] Fresh agents that know only the instructions behave this way in a dry run of each case.
+
+**Implementation Notes:**
+- Dry runs with fresh agents, for each case: large topics (a computer, the power grid, the weather) got one question with time and use; "Why is the sky blue?", a ballpoint pen, a heat pump, "What is the internet?", "briefly" and "in detail" got none. On the page, asked for more detail, each agent sent five sentences of about 250 letters after 17 to 20 seconds, and the picture changed with them.
+- "How does a computer work, in detail?" gave 7 steps, built after 8:18 minutes, 67 seconds to hear. The times the reader is told come from this and from the lessons of record 001.
+- More than 7 steps are a question to the author. Considered: a problem. The owner chose the question, because only one lesson with 7 and one with 10 steps were tried, and a way with many equal stations can carry more.
+- "What is …?" gets no question about depth, however large the topic (chosen by the owner), and "introduce me to …" neither, because it says how deep.
+- As soon as a sentence of an answer changes the picture, the first one gives the whole picture: the page begins such an answer with the picture of the lesson, not with the one the reader sees.
+- `check` does not look at the 160 letters of a step. The lesson about ontologies has longer ones, and the agents kept to the rule without it.
 
 ### Story 2: Nothing is cut off on a phone
 
@@ -71,7 +81,7 @@ Option 3. Depth comes at once as a fuller answer, and as a chapter where the pic
 
 **Status:** Pending
 
-- [ ] `check` checks every chapter, and names a missing file, another language, two chapters with the same id, a step that does not exist, a chapter with chapters and more than five.
+- [ ] `check` checks every chapter, and names a missing file, another language, two chapters with the same id, a step that does not exist, and a chapter with chapters. With more than five it asks the author whether each is needed.
 - [ ] The sheets stay readable: a sheet never gets taller than it is easy to look at, whatever the number of steps.
 
 ### Story 5: A chapter arrives while the page is open
@@ -87,11 +97,35 @@ Option 3. Depth comes at once as a fuller answer, and as a chapter where the pic
 
 **Status:** Pending
 
-- [ ] "In detail" gives an overview that opens as soon as it is ready, and then up to five chapters that are built side by side and appear on the page.
+- [ ] "In detail" gives an overview that opens as soon as it is ready, and then usually up to five chapters that are built side by side and appear on the page.
 - [ ] An answer offers a chapter only when the picture cannot show it. After a yes it is built and appears, and meanwhile questions are answered.
 - [ ] Building because of a question is allowed for exactly this case and after a yes. The instructions and `SECURITY.md` say so.
 - [ ] Two dry runs with a real session: a large topic in detail, and a chapter out of a question, with another question asked during the building. The time and what the building costs are recorded.
 - [ ] README and version say what is new.
+
+### Story 7: The lesson knows its reader and the purpose
+
+**Status:** Pending
+
+Built after Story 1.
+
+- [ ] A large topic gets one round of questions: for whom and what for, and how deep. What the request already says is not asked.
+- [ ] A small question gets none. The first sentence to the reader says what is assumed, so that they can correct it.
+- [ ] The purpose changes the lesson: for an exam the terms one has to know and typical exam questions at the end, for work the figures, the pros and cons and what follows for the decision, for somebody else their situation, their words and what they know.
+- [ ] For the reader themselves the session uses what it knows about them. Nothing personal gets onto the page, because it may be passed on.
+- [ ] Fresh agents that know only the instructions behave this way in a dry run of each case, and two lessons on the same topic for two purposes differ in what they say.
+
+### Story 8: The reader can try it out
+
+**Status:** Pending
+
+Built last, so that it works in chapters too.
+
+- [ ] A sentence can hand one control of the picture to the reader, with a question. The picture follows at once, by mouse, finger and keyboard, on a phone too, and offline. Going on in the lesson puts the picture back.
+- [ ] A question asked meanwhile carries what the reader has set.
+- [ ] `check` names a control the scene does not have, a missing question, more than one in a step, and one that changes nothing in the picture.
+- [ ] The instructions say when it helps the understanding and when to leave it out.
+- [ ] In dry runs a topic where trying shows the answer gets one, and a topic where it does not gets none.
 
 ## Open for the owner
 

@@ -40,7 +40,7 @@ export default {
   start: { view: 0, pressed: 0 },            // every control, as the picture begins
   words: { stone: "Stone" },                 // every text in the picture, handed to the scene. "+" and "–" can stay there
   parts: { stone: "The stone" },             // what can be pointed out, explained for whoever answers questions
-  controls: { view: "0 stone alone, 1 …" },  // what can be changed, with the meaning of each value
+  controls: { view: "0 stone alone, 1 …" },  // what can be changed, with the meaning of each value, and in which views it shows
   // Short forms and symbols, each with the words that explain it, exactly as a sentence says them:
   // "Red is a north pole (N)." explains the N in the picture.
   abbreviations: { N: "north pole" },

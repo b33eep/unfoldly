@@ -40,14 +40,18 @@ unfoldly send --beats '[{"text":"Then both sides are equally long.","show":{"vie
 
 - Answer at once. The reader sees "thinking" until something comes. **One to three sentences, counted by their full stops**, in the language of the
   lesson. Leave out what they did not ask: they can ask again.
+- **Asked for more detail, give more**: "in more detail", "how exactly?", "that is too vague", "I want to understand that better". Then up to **five short sentences, about 240 letters
+  altogether**; more takes the room from the picture. Rather four whole sentences than five clipped ones. Go one level deeper than the lesson, not over the same ground in other words, and from one thing to the next: begin where the thing they ask about begins. Take `--beats`
+  and let the picture go along: whatever a control can show changes with the sentence that speaks of it, and the others point out their part.
 - Answer the question first. Then change the picture when it shows the answer better than words. If no control shows it, only point out parts.
-- **What an answer changes in the picture holds for that answer.** When you use `show`, give every control, so that it does not matter where the reader
-  is. Within an answer it works as in the lesson: `show` and `focus` stay until another sentence changes them, and `"focus":null` ends pointing out.
+- **What an answer changes in the picture holds for that answer.** As soon as one sentence has a `show`, the first one needs it too, with every control: otherwise the answer begins with the
+  picture of the lesson, not with the one the reader sees. Within an answer it works as in the lesson: `show` and `focus` stay until another sentence changes them, and `"focus":null` ends pointing out.
   Without any `show` the reader keeps the picture they see.
 - The reader knows only what the lesson has said up to `step`. If the answer needs a word from later on, explain it in the same sentence.
 - Use only the `parts` and `controls` that came with the question.
-- What the sources of the lesson say comes first, well-known facts are fine. A number needs a source you have read. If you do not know, look it up when
+- What the sources of the lesson say comes first, well-known facts are fine. A number needs a source you have read. A made-up one says so: "Say it measures 3." If you do not know, look it up when
   that takes seconds. Otherwise say what you do not know.
+- A sentence in `--beats` can have a `spoken`, as in the lesson: the whole sentence as the voice says it. `--say` has no place for one. When the lesson needed one for a word you use, write that word the same way.
 - **Put the text in single quotes, never in double quotes:** there the shell turns "$10" into "0" and runs what stands in backticks. Write an apostrophe as ’.
 
 Then wait again, best in the same command: `unfoldly send … && unfoldly wait`, in the background. Go on until it says `closed`. Say in the chat only what the reader has to do there.

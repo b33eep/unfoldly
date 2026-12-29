@@ -7,8 +7,11 @@
   For an idea without a body, find the everyday thing it acts on: inflation is coins beside a loaf of bread, not an arrow going up.
 - **Cut it open** where what matters is inside.
 - **Exaggerate the one thing the step is about** and leave out what the text does not mention.
-- **Few things, and large.** About five things at once. What a sentence speaks of is at least a fifth of the picture wide, unless it is a part of something larger. When a new thing comes, hide one
-  that is no longer needed, or come closer. A first picture that is mostly empty is as bad as a last one that is full.
+- **Few things, and large.** About five things at once. What a sentence speaks of is at least a fifth of the picture wide, unless it is a part of something larger. A first picture that is mostly empty is as bad as a last one that is full.
+- **When it gets full, something leaves.** Plan that before you draw. What stays: the thing the opening question asks about, and what the next steps build on. What leaves: first what has been
+  explained and no later step needs. Then the inside of a thing once it has been told: from there on the thing is one plain body with its name. It goes with the first
+  sentence of a step, before the new thing comes, and a few words say what has become of it: "All that is now one block: the adder." What comes back later stands where it stood. Coming closer makes room, too. When something has to go in almost
+  every step, the lesson has more than one topic: take steps away.
 - **Show a change, not only its end.** When two things go up together, the reader has to see them low first, with a sentence of its own. When the question is why
   something has changed, show the cause as it was before, too, with its source, or say that the earlier value is not known.
 - **What runs on beyond the picture fades out** on every side: a beam, a cone, a street. A straight edge looks like a mistake.
@@ -34,12 +37,12 @@ A scene imports `three`, `unfoldly/drawing` (the blocks) and `unfoldly/scene` (w
 | `mount` | `defineScene({ frame, camera, parts }, draw)` |
 
 `draw({ parts, words, label, arrow, show, ease, turn, closer })` builds everything once and returns `(controls, seconds, theme) => { … }`, which is called for every
-frame and puts the picture into the state the controls ask for. `theme` is `"dark"` or `"light"`: a transparent surface needs two to three times the opacity in light. Begin with 0.1 to 0.2 in dark, and with half of that for `THREE.DoubleSide`, where the back counts as well.
+frame and puts the picture into the state the controls ask for. `seconds` is the time since the frame before, which the blocks take in `update`. `theme` is `"dark"` or `"light"`: a transparent surface needs two to three times the opacity in light. Begin with 0.1 to 0.2 in dark, and with half of that for `THREE.DoubleSide`, where the back counts as well.
 
 | Tool | What it does |
 |---|---|
 | `parts.wheel` | the group of a part. Add everything that belongs to it, also its label. Do not move or turn this group itself, or the label goes along: put what moves into a group of its own inside. The names and their colours for pointing out come from `parts: { wheel: "orange" }`: `orange`, `cobalt`, `ember`, `teal`, `gold` |
-| `label("wheel", words.wheel, { at, to, width, letters, ink })` | writes a text with its middle `at` that place. With `to` a thin line leads from it to that point: use it whenever a label cannot stand right beside its thing. It returns `write(text)`, `place(at, to)` (without `to` the line keeps its end; for a name that has a line only sometimes write two) and `show(on)`. When its thing moves or changes its size, call `place` for every frame. A letter is about 0.56 of its height wide, and long texts shrink to `width` |
+| `label("wheel", words.wheel, { at, to, width, letters, ink })` | writes a text with its middle `at` that place. With `to` a thin line leads from it to that point: use it whenever a label cannot stand right beside its thing. `ink` is a colour such as `0xffffff`, for a text that stands on a thing: without it the text follows the theme. It returns `write(text)`, `place(at, to)` (without `to` the line keeps its end; for a name that has a line only sometimes write two) and `show(on)`. When its thing moves or changes its size, call `place` for every frame. A letter is about 0.56 of its height wide, and long texts shrink to `width` |
 | `arrow("pull", { color, beads, speed })` | an arrow whose beads run by themselves. `set({ from, to, lift, width })` lays it, for every frame: its tip ends at `to`, `lift` bends it upwards, and with `width: 0` it is gone. Shorter than about 10 times its width it shrinks as a whole, so leave at least 1 unit of room for it. Take it whenever a direction matters: a line without a head does not show one, least of all in a still picture |
 | `show("wheel", view >= 2)` | shows or hides a whole part. A single object: `object.visible = …`. Never hide with `opacity: 0` |
 | `ease("speed", target, 5)` | moves a value towards the target over about a second, so that the reader sees the change. Every name is used once for each frame |

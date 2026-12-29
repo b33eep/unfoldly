@@ -46,6 +46,19 @@ test("a sentence may have 25 words, and one with more is named", async () => {
   }`), ['step 2, sentence 3: The sentence has 26 words, 25 are the most: "Word Word Word Word Word Word …"']);
 });
 
+test("more than 7 steps are no problem, but a question for the author", async () => {
+  const withSteps = (count) => `(lesson) => {
+    lesson.steps = Array.from({ length: ${count} }, (_, i) => lesson.steps[i] ?? [{ text: "It goes on." }]);
+  }`;
+  const askedAboutSteps = async (count) => {
+    const { problems, questions } = await check(withSteps(count));
+    assert.deepEqual(problems, []);
+    return questions.filter((question) => question.startsWith("steps: "));
+  };
+  assert.deepEqual(await askedAboutSteps(7), []);
+  assert.deepEqual(await askedAboutSteps(8), ["steps: There are 8, and usually 7 are the most. Is the picture still calm at the end, and does each step belong to the same topic?"]);
+});
+
 test("a lesson says where its facts come from", async () => {
   assert.deepEqual(await problemsOf((lesson) => { lesson.sources = []; }), ["sources: There are none."]);
   assert.deepEqual(await problemsOf((lesson) => { delete lesson.sources; }), ["sources: There are none."]);

@@ -8,6 +8,7 @@ import { lookInChrome } from "./look-in-chrome.js";
 import { brokenScene, notInScene, samePictures } from "./pictures.js";
 import { textsOfLesson } from "./texts-of-lesson.js";
 
+const USUALLY_MOST_STEPS = 7;
 const MOST_WORDS = 25;
 const WORDS_TO_RECOGNIZE = 6;
 
@@ -23,6 +24,9 @@ const unknownFocus = ({ lesson }) => placedBeats(lesson).flatMap(({ focus, place
 const unknownControls = ({ lesson }) => [{ show: lesson.start, place: "start" }, ...placedBeats(lesson)].flatMap(({ show, place }) =>
   Object.keys(show ?? {}).filter((control) => !Object.hasOwn(lesson.controls, control))
     .map((control) => ({ place, message: `show sets "${control}", which is not one of the controls.` })));
+
+const unusuallyManySteps = ({ lesson: { steps } }) => (steps.length > USUALLY_MOST_STEPS
+  ? [{ place: "steps", message: `There are ${steps.length}, and usually ${USUALLY_MOST_STEPS} are the most. Is the picture still calm at the end, and does each step belong to the same topic?` }] : []);
 
 const wordsIn = (sentence) => sentence.split(" ").filter((word) => /[\p{L}\p{N}]/u.test(word));
 
@@ -53,7 +57,7 @@ const RULES = [
   unknownFocus, unknownControls, longSentences, missingSources, unknownSources, unexplainedAbbreviations, claimsWithoutSource,
   inventedWithoutNote, brokenScene, notInScene, samePictures,
 ];
-const QUESTIONS = [doubtfulClaims, doubtfulAbbreviations];
+const QUESTIONS = [unusuallyManySteps, doubtfulClaims, doubtfulAbbreviations];
 
 /**
  * Returns the `problems` with their places, the `questions` only somebody who reads the lesson can answer, and
