@@ -129,7 +129,7 @@ The skill `/unfoldly <topic>` with its instructions for research, story, picture
 
 **Status:** Pending
 
-- [ ] One technical, one abstract and one current topic are built with the command alone. Each page passes the check, and its pictures were looked at step by step.
+- [ ] One technical, one abstract and one current topic are built with the command alone. The technical one is "How does a supersonic aircraft work?", which a reader asked on the prototype's page. Each page passes the check, and its pictures were looked at step by step.
 - [ ] What went wrong is written into the skill's instructions as a rule, not only fixed in the page.
 - [ ] The time from command to open page is recorded for each.
 
