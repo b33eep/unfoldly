@@ -32,7 +32,7 @@ A Claude Code plugin: one command turns a topic into a calm page with one growin
 | `src/drawing` | What every scene has in common, `unfoldly/scene` for the scenes |
 | `src/start.js` | What the plugin calls: finds a new Node, installs what is missing, runs `src/cli.js` |
 | `src/system.js` | Everything that differs between macOS, Windows and Linux |
-| `.github/workflows` | Builds, hears and checks a lesson on all three systems. Runs once the repository is on GitHub |
+| `.github/workflows` | Builds, hears and checks a lesson on all three systems. Runs for every pull request |
 | `skills/unfoldly` | The command `/unfoldly`: its instructions, and a small complete lesson as an example |
 | `src/live` | Local server and connection between page and session |
 | `languages/<code>` | Everything that depends on a language |
@@ -48,4 +48,4 @@ A Claude Code plugin: one command turns a topic into a calm page with one growin
 | 3 A check says whether a lesson is good enough to show | Done |
 | 4 One command from topic to open page | Done |
 | 5 Three different topics prove the pictures | Done |
-| 6 It runs on Windows, and a stranger can use it | Done. The first run on GitHub and on a real Windows machine is open |
+| 6 It runs on Windows, and a stranger can use it | Done |

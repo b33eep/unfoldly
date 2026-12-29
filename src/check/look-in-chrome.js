@@ -26,6 +26,8 @@ const UNKNOWN_FOCUS = "Unknown focus part id";
 
 // Without a graphics card Chrome never finishes a picture of a tab that lies behind another one.
 const IN_ITS_OWN_WINDOW = { type: "window" };
+// Several pages load at once, and without a graphics card each takes long. A slow machine is no fault of the lesson.
+const LOADING_MS = 180_000;
 
 const placeOf = (telling, i) => `${telling} ${i + 1}, picture`;
 
@@ -46,7 +48,7 @@ async function openTab(browser, noteError) {
 async function openLesson(tab, address, { theme, viewport } = LOOKS[0]) {
   await tab.setViewport(viewport);
   await tab.emulateMediaFeatures([{ name: "prefers-color-scheme", value: theme }, { name: "prefers-reduced-motion", value: "reduce" }]);
-  await tab.goto(address);
+  await tab.goto(address, { timeout: LOADING_MS });
   return tab.evaluate(() => Boolean(globalThis.unfoldly));
 }
 

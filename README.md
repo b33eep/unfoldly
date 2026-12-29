@@ -28,7 +28,7 @@ These are the three steps the command made for this question. The page tells the
 | On Windows: [Git for Windows](https://git-scm.com/downloads/win) | It brings Git Bash. The instructions Claude follows here are written for it |
 | [ffmpeg](https://ffmpeg.org), optional | Makes a page about five times smaller, 2 MB instead of 12 |
 
-It is developed on macOS. On Linux it was tried in a container. On Windows nobody has tried it yet. Windows on ARM is not supported: the voice program does not exist for it.
+It is developed on macOS. Every change is tried on Windows and Linux as well, from the first download to an answer on the open page. Windows on ARM is not supported: the voice program does not exist for it.
 Your browser has to draw in 3D (WebGL), as it does on any usual computer. A virtual machine without a graphics card may not: there checking a lesson takes minutes instead of
 seconds, and the finished page does not start unless you start Chrome with `--enable-unsafe-swiftshader`.
 

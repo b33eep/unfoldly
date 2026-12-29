@@ -211,7 +211,7 @@ The skill `/unfoldly <topic>` with its instructions for research, story, picture
 
 **Implementation Notes:**
 - `src/system.js` holds every command and place that differs between the systems, and gets the system as a parameter. So one machine tests all three. Considered: tests of the browser and of `start.js` one by one. The owner chose the module.
-- What the tests cannot show is whether a system accepts a command. That is what the workflow is for: on each system it downloads everything afresh, builds a lesson, turns its sentences back into text, opens it in a real browser, sends it an answer and checks it in Chrome. It has not run on GitHub yet. The browser tests are not part of it: they have time limits, and the machines there have no graphics card. The owner left it at that.
+- What the tests cannot show is whether a system accepts a command. That is what the workflow is for: on each system it downloads everything afresh, builds a lesson, turns its sentences back into text, opens it in a real browser, sends it an answer and checks it in Chrome. In its first run everything passed on Windows. On Linux one page took longer than 30 seconds to load, which the check took for a fault of the lesson. It waits three minutes now. The browser tests are not part of it: they have time limits, and the machines there have no graphics card. The owner left it at that.
 - Windows unpacks with `%SystemRoot%\System32\tar.exe`. Claude Code uses Git Bash there, whose tar takes `C:` for another computer and opens no ZIP file. Found by trying GNU tar on the Windows archive.
 - The voice program is unpacked beside its place and moved there when it is complete. Before, a run that broke off left half a program that counted as installed.
 - The library that downloads the voice model would report its transfers and send a stored Hugging Face login. Both are switched off.
@@ -221,6 +221,4 @@ The skill `/unfoldly <topic>` with its instructions for research, story, picture
 
 ## Open for the owner
 
-- The first run on a real Windows machine.
-- When and where to publish.
-- When it is published: switch on "Private vulnerability reporting" in the settings of the repository. `SECURITY.md` names it as the only way to report a problem, and GitHub has it off at first.
+- Somebody who uses it on Windows with Claude Code. The workflow tries the commands there, not the conversation.
