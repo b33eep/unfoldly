@@ -25,7 +25,7 @@ These are the three steps the command made for this question. The page tells the
 | [Claude Code](https://code.claude.com/docs/en/setup) | |
 | [Node.js](https://nodejs.org) 24 or later | If your usual Node is older and you use nvm, a newer one beside it is found |
 | [Google Chrome](https://www.google.com/chrome/) | The command looks at every picture in it before it shows you the page. The finished page opens in your usual browser |
-| On Windows: [Git for Windows](https://git-scm.com/downloads/win) | It brings Git Bash. The instructions Claude follows here are written for it |
+| On Windows: [Git for Windows](https://git-scm.com/downloads/win) | You install the plugin with Git, and Claude runs its commands in the Git Bash that comes with it. Install it once with the usual settings, there is nothing to set up |
 | [ffmpeg](https://ffmpeg.org), optional | Makes a page about five times smaller, 2 MB instead of 12 |
 
 It is developed on macOS. Every change is tried on Windows and Linux as well, from the first download to an answer on the open page. Windows on ARM is not supported: the voice program does not exist for it.
