@@ -54,7 +54,9 @@ All of it comes with the first lesson, once, about 1 GB together:
 | The voice of a language, for each language you use | 220 MB | Hugging Face | `~/.cache/huggingface/hub/models--kyutai--pocket-tts-without-voice-cloning`. Other programs keep their models beside it |
 | The hearing model. It understands your spoken questions, and finds words the voice says wrong | 670 MB | Hugging Face | `~/.cache/unfoldly` |
 
-Your lessons are in `~/unfoldly`, a folder for each topic. [NOTICE](NOTICE) names every part, who made it, and its license.
+Your lessons are in `~/unfoldly`, a folder for each topic. `~` is your home folder, on Windows `C:\Users\<your name>`: there the lessons are in `C:\Users\<your name>\unfoldly`.
+
+[NOTICE](NOTICE) names every part, who made it, and its license.
 
 ## What stays on your machine
 
