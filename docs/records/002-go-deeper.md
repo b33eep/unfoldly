@@ -105,15 +105,23 @@ Option 3. Depth comes at once as a fuller answer, and as a chapter where the pic
 
 ### Story 7: The lesson knows its reader and the purpose
 
-**Status:** Pending
+**Status:** Done
 
 Built after Story 1.
 
-- [ ] A large topic gets one round of questions: for whom and what for, and how deep. What the request already says is not asked.
-- [ ] A small question gets none. The first sentence to the reader says what is assumed, so that they can correct it.
-- [ ] The purpose changes the lesson: for an exam the terms one has to know and typical exam questions at the end, for work the figures, the pros and cons and what follows for the decision, for somebody else their situation, their words and what they know.
-- [ ] For the reader themselves the session uses what it knows about them. Nothing personal gets onto the page, because it may be passed on.
-- [ ] Fresh agents that know only the instructions behave this way in a dry run of each case, and two lessons on the same topic for two purposes differ in what they say.
+- [x] A large topic gets one round of questions: for whom and what for, and how deep. What the request already says is not asked.
+- [x] A small question gets none. The first sentence to the reader says what is assumed, so that they can correct it.
+- [x] The purpose changes the lesson: for an exam the terms one has to know and typical exam questions at the end, for work the figures, the pros and cons and what follows for the decision, for somebody else their situation, their words and what they know.
+- [x] For the reader themselves the session uses what it knows about them. Nothing personal gets onto the page, because it may be passed on.
+- [x] Fresh agents that know only the instructions behave this way in a dry run of each case, and two lessons on the same topic for two purposes differ in what they say.
+
+**Implementation Notes:**
+- Dry runs with fresh agents, eleven in three rounds, the last wording changed once more after them. A large topic (the stock market, the climate, the energy of the body) got one round with both questions, "in detail" only the one about reader and purpose, "for my daughter, 14" only the one about depth. Cats, the sky and photosynthesis for an exam got none, and the first message said what is assumed.
+- "How does a heat pump work?" was built twice, for an exam and for a proposal at work, about 7 minutes each. The first explains evaporator, condenser and the coefficient of performance and asks what an exam asks. The second counts kilowatt-hours and ends with the water temperature the decision depends on. Its reader had given a name, an employer and a building, and none of it is in the file.
+- The page file carries every field of a lesson, also those nobody sees. So the rule about private details is about the lesson and the scene, not about what the page shows.
+- Naming a person answers "for whom and what for". When there is a purpose as well, it decides what is told, and the person decides the opening and the words.
+- A lesson for an exam or for work has 6 or 7 steps when nobody asked for less: with 5, its heart went into the prepared questions.
+- A topic counts as large when somebody could want only one of its parts. Considered: whether one picture can answer it. Every large topic has an overview in one picture, so that made none large.
 
 ### Story 8: The reader can try it out
 

@@ -16,6 +16,8 @@
 - **Every abbreviation, symbol and technical word is explained in the sentence it first appears in, or left out.** Readers stop at the
   first code they do not understand. This holds for texts in the picture as well.
 - **Name what a colour means** the first time it matters: "The red end is its north pole." People ask about it otherwise.
+- **Another purpose tells other things.** What a lesson for an exam, for work or for somebody else needs stands in `SKILL.md`. The picture can stay the same, the sentences and the prepared questions
+  cannot.
 - **A reader of a certain age gets the same facts**, with another opening and other words. No baby talk and no slang that tries to please: young people notice at once.
 - **Speak to one curious person.** Say "you" where it helps. No announcements ("Let us look at …"), no praise ("fascinating"), no rhetorical
   build-up ("But here is the twist"), no summary that repeats.
@@ -27,7 +29,8 @@
 
 ## Prepared questions
 
-`asides` hold two or three questions a reader will have at the end: "What if …?", "Why not …?". Each has two or three sentences and changes the
+`asides` hold two or three questions a reader will have at the end: "What if …?", "Why not …?", for an exam the
+questions an exam asks. Each has two or three sentences and changes the
 picture. Give every control in the `show` of its first sentence: a reader who has asked something before can open it from
 any step. What it changes is gone when the reader goes back. Take one that shows the idea from its other side, best with a control the steps have not used yet, and the "why" the lesson left out: after
 "what is inflation?" people ask why prices rise.

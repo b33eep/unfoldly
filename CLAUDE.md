@@ -55,7 +55,7 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | Story | Status |
 |---|---|
 | 1 Ask for detail and get it at once | Done |
-| 7 The lesson knows its reader and the purpose | Pending |
+| 7 The lesson knows its reader and the purpose | Done |
 | 2 Nothing is cut off on a phone | Pending |
 | 3 One page holds several lessons | Pending |
 | 4 The check knows chapters | Pending |
