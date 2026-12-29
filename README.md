@@ -37,7 +37,7 @@ seconds, and the finished page does not start unless you start Chrome with `--en
 Clone this repository into the folder where Claude Code looks for your own plugins, then start a new session. On Windows, type this in Git Bash:
 
 ```bash
-git clone <address of this repository> ~/.claude/skills/unfoldly
+git clone https://github.com/b33eep/unfoldly ~/.claude/skills/unfoldly
 ```
 
 To try it for one session only, clone it anywhere and start `claude --plugin-dir <that folder>`. To remove it, delete that folder,

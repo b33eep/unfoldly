@@ -217,7 +217,7 @@ The skill `/unfoldly <topic>` with its instructions for research, story, picture
 - The library that downloads the voice model would report its transfers and send a stored Hugging Face login. Both are switched off.
 - Tried in a Debian container on ARM without a graphics card, with the real Chrome 159: installing, building, hearing (28 of 28), checking (57 s with 16 cores, 2 minutes with 4), opening through `xdg-open`, answering, and the fast tests. Two things came up only there: Chrome (seen with Chromium 156) never finishes a picture of a tab that lies behind another one, so every tab gets a window of its own, and it draws in 3D without a graphics card only with `--enable-unsafe-swiftshader`.
 - Known fault: without a graphics card the drawing engine leaves out its last step, and the ground of the picture is lighter than the page, so an edge shows. The engine is not edited here.
-- The scan covered every stored version of every file, all paths and all commit messages. It found only the name of the author and the anonymous GitHub address in the commits.
+- The scan covered every stored version of every file, all paths and all commit messages. It found nothing private.
 
 ## Open for the owner
 
