@@ -25,7 +25,7 @@ These are the three steps the command made for this question. The page tells the
 | [Claude Code](https://code.claude.com/docs/en/setup) | |
 | [Node.js](https://nodejs.org) 24 or later | If your usual Node is older and you use nvm, a newer one beside it is found |
 | [Google Chrome](https://www.google.com/chrome/) | The command looks at every picture in it before it shows you the page. The finished page opens in your usual browser |
-| On Windows: [Git for Windows](https://git-scm.com/downloads/win) | You install the plugin with Git, and Claude runs its commands in the Git Bash that comes with it. Install it once with the usual settings, there is nothing to set up |
+| On Windows: [Git for Windows](https://git-scm.com/downloads/win) | Claude runs the commands of the plugin in the Git Bash that comes with it. Install it once with the usual settings, there is nothing to set up |
 | [ffmpeg](https://ffmpeg.org), optional | Makes a page about five times smaller, 2 MB instead of 12 |
 
 It is developed on macOS. Every change is tried on Windows and Linux as well, from the first download to an answer on the open page. Windows on ARM is not supported: the voice program does not exist for it.
@@ -34,14 +34,14 @@ seconds, and the finished page does not start unless you start Chrome with `--en
 
 ## Install
 
-Clone this repository into the folder where Claude Code looks for your own plugins, then start a new session. On Windows, type this in Git Bash:
+Type this in Claude Code (2.1.275 or later), then start a new session:
 
-```bash
-git clone https://github.com/b33eep/unfoldly ~/.claude/skills/unfoldly
+```
+/plugin install unfoldly --marketplace b33eep/unfoldly
 ```
 
-To try it for one session only, clone it anywhere and start `claude --plugin-dir <that folder>`. To remove it, delete that folder,
-`~/.cache/unfoldly`, and the one folder of the voice named in the table below.
+To get a newer version, run `claude plugin update unfoldly@unfoldly` in a terminal. To remove it, run `claude plugin uninstall unfoldly@unfoldly`, then delete `~/.cache/unfoldly` and
+the one folder of the voice named in the table below.
 
 ## What is downloaded
 
@@ -49,7 +49,7 @@ All of it comes with the first lesson, once, about 1 GB together:
 
 | What | Size | From | Where it goes |
 |---|---|---|---|
-| Packages for drawing, building and hearing | 100 MB | npm | `node_modules` in the plugin's folder |
+| Packages for drawing, building and hearing | 100 MB, again with each new version | npm | `node_modules` in the plugin's folder |
 | The voice program | 8 MB | GitHub | `~/.cache/unfoldly` |
 | The voice of a language, for each language you use | 220 MB | Hugging Face | `~/.cache/huggingface/hub/models--kyutai--pocket-tts-without-voice-cloning`. Other programs keep their models beside it |
 | The hearing model. It understands your spoken questions, and finds words the voice says wrong | 670 MB | Hugging Face | `~/.cache/unfoldly` |

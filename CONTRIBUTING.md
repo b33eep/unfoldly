@@ -20,6 +20,8 @@ npm test
 
 Run what your change touches, and `npm run proof` before you hand it in. The browser tests have time limits: on a busy machine they can fail for that reason alone.
 
+To try the command `/unfoldly` with your changes, start `claude --plugin-dir <this folder>`.
+
 `CLAUDE.md` says which folder holds what. `docs/records/001-unfoldly.md` says why things are the way they are, and which traps were already met. Read it before a larger change.
 
 ## Rules
@@ -31,6 +33,7 @@ Run what your change touches, and `npm run proof` before you hand it in. The bro
 - It has to run on macOS, Windows and Linux. A command that only one system has needs an alternative for the others.
 - `vendor/visualize` is never edited here.
 - Whatever is new and made by somebody else is named in `NOTICE`, with its license.
+- What users should get needs a higher `version` in `.claude-plugin/plugin.json`. Without it `claude plugin update` finds nothing new.
 - Commit messages follow `type(scope): what it does`, such as `fix(player): keep the pause after a question`.
 
 ## A new language

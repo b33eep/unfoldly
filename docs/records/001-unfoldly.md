@@ -80,7 +80,7 @@ Local server on 127.0.0.1, random page path and separate agent key, `Host` check
 
 ## Out of Scope
 
-- Publishing the repository, a marketplace entry, a website.
+- Publishing the repository and a marketplace entry (both added by the owner after the last story), a website.
 - Languages beyond English and German.
 - A larger speech model for dialects.
 - Grading, levels, spaced repetition.
@@ -216,6 +216,7 @@ The skill `/unfoldly <topic>` with its instructions for research, story, picture
 - The voice program is unpacked beside its place and moved there when it is complete. Before, a run that broke off left half a program that counted as installed.
 - The library that downloads the voice model would report its transfers and send a stored Hugging Face login. Both are switched off.
 - Tried in a Debian container on ARM without a graphics card, with the real Chrome 159: installing, building, hearing (28 of 28), checking (57 s with 16 cores, 2 minutes with 4), opening through `xdg-open`, answering, and the fast tests. Two things came up only there: Chrome (seen with Chromium 156) never finishes a picture of a tab that lies behind another one, so every tab gets a window of its own, and it draws in 3D without a graphics card only with `--enable-unsafe-swiftshader`.
+- The repository is its own marketplace (`.claude-plugin/marketplace.json`), so it installs with one line inside Claude Code. Before, the README told people to clone it into `~/.claude/skills`, which on Windows had to be typed in Git Bash. Tried in an empty configuration: installing, building a lesson, updating to a higher version, removing.
 - Known fault: without a graphics card the drawing engine leaves out its last step, and the ground of the picture is lighter than the page, so an edge shows. The engine is not edited here.
 - The scan covered every stored version of every file, all paths and all commit messages. It found nothing private.
 
