@@ -4,6 +4,7 @@ import { withoutNames } from "./names.js";
 // A digit inside a name, such as in CO2, EQ-07 or 3D, is no amount. In "mid-1980s" it is one.
 const AMOUNT_IN_DIGITS = /(?<![\p{L}\p{N}_]|(?<!\p{L})\p{Lu}[\p{L}\p{N}]*-)\p{N}(?:[.,'’]?\p{N})*(?!\p{N}|[DG](?![\p{L}\p{N}]))/gu;
 const WHAT_IS_COUNTED = /^[\s-]?(?:[%‰]|°\p{L}?|\p{L}[\p{L}/]*[²³]?)/u;
+const CURRENCY_BEFORE = /[$€£]$/;
 const GROUPING = /(?<=\p{N})[.,'’](?=\p{N}{3}(?!\p{N}))/gu;
 
 const NO_CLAIM = "the words under invented if they are made up, under names if they are a name";
@@ -19,21 +20,23 @@ const isKnownSource = (source, { sources }) => sources.some(({ title }) => title
 function amountsIn(text, patterns, { toSpeech }) {
   const spoken = (words) => toSpeech(words.replace(GROUPING, "")).toLowerCase().trim();
   return patterns.flatMap((pattern) => [...text.matchAll(pattern)].map(({ 0: written, index }) => {
-    const [counted = ""] = text.slice(index + written.length).match(WHAT_IS_COUNTED) ?? [];
-    return { written: written.trim(), alone: spoken(written), whole: spoken(written + counted) };
+    const [currency] = text.slice(0, index).match(CURRENCY_BEFORE) ?? [];
+    const [counted = ""] = currency ? [] : text.slice(index + written.length).match(WHAT_IS_COUNTED) ?? [];
+    const inFull = `${currency ?? ""}${written}${counted}`.trim();
+    return { written: written.trim(), inFull, alone: spoken(written), whole: spoken(inFull) };
   }));
 }
 
-/** Compares a number with the sentences that have a source: "said", "elsewhere" (with something else it counts) or "never". */
+/** Compares a number with the sentences that have a source: it is "said", said about something else ("elsewhere", with that sentence), or "never". */
 function comparerWithSources({ lesson, texts, language }) {
   const patterns = [AMOUNT_IN_DIGITS, language.amountWords, language.smallNumberWords];
-  const said = texts.filter(({ source }) => source && isKnownSource(source, lesson)).flatMap(({ text }) => amountsIn(text, patterns, language));
+  const said = texts.filter(({ source }) => source && isKnownSource(source, lesson)).flatMap(({ text, place }) => amountsIn(text, patterns, language).map((amount) => ({ ...amount, place })));
   return ({ alone, whole }) => {
     const sameNumber = said.filter((other) => other.alone === alone);
-    // "2180 kilometers an hour" says "2,180 km/h".
-    const isSame = (other) => whole === alone || whole === other.whole || (other.whole !== other.alone && whole.startsWith(`${other.whole} `));
-    if (sameNumber.some(isSame)) return "said";
-    return sameNumber.length ? "elsewhere" : "never";
+    // "2180 kilometers an hour" says "2,180 km/h". A number that counts nothing, on one side or the other, is mostly a year.
+    const isSame = (other) => whole === alone || other.whole === other.alone || whole === other.whole || whole.startsWith(`${other.whole} `);
+    if (sameNumber.some(isSame)) return { said: "said" };
+    return sameNumber.length ? { said: "elsewhere", other: sameNumber[0] } : { said: "never" };
   };
 }
 
@@ -44,11 +47,11 @@ function numbersWithoutSource({ lesson, texts, language }, patterns) {
   return texts.flatMap(({ kind, text, place, source }) => {
     if (source || (kind === "picture" && lesson.pictureSource)) return [];
     return amountsIn(withoutNames(text, [...lesson.invented, ...lesson.names]), patterns, language).flatMap((amount) => {
-      const said = kind === "sentence" ? "never" : compare(amount);
+      const { said, other } = kind === "sentence" ? { said: "never" } : compare(amount);
       // A picture grows, so the same number appears in one step after another.
       if (said === "said" || (kind === "picture" && inPicture.has(amount.whole))) return [];
       if (kind === "picture") inPicture.add(amount.whole);
-      return [{ kind, place, said, amount: amount.written }];
+      return [{ kind, place, said, other, amount: amount.written, inFull: amount.inFull }];
     });
   });
 }
@@ -68,7 +71,7 @@ export function doubtfulClaims(material) {
   const small = firstOfEachText(numbersWithoutSource(material, [material.language.smallNumberWords]))
     .map(({ place, amount }) => ({ place, message: `"${amount}" has no source. Is it a claim, or does it count what the picture shows?` }));
   const elsewhere = numbersWithoutSource(material, certainPatterns(material.language)).filter(({ said }) => said === "elsewhere")
-    .map(({ place, amount }) => ({ place, message: `A sentence with a source says "${amount}", but about something else. Is this number covered?` }));
+    .map(({ place, inFull, other }) => ({ place, message: `"${inFull}" is not what ${other.place} says with its source ("${other.inFull}"). Is this number covered?` }));
   return [...small, ...elsewhere];
 }
 

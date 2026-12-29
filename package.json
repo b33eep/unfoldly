@@ -13,7 +13,7 @@
   },
   "scripts": {
     "test": "node --test \"test/**/*.test.js\"",
-    "test:browser": "node --test --test-force-exit \"browser-tests/**/*.test.js\"",
+    "test:browser": "node --test --test-force-exit --test-concurrency=1 \"browser-tests/**/*.test.js\"",
     "lint": "eslint .",
     "build:lessons": "node src/cli.js build lessons/ontology/de.mjs lessons/ontology/en.mjs",
     "listen:lessons": "node src/cli.js listen lessons/ontology/de.mjs lessons/ontology/en.mjs",

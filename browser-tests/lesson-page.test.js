@@ -202,6 +202,11 @@ describe("the page of a lesson", { concurrency: 6, timeout: 90000 }, () => {
       await rest(300);
       const { sim } = await state();
       assert.deepEqual([sim.press, sim.norule, sim.wrong], [0, 0, 1]);
+
+      const waiting = command("wait");
+      await page.type("#question", "Wieso?");
+      await page.keyboard.press("Enter");
+      assert.match(JSON.parse(await waiting).sentence, /^Auftrag 125 gehört Rossi/, "the session learns which text the reader asks about");
     });
     await ended;
   });

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { checkLesson } from "../src/check/check-lesson.js";
@@ -82,7 +82,7 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 60000 }, 
     const { problems, pictures } = await checkLesson(lesson, { outFolder: await mkdtemp(join(folder, "out-")) });
     assert.deepEqual(problems.map(({ place }) => place), ["sources", "scene"]);
     assert.match(problems[1].message, /No light here/);
-    assert.equal(pictures.length, 6);
+    assert.deepEqual(pictures.map((file) => basename(file)), [1, 2, 3, 4, 5, 6].map((step) => `step-${step}.dark.png`).concat("aside-1.dark.png", "aside-2.dark.png", "overview.dark.png"));
   });
 
   test("a number that counts up is read once it stands still, and a bare text can be thrown", async () => {
@@ -131,10 +131,31 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 60000 }, 
       assert.ok(printed.includes(pictures), "it says where the pictures are");
       assert.match(printed, /"(statt Pumpe 7|instead of pump 7)" explains EQ-07/, "it shows the explanations for the author to judge");
       const files = await readdir(pictures);
-      assert.deepEqual(files.sort(), [1, 2, 3, 4, 5, 6].flatMap((step) => [`step-${step}.dark.png`, `step-${step}.light.png`]));
+      const places = ["aside-1", "aside-2", "overview", ...[1, 2, 3, 4, 5, 6].map((step) => `step-${step}`)];
+      assert.deepEqual(files.sort(), places.flatMap((place) => [`${place}.dark.png`, `${place}.light.png`]));
       for (const file of files) assert.ok(showsScene(await readFile(join(pictures, file))), `${file} shows the scene`);
     });
   }
+
+  test("the example of the instructions passes, drawn with the scene helper", async () => {
+    const example = fileURLToPath(new URL("../skills/unfoldly/example/en.mjs", import.meta.url));
+    const { problems, pictures } = await checkLesson(example, { outFolder: await mkdtemp(join(folder, "out-")) });
+    assert.deepEqual(problems, []);
+    assert.equal(pictures.length, 16);
+  });
+
+  test("on request there is a picture of every sentence, as the reader sees it while it is spoken", async () => {
+    const example = fileURLToPath(new URL("../skills/unfoldly/example/en.mjs", import.meta.url));
+    const out = await mkdtemp(join(folder, "out-"));
+    const { failed, printed } = await check(example, "--sentences", "--out", out);
+    assert.equal(failed, false, printed);
+    const pictures = join(out, "lever.en.pictures");
+    const files = (await readdir(pictures)).filter((file) => file.includes("sentence"));
+    assert.deepEqual(files.sort(), [[1, 2], [2, 2], [3, 2], [4, 2], [5, 2]].flatMap(([step, count]) => Array.from({ length: count }, (_, i) => `step-${step}.sentence-${i + 1}.dark.png`))
+      .concat([1, 2].flatMap((aside) => [`aside-${aside}.sentence-1.dark.png`, `aside-${aside}.sentence-2.dark.png`])).sort());
+    const [first, second] = await Promise.all([1, 2].map((i) => readFile(join(pictures, `step-2.sentence-${i}.dark.png`))));
+    assert.notDeepEqual(first, second, "another sentence is bright");
+  });
 
   test("a broken copy fails on each point", async () => {
     const { failed, printed } = await check(await brokenCopy((lesson) => {

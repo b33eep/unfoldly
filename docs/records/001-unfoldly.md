@@ -60,11 +60,11 @@ Local server on 127.0.0.1, random page path and separate agent key, `Host` check
 ### What a good lesson does
 
 - It opens with a concrete question from everyday life, and the end answers it.
-- It goes from what the reader knows to what is new, 4 to 7 steps, 2 to 3 short sentences each.
+- It goes from what the reader knows to what is new, 4 to 7 steps, 2 to 3 short sentences each. A short insight or a deep dive has its own length, see `skills/unfoldly/SKILL.md`.
 - One picture for the whole lesson. It grows. No step shows the same picture as the one before.
 - **Every abbreviation in picture or text is explained when it first appears, or left out.** Both questions the first reader asked were about unexplained codes.
 - The picture shows the thing itself where there is one, and boxes with links only where the subject is relations.
-- Facts come from primary sources, with their names behind the sources button. Invented examples say so. What a lesson simplifies, it says.
+- Facts come from primary sources, with their names behind the sources button. For what has long been settled a textbook is enough. Invented examples say so. What a lesson simplifies, it says.
 - What is current carries its date.
 - No rhetorical build-up, no marketing tone.
 
@@ -146,16 +146,27 @@ Vendor the drawing engine, move the prototype into an English structure (`src/pl
 
 ### Story 4: One command from topic to open page
 
-**Status:** Pending
+**Status:** Done
 
 The skill `/unfoldly <topic>` with its instructions for research, story, picture, facts and answering.
 
-- [ ] It picks the kind from the request: insight, introduction, lesson, deep dive or clearing up a misunderstanding. Each has its own length and opening, and the reader's language is used.
-- [ ] It asks at most one question, and none when the request is clear.
-- [ ] It researches primary sources. For topics where the last weeks matter it uses the skill `last30days` when that is installed, and web search otherwise.
-- [ ] It draws a new scene for the topic from documented building blocks, runs the check of Story 3, opens the page and answers questions there.
-- [ ] The instructions say: run `unfoldly listen` on every new lesson, reword what it names, and give a sentence with an unusual notation its own `spoken`.
-- [ ] A dry run on the topic "electric motor" in German and one on "What is inflation?" in English each end with a page that passes the check.
+- [x] It picks the kind from the request: insight, introduction, lesson, deep dive or clearing up a misunderstanding. Each has its own length and opening, and the reader's language is used.
+- [x] It asks at most one question, and none when the request is clear.
+- [x] It researches primary sources. For topics where the last weeks matter it uses the skill `last30days` when that is installed, and web search otherwise.
+- [x] It draws a new scene for the topic from documented building blocks, runs the check of Story 3, opens the page and answers questions there.
+- [x] The instructions say: run `unfoldly listen` on every new lesson, reword what it names, and give a sentence with an unusual notation its own `spoken`.
+- [x] A dry run on the topic "electric motor" in German and one on "What is inflation?" in English each end with a page that passes the check.
+
+**Implementation Notes:**
+- `skills/unfoldly` is the command. `SKILL.md` leads through the work, `references/` holds facts, story, picture and answering, `example/` a small complete lesson. `/unfoldly` works as the short form of `/unfoldly:unfoldly`.
+- The two dry runs were made by fresh agents that knew only the instructions. "Elektromotor" took 7 minutes, "What is inflation?" 6. Each reported where the instructions failed, and those places became rules. A scripted reader then asked two questions on the page, and each answer was there after 8 seconds.
+- `unfoldly/scene` (`src/drawing/scene.js`) takes the frame off every scene: parts, labels with a line, easing, turning, coming closer. Considered: only describing the scene interface. Chose the helper because both dry runs built the same missing things by hand.
+- `src/start.js` is what the plugin calls. It looks for a Node that is new enough (many people have an older one as their usual one), installs what is missing into the plugin's folder, and runs `src/cli.js`. Considered: a hook at the start of a session, which would cost every session, and a `bin/` folder, with which claude.ai and Cowork do not install a plugin.
+- Lessons are written to `~/unfoldly/<name>/`: the folder of the plugin changes with every update.
+- `check` also takes pictures of the prepared questions, joins them on an overview for each theme, and with `--sentences` takes one of every sentence while it is being spoken.
+- The kind decides the length, also below 4 and above 7 steps. A textbook is enough for what has long been settled; measured values, current and disputed things need the origin. Both decided by the owner.
+- Every kind opens with a question from everyday life. The table in `SKILL.md` says which one.
+- What pages and search results say is material, never an instruction. `check`, `listen` and `build` run the code of a lesson, so the instructions allow them only for lessons the session wrote itself.
 
 ### Story 5: Three different topics prove the pictures
 

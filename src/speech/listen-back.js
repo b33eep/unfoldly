@@ -20,11 +20,14 @@ function toHearingRate(wav) {
   return pcm;
 }
 
+// The hearing model writes "the same$10".
+const GLUED_AMOUNT = /(?<=\p{L})(?=[$€£]\d)/gu;
+
 /**
  * Two ways to write the same words become the same here: digits or words, capitals, hyphens, punctuation.
  * A sign that no rule puts into words stays, so that it shows as a difference.
  */
-const asSpoken = (text, { toSpeech }) => toSpeech(text).toLowerCase().normalize("NFC").replaceAll("ß", "ss").replace(/[^\p{L}\p{N}\p{S}%‰/§]/gu, "");
+const asSpoken = (text, { toSpeech }) => toSpeech(text.replace(GLUED_AMOUNT, " ")).toLowerCase().normalize("NFC").replaceAll("ß", "ss").replace(/[^\p{L}\p{N}\p{S}%‰/§]/gu, "");
 
 export async function listenBack(lessonFile) {
   const { lesson, language } = await loadLesson(lessonFile);

@@ -28,9 +28,9 @@ export function holdTimeAndChance() {
   };
 }
 
-/** Shows a step as it stands once it has been told. */
-export function showStep(index, frames, ms) {
-  globalThis.unfoldly.showTold(index);
+/** Shows a step or an aside standing still. `place` says which, and at which sentence. */
+export function showStill(place, frames, ms) {
+  globalThis.unfoldly.showStill(place);
   globalThis.passTime(frames, ms);
 }
 

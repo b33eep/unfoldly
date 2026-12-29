@@ -75,11 +75,18 @@ function showStep(index) {
   telling.tell(lesson.steps[index], pictureBefore(index));
 }
 
-/** Shows a step the way it stands once it has been told. */
-function showTold(index) {
+/** Shows a step, or an aside after the last step, the way it stands once it has been told, or at one of its sentences. */
+function showStill({ step: index = lesson.steps.length - 1, aside: number, sentence }) {
   openStage();
   markStep(index);
-  telling.showTold(lesson.steps[index], pictureBefore(index));
+  if (number === undefined) {
+    telling.showStill(lesson.steps[index], pictureBefore(index), sentence);
+    return;
+  }
+  aside = pictureBefore(lesson.steps.length);
+  lesson.asides[number].told = true;
+  labelNext();
+  telling.showStill(lesson.asides[number].beats, aside, sentence);
 }
 
 function labelNext() {
@@ -180,7 +187,7 @@ const conversation = startConversation({
   button: el.mic,
   texts,
   lesson: {
-    whereabouts: () => ({ step: step + 1, sentence: lesson.steps[step].map((beat) => beat.text).join(" "), show: telling.picture() }),
+    whereabouts: () => ({ step: step + 1, sentence: telling.sentences(), show: telling.picture() }),
     showQuestion,
     showNotice: telling.show,
     tellAnswer,
@@ -250,7 +257,7 @@ el.start.focus({ focusVisible: false });
 globalThis.unfoldly = {
   scene,
   controls,
-  showTold,
+  showStill,
   state: () => ({
     ...telling.state(),
     step,

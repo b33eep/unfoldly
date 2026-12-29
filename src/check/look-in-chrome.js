@@ -1,12 +1,12 @@
-// Opens a lesson in Chrome, takes a picture of every step, and notes what is to be seen there.
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+// Opens a lesson in Chrome, takes pictures of it, and notes what is to be seen there.
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildLesson } from "../build/build-lesson.js";
 import { openChrome } from "../chrome.js";
 import { loadLesson } from "../lesson.js";
-import { describeScene, drawAndCollectNewTexts, drawPicture, holdTimeAndChance, showStep, watchTextsInPicture } from "./in-page.js";
+import { describeScene, drawAndCollectNewTexts, drawPicture, holdTimeAndChance, showStill, watchTextsInPicture } from "./in-page.js";
 
 const THEMES = ["dark", "light"];
 const VIEWPORT = { width: 1280, height: 800 };
@@ -77,20 +77,32 @@ function controlsAlong(before, beats) {
 }
 
 /** Everything there is to do in Chrome, by what comes out of it. */
-function jobsFor({ start, steps, asides }, address, picturesFolder) {
+function jobsFor({ start, steps, asides }, address, { picturesFolder, everySentence }) {
   const inPage = (place, theme, use) => ({ place, run: async (tab) => ((await openLesson(tab, address, theme)) ? use(tab) : undefined) });
   const beforeStep = steps.map((_, i) => controlsAfter(start, steps.slice(0, i).flat()));
   const atEnd = controlsAfter(start, steps.flat());
   const readTexts = (place, pictures) => inPage(place, THEMES[0], (tab) => tab.evaluate(drawAndCollectNewTexts, pictures, FRAMES, FRAME_MS));
 
-  return {
-    scene: [inPage("scene", THEMES[0], (tab) => tab.evaluate(describeScene))],
-    files: steps.flatMap((_, i) => THEMES.map((theme) => inPage(placeOf("step", i), theme, async (tab) => {
-      const path = join(picturesFolder, `step-${i + 1}.${theme}.png`);
-      await tab.evaluate(showStep, i, FRAMES, FRAME_MS);
+  const shoot = (place, theme) => {
+    const [telling, i] = place.aside === undefined ? ["step", place.step] : ["aside", place.aside];
+    const sentence = place.sentence === undefined ? "" : `.sentence-${place.sentence + 1}`;
+    return inPage(placeOf(telling, i), theme, async (tab) => {
+      const path = join(picturesFolder, `${telling}-${i + 1}${sentence}.${theme}.png`);
+      await tab.evaluate(showStill, place, FRAMES, FRAME_MS);
       await tab.screenshot({ path });
       return path;
-    }))),
+    });
+  };
+
+  return {
+    scene: [inPage("scene", THEMES[0], (tab) => tab.evaluate(describeScene))],
+    files: [
+      ...THEMES.flatMap((theme) => [...steps.map((_, step) => shoot({ step }, theme)), ...asides.map((_, aside) => shoot({ aside }, theme))]),
+      ...(everySentence ? [
+        ...steps.flatMap((beats, step) => beats.map((_, sentence) => shoot({ step, sentence }, THEMES[0]))),
+        ...asides.flatMap(({ beats }, aside) => beats.map((_, sentence) => shoot({ aside, sentence }, THEMES[0]))),
+      ] : []),
+    ],
     images: steps.map((beats, i) => inPage(placeOf("step", i), THEMES[0], (tab) => tab.evaluate(drawPicture, controlsAfter(beforeStep[i], beats), FRAMES, FRAME_MS))),
     textsAlongSteps: [readTexts("scene", steps.flatMap((beats, i) => controlsAlong(beforeStep[i], beats)))],
     // Asides can be opened in any order, so each is compared with the last step only.
@@ -113,12 +125,26 @@ function textsByPlace({ steps }, [alongSteps = []], alongAsides) {
   return [...perStep, ...alongAsides.map((texts = [], aside) => ({ aside, texts: texts.slice(1).flat() }))];
 }
 
+/** Joins the pictures of a theme on one sheet, so that they can be compared at a glance. */
+async function joinPictures(browser, files, { theme, picturesFolder, pageFolder }) {
+  const path = join(picturesFolder, `overview.${theme}.png`);
+  const page = join(pageFolder, `overview.${theme}.html`);
+  const pictures = files.map((file) => `<img src="${pathToFileURL(file).href}">`).join("");
+  await writeFile(page, `<style>body{margin:0;background:#888;display:grid;grid-template-columns:1fr 1fr;gap:8px}img{width:100%}</style>${pictures}`);
+  const tab = await browser.newPage();
+  await tab.setViewport({ width: 1600, height: 500 });
+  await tab.goto(pathToFileURL(page).href);
+  await tab.screenshot({ path, fullPage: true });
+  return path;
+}
+
 /**
- * Puts a picture of every step in dark and light into the folder, in place of everything that was in it.
- * Returns what Chrome saw: those files as `pictures`, the picture each step ends with as `images`, the texts in the
- * pictures by step and aside, what the scene says about itself, and the errors with their places.
+ * Puts pictures into the folder, in place of everything that was in it: every step and aside in dark and light, an
+ * overview of both, and on request every sentence as it is being spoken. Returns what Chrome saw: those files as
+ * `pictures`, the picture each step ends with as `images`, the texts in the pictures by step and aside, what the scene
+ * says about itself, and the errors with their places.
  */
-export async function lookInChrome(lessonFile, picturesFolder) {
+export async function lookInChrome(lessonFile, { picturesFolder, everySentence = false }) {
   const { lesson } = await loadLesson(lessonFile);
   const pageFolder = await mkdtemp(join(tmpdir(), "unfoldly-look-"));
   let browser;
@@ -129,12 +155,18 @@ export async function lookInChrome(lessonFile, picturesFolder) {
     if (page instanceof Error) return { errors: [{ place: "scene", message: page.message.replace(/\s+/g, " ") }], images: [], pictures: [], textsInPictures: [] };
 
     browser = await openChrome();
-    const seen = await runJobs(browser, jobsFor(lesson, pathToFileURL(page).href, picturesFolder));
+    const seen = await runJobs(browser, jobsFor(lesson, pathToFileURL(page).href, { picturesFolder, everySentence }));
+    const files = seen.files.filter(Boolean);
+    const overviews = [];
+    for (const theme of THEMES) {
+      const ofTheme = files.filter((file) => file.endsWith(`.${theme}.png`) && !file.includes(".sentence-"));
+      if (ofTheme.length) overviews.push(await joinPictures(browser, ofTheme, { theme, picturesFolder, pageFolder }));
+    }
     return {
       errors: errorsByPlace(seen.errors, lesson),
       scene: seen.scene[0],
       images: seen.images,
-      pictures: seen.files.filter(Boolean),
+      pictures: [...files, ...overviews],
       textsInPictures: textsByPlace(lesson, seen.textsAlongSteps, seen.textsAlongAsides),
     };
   } finally {

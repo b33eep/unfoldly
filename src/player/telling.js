@@ -72,15 +72,18 @@ export function createTelling({ text, scene, picture, voice, onStatus }) {
     setStatus("done");
   }
 
-  /** Shows the sentences and their picture as they stand once they have been told. */
-  function showTold(beats, from) {
+  /** Shows the sentences and their picture as they stand once they have been told, or while one of them is being told. */
+  function showStill(beats, from, sentence) {
     turn++;
     audio.pause();
     told = { beats, picture: from };
-    picture = Object.assign({ ...from }, ...beats.map((beat) => beat.show));
+    const isOver = sentence === undefined;
+    const heard = isOver ? beats : beats.slice(0, sentence + 1);
+    picture = Object.assign({ ...from }, ...heard.map((beat) => beat.show));
     write(beats.map((beat) => beat.text));
-    scene.setFocus(null);
-    setStatus("done");
+    scene.setFocus(isOver ? null : heard.findLast((beat) => beat.focus !== undefined)?.focus ?? null);
+    setStatus(isOver ? "done" : "telling");
+    if (!isOver) text.querySelectorAll("span")[sentence].classList.add("now");
   }
 
   /** Shows a line without telling it. Returns whether it is still the one shown. */
@@ -118,7 +121,7 @@ export function createTelling({ text, scene, picture, voice, onStatus }) {
 
   return {
     tell,
-    showTold,
+    showStill,
     show,
     repeat,
     togglePause() {
@@ -141,6 +144,8 @@ export function createTelling({ text, scene, picture, voice, onStatus }) {
     setMuted(on) { audio.muted = on; },
     isMuted: () => audio.muted,
     picture: () => picture,
+    /** The sentences the reader has before them, or had before they asked. */
+    sentences: () => (told?.beats ?? []).map((beat) => beat.text).join(" "),
     status: () => status,
     state: () => ({ at: audio.currentTime, saying: text.querySelector(".now")?.textContent }),
   };

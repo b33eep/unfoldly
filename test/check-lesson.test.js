@@ -303,7 +303,10 @@ test("a number is not covered by a part of another one, nor silently by another 
     assert.deepEqual(await inPicture(text, label), [1, 0], `${text} ${label}`);
   }
   assert.deepEqual(await inPicture("The plane has 2 engines.", "2 %"), [0, 1]);
+  const asked = await questionsOf(withSource("The plane has 2 engines."), { textsInPictures: [{ step: 1, texts: ["2 %"] }] });
+  assert.ok(asked.includes('step 2, picture: "2 %" is not what step 2, sentence 2 says with its source ("2 engines"). Is this number covered?'), asked.join("\n"));
   assert.deepEqual(await inPicture("Prices rose by two percent.", "2 %"), [0, 0]);
+  assert.deepEqual(await inPicture("In November 2000, ten dollars bought bread.", "$10 in 2000"), [0, 0]);
 });
 
 test("the notes behind the sources button are read too", async () => {
