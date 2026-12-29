@@ -1,6 +1,6 @@
 # unfoldly
 
-A Claude Code plugin: one command turns a topic into a calm page with one growing picture, a voice and a place to ask.
+Ask how something works, and watch it explained. A Claude Code plugin: one command turns a topic into a calm page with one growing picture, a voice and a place to ask.
 
 - **Plan and decisions:** `docs/records/001-unfoldly.md`. Read it before any work.
 - **Tech Stack:** JavaScript (ES modules, Node 24), HTML, CSS, Three.js, esbuild

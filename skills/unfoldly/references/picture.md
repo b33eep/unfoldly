@@ -13,6 +13,7 @@
   something has changed, show the cause as it was before, too, with its source, or say that the earlier value is not known.
 - **What runs on beyond the picture fades out** on every side: a beam, a cone, a street. A straight edge looks like a mistake.
 - **Round bodies need an edge or rings.** Seen from the side without perspective, a cone is a triangle and a ball a disc.
+- **People are drawn as plainly as things.** Big eyes and a smile make a picture book, which puts off everybody over ten. Seen from behind or from the side, a person needs no face.
 - **Colour has a meaning, and keeps it.** Two or three colours for what the lesson talks about, grey for the rest.
 - **Few words in the picture:** one to three for each label, and each says by itself what it names: "as much memory", not "as much". Whole sentences
   belong into the text below.

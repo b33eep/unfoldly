@@ -44,6 +44,8 @@ Every kind opens with a question from everyday life, and the end answers it. The
   lesson ends up explaining the bang. Never leave the heart of the request to a prepared question.
 - **Language:** the one the reader writes in, with their spelling (a Swiss reader writes "ss" where a German one writes "ß"; when nothing shows it, write "ß"). The folder `${CLAUDE_PLUGIN_ROOT}/languages` lists the ones with a voice. If theirs is
   missing, make the lesson in English and say so.
+- **For whom:** when the request names a reader ("for a 15-year-old", "for my grandmother"), begin with a situation from their life, use the words they use themselves, and
+  explain what they have not met yet. Never name their age or their kind on the page. When nobody is named, write for a curious adult who does not know the field.
 - **One question at most**, and only when two readings of the request would give two different lessons ("Mercury": the planet or
   the metal?). When the request is clear, ask nothing and begin.
 - Tell the reader in one sentence what you are making.

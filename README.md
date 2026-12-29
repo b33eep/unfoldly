@@ -1,18 +1,25 @@
 # unfoldly
 
-A plugin for [Claude Code](https://code.claude.com). You name a topic, and a few minutes later a calm page opens that explains it: one picture that grows
-sentence by sentence, a voice that tells it, and a field to ask in.
+**Ask how something works, and watch it explained.**
+
+Some things are hard to understand from text alone: how headphones cancel noise, how a motor turns, what inflation does to your money. You read the answer and still have no picture
+in your head.
+
+unfoldly draws that picture. It starts with something you know, adds one thing at a time, and tells you about it aloud. When you wonder about something, ask right there, by typing
+or speaking.
+
+It is a plugin for [Claude Code](https://code.claude.com), for curious people of any age. Say who it is for, and it explains it that way:
 
 ```
-/unfoldly Why doesn't correlation mean causation?
+/unfoldly How can headphones cancel noise? For a 15-year-old
 ```
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/correlation.dark.png">
-  <img src="docs/pictures/correlation.light.png" alt="Three steps of one lesson. First an arrow marked 'Cause?' leads from an ice cream to a sunburned person. Then a sun appears between them, with an arrow to each. At last the ice cream is gone, and the person is still sunburned.">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/noise-cancelling.dark.png">
+  <img src="docs/pictures/noise-cancelling.light.png" alt="Three steps of one lesson. First somebody with headphones sits in a bus, and noise comes from the left. Then one ear cup from close by, where a microphone meets the wave of the noise. At last the cup is cut open: a second, opposite wave meets the noise in front of the ear, and an almost flat line is left.">
 </picture>
 
-These are the three steps the command made for this question. The page tells them aloud, and the picture changes with each sentence.
+These are three of the five steps the command made for this question. The page tells them aloud, and the picture changes with each sentence.
 
 - **Ask on the page**, by typing or speaking. The answer comes from your Claude session, is spoken, and can change the picture.
 - **Keep the page.** It is one HTML file with its voices inside. It works offline and on a phone. Only asking needs the session.

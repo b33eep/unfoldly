@@ -38,7 +38,7 @@ When what happened in the last weeks matters (news, prices, releases, laws in th
 
 | Field | What it says |
 |---|---|
-| `sources` | `{ title, url, note }` for each. The title names who says it: "OpenStax · College Physics, Simple Machines" |
+| `sources` | `{ title, url, note }` for each. The title names who says it: "OpenStax · College Physics, Simple Machines". The `note` is in the language of the lesson: the reader sees it |
 | `source` at a sentence | the exact `title` of the source for this sentence. Every sentence with a number needs one, also the first. Counting what the picture shows ("two magnets") does not |
 | `pictureSource` | the source of the numbers in the picture, when all come from one. Numbers a sentence says with its source are covered anyway |
 | `invented` | made-up names and numbers of an example: `["pump 7", "order 125"]`. The `note` then says that they are invented |

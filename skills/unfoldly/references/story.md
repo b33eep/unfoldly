@@ -16,6 +16,7 @@
 - **Every abbreviation, symbol and technical word is explained in the sentence it first appears in, or left out.** Readers stop at the
   first code they do not understand. This holds for texts in the picture as well.
 - **Name what a colour means** the first time it matters: "The red end is its north pole." People ask about it otherwise.
+- **A reader of a certain age gets the same facts**, with another opening and other words. No baby talk and no slang that tries to please: young people notice at once.
 - **Speak to one curious person.** Say "you" where it helps. No announcements ("Let us look at …"), no praise ("fascinating"), no rhetorical
   build-up ("But here is the twist"), no summary that repeats.
 - **Say what is simplified**, in the `note`, or in the text when it matters for the understanding.
