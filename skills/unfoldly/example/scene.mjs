@@ -1,11 +1,12 @@
 // A stone, a stick and a block. The stick turns on the block, and the stone goes with its short end.
 import * as THREE from "three";
-import { boxPlate, createSurfaceMaterial, linkArc } from "unfoldly/drawing";
+import { boxPlate, createSurfaceMaterial } from "unfoldly/drawing";
 import { defineScene } from "unfoldly/scene";
 
-const FLOOR = -2, BLOCK_HEIGHT = 0.7, THICK = 0.18;
+const FLOOR = -1.7, BLOCK_HEIGHT = 0.7, THICK = 0.18;
 const STICK = { from: -4.2, length: 8.4 }, STONE_AT = -3.6;
 const MIDDLE = 0, CLOSE = -2.2;
+const GROUND = { width: 11.4, underStone: 5 };
 const MOVED = 0x0d9488;
 
 /** What a lesson can change in this scene. */
@@ -16,10 +17,10 @@ export const frame = { visibleHeight: 8, width: 12, height: 6.4 };
 
 export const mount = defineScene({
   frame,
-  camera: { position: [-2, 3, 15], target: [0, 0, 0] },
+  camera: { position: [0, 3, 15], target: [0, 0, 0] },
   parts: { ground: "gold", stone: "gold", stick: "orange", block: "cobalt", ways: "teal" },
-}, ({ parts, words, label, show, ease }) => {
-  const ground = boxPlate({ w: 11.4, h: 0.14, d: 2.6, tone: "clayMid" });
+}, ({ parts, words, label, arrow, show, ease, closer }) => {
+  const ground = boxPlate({ w: GROUND.width, h: 0.14, d: 2.6, tone: "clayMid" });
   ground.position.y = FLOOR - 0.07;
   parts.ground.add(ground);
 
@@ -33,19 +34,24 @@ export const mount = defineScene({
   parts.stick.add(stick);
   const stickName = label("stick", words.stick, { width: 2, letters: 0.42 });
 
-  const block = boxPlate({ w: 0.7, h: BLOCK_HEIGHT, d: 0.9, tintHex: 0x3565c9, lockColor: true });
+  const block = boxPlate({ w: 0.9, h: BLOCK_HEIGHT, d: 0.9, tintHex: 0x3565c9, lockColor: true });
   parts.block.add(block);
   const blockName = label("block", words.block, { width: 2, letters: 0.42 });
 
-  // The beads run the way each end has moved.
-  const down = linkArc({ color: MOVED, beads: 5 }), up = linkArc({ color: MOVED, beads: 2 });
-  parts.ways.add(down.group, up.group);
-  label("ways", words.far, { at: [2.5, 0.9, 0.6], width: 3.4, letters: 0.38 });
-  label("ways", words.near, { at: [-4.7, FLOOR - 0.5, 1.4], width: 3.4, letters: 0.38 });
+  // The way each end has moved.
+  const down = arrow("ways", { color: MOVED, beads: 5, speed: 1.2 }), up = arrow("ways", { color: MOVED, beads: 2, speed: 0.3 });
+  const farName = label("ways", words.far, { width: 3.4, letters: 0.42 });
+  label("ways", words.near, { at: [-4.5, FLOOR - 0.5, 1.4], width: 3.4, letters: 0.42 });
 
   const slope = (reach) => Math.asin(BLOCK_HEIGHT / reach);
 
-  return ({ view, pressed }, seconds) => {
+  return ({ view, pressed }) => {
+    // Alone, the stone fills the picture. The ground is short for as long, or it would be cut at the edge.
+    closer(view === 0 && { at: [STONE_AT, FLOOR + 1], factor: 2 });
+    const groundWidth = ease("ground", view === 0 ? GROUND.underStone : GROUND.width);
+    ground.scale.x = groundWidth / GROUND.width;
+    ground.position.x = ease("ground at", view === 0 ? STONE_AT : 0);
+
     const pivot = ease("pivot", view >= 2 ? CLOSE : MIDDLE);
     const shortSide = pivot - STICK.from, longSide = STICK.length - shortSide;
     // At rest the short end lies on the ground, pressed down the long one does.
@@ -66,11 +72,10 @@ export const mount = defineScene({
     stoneName.place([STONE_AT, stone.position.y + 1.2, 0.3]);
 
     const width = ease("ways", view >= 4 ? 0.05 : 0);
-    const end = pivot + longSide;
-    down.set({ from: [end + 0.3, top + longSide * Math.sin(slope(shortSide)), 0], to: [end + 0.3, FLOOR + 0.1, 0], lift: 0, width });
+    const end = pivot + longSide, highest = top + longSide * Math.sin(slope(shortSide));
+    farName.place([end + 0.2, highest + 0.5, 0.3]);
+    down.set({ from: [end + 0.3, highest, 0], to: [end + 0.3, FLOOR + 0.1, 0], lift: 0, width });
     up.set({ from: [STICK.from - 1, FLOOR + 0.1, 0], to: [STICK.from - 1, top + shortSide * Math.sin(slope(longSide)), 0], lift: 0, width });
-    down.update(seconds, 1.2);
-    up.update(seconds, 0.3);
 
     show("stick", view >= 1);
     show("block", view >= 1);

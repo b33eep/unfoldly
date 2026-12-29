@@ -128,6 +128,13 @@ test("German amounts in words are claims too, centuries are not", async () => {
   ]);
 });
 
+test("an invented amount is found with any space before its unit", async () => {
+  assert.deepEqual(await problemsOf((lesson) => {
+    lesson.steps[1][0].text = "The pump moves 250\u00a0litres.";
+    lesson.invented.push("250 litres");
+  }), []);
+});
+
 test("what is invented needs no source, but the page has to say that it is invented", async () => {
   assert.deepEqual(await problemsOf((lesson) => { lesson.steps[1][1].text = "Pump 7 and pump 75 run on a CO2-free EQ-07."; lesson.abbreviations.CO2 = "An ontology"; }), [
     'step 2, sentence 2: "75" has no source. Put the title of one under source, or the words under invented if they are made up, under names if they are a name.',

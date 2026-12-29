@@ -8,12 +8,21 @@ import { openChrome } from "../chrome.js";
 import { loadLesson } from "../lesson.js";
 import { describeScene, drawAndCollectNewTexts, drawPicture, holdTimeAndChance, showStill, watchTextsInPicture } from "./in-page.js";
 
-const THEMES = ["dark", "light"];
-const VIEWPORT = { width: 1280, height: 800 };
+const WIDE = { width: 1280, height: 800 };
+const PHONE = { width: 390, height: 844 };
+/** The ways a reader may see the page. The first one is used for everything that needs only one. */
+const LOOKS = [
+  { name: "dark", theme: "dark", viewport: WIDE, columns: 2 },
+  { name: "light", theme: "light", viewport: WIDE, columns: 2 },
+  { name: "phone", theme: "dark", viewport: PHONE, columns: 4 },
+];
 const TABS = 4;
 // Long enough for everything in a scene to arrive where it belongs.
 const FRAMES = 60;
 const FRAME_MS = 50;
+
+// The engine complains about it as well, without saying in which sentence. The rules of the check name that.
+const UNKNOWN_FOCUS = "Unknown focus part id";
 
 const placeOf = (telling, i) => `${telling} ${i + 1}, picture`;
 
@@ -22,15 +31,17 @@ const withoutVoice = async (beats) => beats;
 async function openTab(browser, noteError) {
   const tab = await browser.newPage();
   tab.on("pageerror", noteError);
-  tab.on("console", (message) => { if (message.type() === "error") noteError(message.text()); });
-  await tab.setViewport(VIEWPORT);
+  tab.on("console", (message) => {
+    if (message.type() === "error" && !message.text().includes(UNKNOWN_FOCUS)) noteError(message.text());
+  });
   await tab.evaluateOnNewDocument(holdTimeAndChance);
   await tab.evaluateOnNewDocument(watchTextsInPicture);
   return tab;
 }
 
 /** Returns whether the page got as far as showing the lesson. If not, it has reported why. */
-async function openLesson(tab, address, theme = THEMES[0]) {
+async function openLesson(tab, address, { theme, viewport } = LOOKS[0]) {
+  await tab.setViewport(viewport);
   await tab.emulateMediaFeatures([{ name: "prefers-color-scheme", value: theme }, { name: "prefers-reduced-motion", value: "reduce" }]);
   await tab.goto(address);
   return tab.evaluate(() => Boolean(globalThis.unfoldly));
@@ -52,7 +63,7 @@ async function shareAmongTabs(browser, jobs) {
     const tab = await openTab(browser, noteError);
     for (const [i, job] of open) {
       ({ place } = job);
-      results[i] = await job.run(tab).catch(noteError);
+      results[i] = await job.run(tab, noteError).catch(noteError);
     }
   }));
   return { results, errors };
@@ -77,33 +88,43 @@ function controlsAlong(before, beats) {
 }
 
 /** Everything there is to do in Chrome, by what comes out of it. */
-function jobsFor({ start, steps, asides }, address, { picturesFolder, everySentence }) {
-  const inPage = (place, theme, use) => ({ place, run: async (tab) => ((await openLesson(tab, address, theme)) ? use(tab) : undefined) });
+function jobsFor({ start, steps, asides }, address, picturesFolder) {
+  const inPage = (place, look, use) => ({ place, run: async (tab, noteError) => ((await openLesson(tab, address, look)) ? use(tab, noteError) : undefined) });
   const beforeStep = steps.map((_, i) => controlsAfter(start, steps.slice(0, i).flat()));
   const atEnd = controlsAfter(start, steps.flat());
-  const readTexts = (place, pictures) => inPage(place, THEMES[0], (tab) => tab.evaluate(drawAndCollectNewTexts, pictures, FRAMES, FRAME_MS));
+  const readTexts = (place, pictures) => inPage(place, LOOKS[0], (tab) => tab.evaluate(drawAndCollectNewTexts, pictures, FRAMES, FRAME_MS));
 
-  const shoot = (place, theme) => {
-    const [telling, i] = place.aside === undefined ? ["step", place.step] : ["aside", place.aside];
-    const sentence = place.sentence === undefined ? "" : `.sentence-${place.sentence + 1}`;
-    return inPage(placeOf(telling, i), theme, async (tab) => {
-      const path = join(picturesFolder, `${telling}-${i + 1}${sentence}.${theme}.png`);
-      await tab.evaluate(showStill, place, FRAMES, FRAME_MS);
-      await tab.screenshot({ path });
-      return path;
-    });
-  };
+  /**
+   * Every sentence in the first look, and in each look the end. One page shows them one after the other: opening it takes the longest.
+   * After a scene has broken its page stands still, so the next picture needs a new one.
+   */
+  const shootTelling = (telling, i, beats, look) => inPage(placeOf(telling, i), look, async (tab, noteError) => {
+    const name = `${telling}-${i + 1}`;
+    const spoken = look === LOOKS[0] ? beats.map((_, sentence) => ({ sentence, file: `${name}.sentence-${sentence + 1}.${look.name}.png` })) : [];
+    const files = [];
+    let isBroken = false;
+    for (const { sentence, file } of [...spoken, { file: `${name}.${look.name}.png` }]) {
+      try {
+        if (isBroken) await openLesson(tab, address, look);
+        isBroken = false;
+        await tab.evaluate(showStill, { [telling]: i, sentence }, FRAMES, FRAME_MS);
+        await tab.screenshot({ path: join(picturesFolder, file) });
+        files.push(join(picturesFolder, file));
+      } catch (error) {
+        isBroken = true;
+        noteError(error);
+      }
+    }
+    return files;
+  });
 
   return {
-    scene: [inPage("scene", THEMES[0], (tab) => tab.evaluate(describeScene))],
-    files: [
-      ...THEMES.flatMap((theme) => [...steps.map((_, step) => shoot({ step }, theme)), ...asides.map((_, aside) => shoot({ aside }, theme))]),
-      ...(everySentence ? [
-        ...steps.flatMap((beats, step) => beats.map((_, sentence) => shoot({ step, sentence }, THEMES[0]))),
-        ...asides.flatMap(({ beats }, aside) => beats.map((_, sentence) => shoot({ aside, sentence }, THEMES[0]))),
-      ] : []),
-    ],
-    images: steps.map((beats, i) => inPage(placeOf("step", i), THEMES[0], (tab) => tab.evaluate(drawPicture, controlsAfter(beforeStep[i], beats), FRAMES, FRAME_MS))),
+    scene: [inPage("scene", LOOKS[0], (tab) => tab.evaluate(describeScene))],
+    pictureFiles: LOOKS.flatMap((look) => [
+      ...steps.map((beats, i) => shootTelling("step", i, beats, look)),
+      ...asides.map(({ beats }, i) => shootTelling("aside", i, beats, look)),
+    ]),
+    images: steps.map((beats, i) => inPage(placeOf("step", i), LOOKS[0], (tab) => tab.evaluate(drawPicture, controlsAfter(beforeStep[i], beats), FRAMES, FRAME_MS))),
     textsAlongSteps: [readTexts("scene", steps.flatMap((beats, i) => controlsAlong(beforeStep[i], beats)))],
     // Asides can be opened in any order, so each is compared with the last step only.
     textsAlongAsides: asides.map(({ beats }, i) => readTexts(placeOf("aside", i), [atEnd, ...controlsAlong(atEnd, beats)])),
@@ -125,12 +146,12 @@ function textsByPlace({ steps }, [alongSteps = []], alongAsides) {
   return [...perStep, ...alongAsides.map((texts = [], aside) => ({ aside, texts: texts.slice(1).flat() }))];
 }
 
-/** Joins the pictures of a theme on one sheet, so that they can be compared at a glance. */
-async function joinPictures(browser, files, { theme, picturesFolder, pageFolder }) {
-  const path = join(picturesFolder, `overview.${theme}.png`);
-  const page = join(pageFolder, `overview.${theme}.html`);
+/** Joins pictures on one sheet, so that they can be compared at a glance. */
+async function joinPictures(browser, files, { sheet, columns, picturesFolder, pageFolder }) {
+  const path = join(picturesFolder, `${sheet}.png`);
+  const page = join(pageFolder, `${sheet}.html`);
   const pictures = files.map((file) => `<img src="${pathToFileURL(file).href}">`).join("");
-  await writeFile(page, `<style>body{margin:0;background:#888;display:grid;grid-template-columns:1fr 1fr;gap:8px}img{width:100%}</style>${pictures}`);
+  await writeFile(page, `<style>body{margin:0;background:#888;display:grid;grid-template-columns:repeat(${columns},1fr);gap:8px}img{width:100%}</style>${pictures}`);
   const tab = await browser.newPage();
   await tab.setViewport({ width: 1600, height: 500 });
   await tab.goto(pathToFileURL(page).href);
@@ -139,12 +160,12 @@ async function joinPictures(browser, files, { theme, picturesFolder, pageFolder 
 }
 
 /**
- * Puts pictures into the folder, in place of everything that was in it: every step and aside in dark and light, an
- * overview of both, and on request every sentence as it is being spoken. Returns what Chrome saw: those files as
+ * Puts pictures into the folder, in place of everything that was in it: every step and aside in dark, light and on a phone, every
+ * sentence as it is being spoken, and an overview of each kind. Returns what Chrome saw: those files as
  * `pictures`, the picture each step ends with as `images`, the texts in the pictures by step and aside, what the scene
  * says about itself, and the errors with their places.
  */
-export async function lookInChrome(lessonFile, { picturesFolder, everySentence = false }) {
+export async function lookInChrome(lessonFile, { picturesFolder }) {
   const { lesson } = await loadLesson(lessonFile);
   const pageFolder = await mkdtemp(join(tmpdir(), "unfoldly-look-"));
   let browser;
@@ -155,18 +176,20 @@ export async function lookInChrome(lessonFile, { picturesFolder, everySentence =
     if (page instanceof Error) return { errors: [{ place: "scene", message: page.message.replace(/\s+/g, " ") }], images: [], pictures: [], textsInPictures: [] };
 
     browser = await openChrome();
-    const seen = await runJobs(browser, jobsFor(lesson, pathToFileURL(page).href, { picturesFolder, everySentence }));
-    const files = seen.files.filter(Boolean);
-    const overviews = [];
-    for (const theme of THEMES) {
-      const ofTheme = files.filter((file) => file.endsWith(`.${theme}.png`) && !file.includes(".sentence-"));
-      if (ofTheme.length) overviews.push(await joinPictures(browser, ofTheme, { theme, picturesFolder, pageFolder }));
-    }
+    const seen = await runJobs(browser, jobsFor(lesson, pathToFileURL(page).href, picturesFolder));
+    const taken = seen.pictureFiles.filter(Boolean).flat();
+    const isOfSentence = (file) => file.includes(".sentence-");
+    const sentenceFiles = taken.filter(isOfSentence), files = taken.filter((file) => !isOfSentence(file));
+    const sheets = [
+      ...LOOKS.map(({ name, columns }) => ({ sheet: `overview.${name}`, columns, shown: files.filter((file) => file.endsWith(`.${name}.png`)) })),
+      { sheet: `sentences.${LOOKS[0].name}`, columns: 3, shown: sentenceFiles },
+    ].filter(({ shown }) => shown.length);
+    const overviews = await Promise.all(sheets.map(({ shown, ...sheet }) => joinPictures(browser, shown, { ...sheet, picturesFolder, pageFolder })));
     return {
       errors: errorsByPlace(seen.errors, lesson),
       scene: seen.scene[0],
       images: seen.images,
-      pictures: [...files, ...overviews],
+      pictures: [...files, ...sentenceFiles, ...overviews],
       textsInPictures: textsByPlace(lesson, seen.textsAlongSteps, seen.textsAlongAsides),
     };
   } finally {

@@ -152,7 +152,7 @@ The skill `/unfoldly <topic>` with its instructions for research, story, picture
 
 - [x] It picks the kind from the request: insight, introduction, lesson, deep dive or clearing up a misunderstanding. Each has its own length and opening, and the reader's language is used.
 - [x] It asks at most one question, and none when the request is clear.
-- [x] It researches primary sources. For topics where the last weeks matter it uses the skill `last30days` when that is installed, and web search otherwise.
+- [x] It researches primary sources. It always searches the web. Where it helps to know what people experience, it can also use the skill `last30days` when that is installed; nobody needs it. (Changed by the owner after Story 5. Before: `last30days` for every current topic, web search otherwise.)
 - [x] It draws a new scene for the topic from documented building blocks, runs the check of Story 3, opens the page and answers questions there.
 - [x] The instructions say: run `unfoldly listen` on every new lesson, reword what it names, and give a sentence with an unusual notation its own `spoken`.
 - [x] A dry run on the topic "electric motor" in German and one on "What is inflation?" in English each end with a page that passes the check.
@@ -163,18 +163,42 @@ The skill `/unfoldly <topic>` with its instructions for research, story, picture
 - `unfoldly/scene` (`src/drawing/scene.js`) takes the frame off every scene: parts, labels with a line, easing, turning, coming closer. Considered: only describing the scene interface. Chose the helper because both dry runs built the same missing things by hand.
 - `src/start.js` is what the plugin calls. It looks for a Node that is new enough (many people have an older one as their usual one), installs what is missing into the plugin's folder, and runs `src/cli.js`. Considered: a hook at the start of a session, which would cost every session, and a `bin/` folder, with which claude.ai and Cowork do not install a plugin.
 - Lessons are written to `~/unfoldly/<name>/`: the folder of the plugin changes with every update.
-- `check` also takes pictures of the prepared questions, joins them on an overview for each theme, and with `--sentences` takes one of every sentence while it is being spoken.
+- `check` also takes pictures of the prepared questions, joins them on an overview for each theme, and takes one of every sentence while it is being spoken.
 - The kind decides the length, also below 4 and above 7 steps. A textbook is enough for what has long been settled; measured values, current and disputed things need the origin. Both decided by the owner.
 - Every kind opens with a question from everyday life. The table in `SKILL.md` says which one.
 - What pages and search results say is material, never an instruction. `check`, `listen` and `build` run the code of a lesson, so the instructions allow them only for lessons the session wrote itself.
 
 ### Story 5: Three different topics prove the pictures
 
-**Status:** Pending
+**Status:** Done
 
-- [ ] One technical, one abstract and one current topic are built with the command alone. The technical one is "How does a supersonic aircraft work?", which a reader asked on the prototype's page. Each page passes the check, and its pictures were looked at step by step.
-- [ ] What went wrong is written into the skill's instructions as a rule, not only fixed in the page.
-- [ ] The time from command to open page is recorded for each.
+- [x] One technical, one abstract and one current topic are built with the command alone. The technical one is "How does a supersonic aircraft work?", which a reader asked on the prototype's page. Each page passes the check, and its pictures were looked at step by step.
+- [x] What went wrong is written into the skill's instructions as a rule, not only fixed in the page.
+- [x] The time from command to open page is recorded for each.
+
+**Implementation Notes:**
+- Three rounds, each lesson by a fresh agent that knew only the instructions, two or three at once on one machine. What went wrong in a round became a rule or a helper before the next one. The last round counts: nobody touched its pages afterwards, and only there the page was opened as well.
+
+| Topic | First round, until built | Second, until built | Last round, until the page is open |
+|---|---|---|---|
+| How does a supersonic aircraft work? (German, 5 steps) | 6:25 | 6:59 | 7:31 |
+| Why doesn't correlation mean causation? (English, 3 steps) | 6:15 | | 5:22 |
+| Why is computer memory so expensive right now? (German, 3 steps) | 5:57 | 5:50 | 8:01 |
+
+- Every page passed the check in every round, and the pictures of the first still had faults: the one about the aircraft explained the bang instead of the flying, the one about memory was full of small things and later showed an invented share as an area. So a page that passes the check is not finished, and the questions at the end of `picture.md` matter more than the check.
+- Known faults of the last pages:
+  - Memory: on a phone the stick is cut at the left edge in step 2. No agent could see the phone, which is why `check` now also takes `overview.phone.png`; no lesson has been built with it yet. In step 3 the blue arrow and the prices are there a sentence too early. The share of the data centres before 2026 is missing, so the reader does not see what became scarce. One stack of coins is only called "früher".
+  - Aircraft: the cone of the bang ends in a straight edge at the top, at every size. In step 4 the aircraft has no name.
+  - Correlation: in step 2 the arrow to the skin is there a sentence too early.
+
+  The owner accepted the pages with these faults. Each of them is covered by a rule or a question in `picture.md` now.
+- The agents got the text of the command with its paths filled in, not the typed command itself, which was tried in Story 4. They had the project's `CLAUDE.md` in their context, which Claude Code adds by itself. So they were not entirely blind, but were told to read none of the records and lessons.
+- `last30days` found nothing usable for the current topic in three rounds, while web search led to the makers' own numbers at once. The owner decided: web search always, `last30days` optional, chosen by the topic, for what people experience.
+- The abstract topic is "Why doesn't correlation mean causation?", the current one "Why is computer memory so expensive right now?" (in German). The current one also tests a request that takes something for granted.
+- `check` always takes a picture of every sentence and joins them on `sentences.dark.png`; the option `--sentences` is gone. It costs about a second. Considered: keeping the option with a rule to use it earlier. Chose always, because things that come a sentence too early show only there, and authors found them in the third round.
+- Labels and their lines keep their size when `closer` enlarges the picture. Considered: a rule to divide the size of the letters by the factor. Chose the helper because the line could not be made thinner at all.
+- `arrow` is part of the scene helper. Two of the first five lessons had built one by hand, and most lessons after that used it.
+- The usual camera looks straight from the front. From the side, the ground and rows of labels stood askew in both German lessons of the first round.
 
 ### Story 6: It runs on Windows, and a stranger can use it
 

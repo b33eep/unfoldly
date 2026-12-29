@@ -16,9 +16,9 @@ A Claude Code plugin: one command turns a topic into a calm page with one growin
 | `npm ci --ignore-scripts` | Installs the dependencies |
 | `npm test` | Fast tests, no browser, no voice |
 | `npm run test:browser` | Opens the lesson in Chrome with real voices, pictures land in `shots/` |
-| `npm run proof` | Everything: linter, tests, building and listening to the lessons, browser tests. About two minutes. The browser checks need a machine that is not busy: when several run into a time limit, look at the load and run them again |
+| `npm run proof` | Everything: linter, tests, building and listening to the lessons, browser tests. About three minutes. The browser checks need a machine that is not busy: when several run into a time limit, look at the load and run them again |
 | `node src/cli.js` | Lists `build`, `listen`, `check`, `open`, `wait` and `send` |
-| `node src/cli.js check <lesson>` | Names what keeps a lesson from being shown, asks what only its author can judge, and leaves a picture of every step in dark and light. About 5 seconds, needs Chrome |
+| `node src/cli.js check <lesson>` | Names what keeps a lesson from being shown, asks what only its author can judge, and leaves pictures of every step (dark, light, on a phone) and of every sentence. 5 to 15 seconds, needs Chrome |
 | `node src/cli.js listen <lesson>` | Speaks every sentence and names those the voice says wrong |
 
 ## Where things are
@@ -45,5 +45,5 @@ A Claude Code plugin: one command turns a topic into a calm page with one growin
 | 2 Languages are data, English and German ship | Done |
 | 3 A check says whether a lesson is good enough to show | Done |
 | 4 One command from topic to open page | Done |
-| 5 Three different topics prove the pictures | Pending |
+| 5 Three different topics prove the pictures | Done |
 | 6 It runs on Windows, and a stranger can use it | Pending |

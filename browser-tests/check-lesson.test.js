@@ -27,9 +27,11 @@ const check = (...args) => new Promise((resolve) => {
 
 // A page whose picture is missing has only a few letters on it and stays far below this size.
 const SMALLEST_PICTURE = 60000;
+const PNG_WIDTH_OFFSET = 16, PNG_HEIGHT_OFFSET = 20; // Where both stand in the file.
 const showsScene = (file) => file.subarray(1, 4).toString() === "PNG" && file.length > SMALLEST_PICTURE;
 
-describe("the check looks at the pictures", { concurrency: 3, timeout: 60000 }, () => {
+// The limit is for all of them together, and only there to end a run that hangs.
+describe("the check looks at the pictures", { concurrency: 3, timeout: 180000 }, () => {
   test("two steps with the same picture are named, also when only the control differs", async () => {
     assert.deepEqual(await problemsOf((lesson) => {
       lesson.steps[2][0].show = { view: 1 };
@@ -82,7 +84,11 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 60000 }, 
     const { problems, pictures } = await checkLesson(lesson, { outFolder: await mkdtemp(join(folder, "out-")) });
     assert.deepEqual(problems.map(({ place }) => place), ["sources", "scene"]);
     assert.match(problems[1].message, /No light here/);
-    assert.deepEqual(pictures.map((file) => basename(file)), [1, 2, 3, 4, 5, 6].map((step) => `step-${step}.dark.png`).concat("aside-1.dark.png", "aside-2.dark.png", "overview.dark.png"));
+    const withoutSentences = pictures.map((file) => basename(file)).filter((file) => !file.includes("sentence"));
+    assert.deepEqual(withoutSentences, [
+      ...["dark", "phone"].flatMap((look) => [...[1, 2, 3, 4, 5, 6].map((step) => `step-${step}`), "aside-1", "aside-2"].map((place) => `${place}.${look}.png`)),
+      "overview.dark.png", "overview.phone.png",
+    ]);
   });
 
   test("a number that counts up is read once it stands still, and a bare text can be thrown", async () => {
@@ -119,7 +125,7 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 60000 }, 
   });
 
   for (const language of ["de", "en"]) {
-    test(`the ontology lesson passes, with a picture of every step in dark and light: ${language}`, async () => {
+    test(`the ontology lesson passes, with a picture of every step in dark, light and on a phone: ${language}`, async () => {
       const started = Date.now();
       const out = await mkdtemp(join(folder, "out-"));
       const { failed, printed } = await check(lessonFile(language), "--out", out);
@@ -130,31 +136,44 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 60000 }, 
       assert.match(printed, /no problems/);
       assert.ok(printed.includes(pictures), "it says where the pictures are");
       assert.match(printed, /"(statt Pumpe 7|instead of pump 7)" explains EQ-07/, "it shows the explanations for the author to judge");
-      const files = await readdir(pictures);
+      const files = (await readdir(pictures)).filter((file) => !file.includes("sentence"));
       const places = ["aside-1", "aside-2", "overview", ...[1, 2, 3, 4, 5, 6].map((step) => `step-${step}`)];
-      assert.deepEqual(files.sort(), places.flatMap((place) => [`${place}.dark.png`, `${place}.light.png`]));
-      for (const file of files) assert.ok(showsScene(await readFile(join(pictures, file))), `${file} shows the scene`);
+      assert.deepEqual(files.sort(), places.flatMap((place) => [`${place}.dark.png`, `${place}.light.png`, `${place}.phone.png`]));
+      for (const file of files.filter((name) => !name.includes(".phone."))) assert.ok(showsScene(await readFile(join(pictures, file))), `${file} shows the scene`);
+      const phone = await readFile(join(pictures, "step-1.phone.png"));
+      assert.ok(phone.readUInt32BE(PNG_WIDTH_OFFSET) < phone.readUInt32BE(PNG_HEIGHT_OFFSET), "the phone is held upright");
     });
   }
 
-  test("the example of the instructions passes, drawn with the scene helper", async () => {
-    const example = fileURLToPath(new URL("../skills/unfoldly/example/en.mjs", import.meta.url));
-    const { problems, pictures } = await checkLesson(example, { outFolder: await mkdtemp(join(folder, "out-")) });
-    assert.deepEqual(problems, []);
-    assert.equal(pictures.length, 16);
+  test("a scene that breaks in one sentence leaves the pictures of the others", async () => {
+    const lesson = await brokenCopy((copy) => { copy.scene = "./scene.mjs"; copy.steps[1][0].show = { view: 99 }; copy.steps[1][1].show = { view: 1 }; }, { folder });
+    await writeFile(join(dirname(lesson), "scene.mjs"), `import * as ontology from ${JSON.stringify(fileURLToPath(new URL("../lessons/ontology/scene.mjs", import.meta.url)))};
+      export const { frame, controls } = ontology;
+      export function mount(canvas, context) {
+        const scene = ontology.mount(canvas, context);
+        return { ...scene, update(dt, sim) { if (sim.view === 99) throw new Error("Not this one."); scene.update(dt, sim); } };
+      }`);
+    const { problems, pictures } = await checkLesson(lesson, { outFolder: await mkdtemp(join(folder, "out-")) });
+    assert.deepEqual(problems.filter(({ message }) => /Not this one/.test(message)).map(({ place }) => place), ["step 2, picture"]);
+    const names = pictures.map((file) => basename(file));
+    assert.ok(!names.includes("step-2.sentence-1.dark.png"));
+    for (const name of ["step-2.sentence-2.dark.png", "step-2.dark.png", "step-2.light.png"]) assert.ok(names.includes(name), `${name} is there`);
   });
 
-  test("on request there is a picture of every sentence, as the reader sees it while it is spoken", async () => {
+  test("the example of the instructions passes, with a picture of every sentence as it is spoken, and all of them on one sheet", async () => {
     const example = fileURLToPath(new URL("../skills/unfoldly/example/en.mjs", import.meta.url));
     const out = await mkdtemp(join(folder, "out-"));
-    const { failed, printed } = await check(example, "--sentences", "--out", out);
+    const { failed, printed } = await check(example, "--out", out);
     assert.equal(failed, false, printed);
+    assert.match(printed, /sentences\.dark\.png/, "it says where to look");
+    assert.match(printed, /overview\.phone\.png/);
     const pictures = join(out, "lever.en.pictures");
     const files = (await readdir(pictures)).filter((file) => file.includes("sentence"));
-    assert.deepEqual(files.sort(), [[1, 2], [2, 2], [3, 2], [4, 2], [5, 2]].flatMap(([step, count]) => Array.from({ length: count }, (_, i) => `step-${step}.sentence-${i + 1}.dark.png`))
-      .concat([1, 2].flatMap((aside) => [`aside-${aside}.sentence-1.dark.png`, `aside-${aside}.sentence-2.dark.png`])).sort());
+    const everySentence = ["step-1", "step-2", "step-3", "step-4", "step-5", "aside-1", "aside-2"].flatMap((telling) => [1, 2].map((i) => `${telling}.sentence-${i}.dark.png`));
+    assert.deepEqual(files.sort(), [...everySentence, "sentences.dark.png"].sort());
     const [first, second] = await Promise.all([1, 2].map((i) => readFile(join(pictures, `step-2.sentence-${i}.dark.png`))));
     assert.notDeepEqual(first, second, "another sentence is bright");
+    assert.ok(showsScene(await readFile(join(pictures, "sentences.dark.png"))), "the sheet shows them");
   });
 
   test("a broken copy fails on each point", async () => {

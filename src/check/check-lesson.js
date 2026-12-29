@@ -57,14 +57,14 @@ const QUESTIONS = [doubtfulClaims, doubtfulAbbreviations];
 
 /**
  * Returns the `problems` with their places, the `questions` only somebody who reads the lesson can answer, and
- * the files with `pictures`: every step and aside in dark and light, on request every sentence. `look` opens the lesson in Chrome.
+ * the files with `pictures`: every step and aside in dark, light and on a phone, and every sentence. `look` opens the lesson in Chrome.
  */
-export async function checkLesson(lessonFile, { outFolder = "dist", everySentence, look = lookInChrome } = {}) {
+export async function checkLesson(lessonFile, { outFolder = "dist", look = lookInChrome } = {}) {
   const { lesson, language } = await loadLesson(lessonFile);
   const gaps = unreadable(lesson);
   if (gaps.length) return { problems: gaps, questions: [], pictures: [] };
 
-  const seen = await look(lessonFile, { picturesFolder: join(outFolder, `${lesson.id}.${language.code}.pictures`), everySentence });
+  const seen = await look(lessonFile, { picturesFolder: join(outFolder, `${lesson.id}.${language.code}.pictures`) });
   const material = { lesson, language, texts: textsOfLesson(lesson, seen.textsInPictures), ...seen };
   const ask = (rules) => rules.flatMap((rule) => rule(material));
   return { problems: ask(RULES), questions: ask(QUESTIONS), pictures: seen.pictures };

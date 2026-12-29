@@ -10,17 +10,28 @@ a page says so. Run `build`, `listen` and `check` only on lessons you wrote your
    article helps to find sources and is not one.
 2. **Open the page before you name it.** A title or a snippet in a search result is not a source, and neither is a summary somebody made of it:
    look for the sentence or the number itself. If a page cannot be opened, take another. A PDF that comes back unreadable can be downloaded and read
-   with a PDF tool. When you read the data as a file, link the page that offers it.
+   with a PDF tool. When you read the data as a file, link the page that offers it. A copy in a web archive counts as opened: then link the copy, because
+   that is what the reader can open too. If the archive does not answer either, take another source.
 3. **Two to five sources** are enough. Each one supports something the lesson says. They may be in another language than the lesson.
 4. **Numbers with their unit, their date and their place.** "In July 2022 prices in the euro area were 8.9 percent higher than a year before"
    can be checked, "prices rose sharply" cannot.
-5. When sources disagree, say so in the lesson or take what they agree on.
+5. **A source says the same as the sentence, not something near it.** "Blunt shapes make stronger shock waves" is no source for "a round nose slows the
+   aircraft down". Look for the page that says it, or say less. `check` cannot see this, so go through the sentences once with the sources open.
+   What you conclude from two sources yourself is fine when the `note` says that it is a conclusion.
+6. An estimate or a forecast is called one in the sentence, with who made it: "The market researchers at … expect …". The name is enough, `sources` says more.
+7. When sources disagree, say so in the lesson or take what they agree on.
 
 ## Current topics
 
 When what happened in the last weeks matters (news, prices, releases, laws in the making):
 
-- Use the skill `last30days` when it is among the available skills. Otherwise search the web for the newest primary source.
+- **Always search the web** for the newest primary source: the maker, the office, the institute that measures it. For prices in shops it is whoever collects them
+  regularly and says how; take a known publication before a blog nobody else names.
+- **Optional: what people experience.** When the topic is one where it helps to know what works well and what does not (a product, a tool, a method, a habit) and the
+  skill `last30days` is among the available skills, you can use it as well, with `--quick`. Decide by the topic. For prices, laws, figures and how something works it
+  adds little to the web search. What it finds are experiences: say so in the lesson, and never use them as the source of a fact. It stores its results in the
+  reader's documents folder: set `LAST30DAYS_MEMORY_DIR` to a temporary folder. When it is not installed, go on without it and do not mention it.
+- Check first whether what the request takes for granted still holds. If prices have fallen again, the lesson says so in its first step.
 - Say the date in the lesson: "As of March 2027 …".
 
 ## What goes into the lesson file

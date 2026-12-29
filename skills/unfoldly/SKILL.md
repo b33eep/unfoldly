@@ -33,13 +33,16 @@ Every kind opens with a question from everyday life, and the end answers it. The
 
 | Kind | The request sounds like | Steps | Its opening question |
 |---|---|---|---|
-| Clearing up | "isn't it that …?", "but then … should …": the reader says something that is not so | 2 to 3 | an everyday case in which that would lead to something nobody sees: "If the summer came from being closer to the sun, why is it winter in Australia then?" |
-| Insight | "What is …?", "why is …?", "I don't get why …", a moment of curiosity | 3 | something everybody has noticed and that asks for the topic: "Why do ten dollars buy half as much bread as in 2000?", not "What is inflation?". The last sentence gives it its name |
-| Introduction | a bare topic, "introduce me to …". **Take this when nothing points elsewhere** | 4 to 5 | what somebody asks who sees the thing at work: "Only current comes out of the battery, so why does the fan turn?" |
+| Clearing up | "isn't it that …?", "but then … should …": the reader claims something that is not so | 2 to 3 | an everyday case in which that would lead to something nobody sees: "If the summer came from being closer to the sun, why is it winter in Australia then?" |
+| Insight | "What is …?", "why is …?", "why doesn't …?", "I don't get why …", a moment of curiosity | 3 | something everybody has noticed and that asks for the topic: "Why do ten dollars buy half as much bread as in 2000?", not "What is inflation?". The last sentence gives it its name |
+| Introduction | a bare topic, "introduce me to …", "how does … work?". **Take this when nothing points elsewhere** | 4 to 5 | what somebody asks who sees the thing at work: "Only current comes out of the battery, so why does the fan turn?" |
 | Lesson | "teach me …", "how exactly does … work?" | 6 to 7 | a task from everyday life the reader cannot solve yet, and can at the end |
 | Deep dive | "in depth", "in detail", a reader who knows the field | 8 to 10 | something everyday that somebody who knows the basics still cannot explain. The second sentence says what the lesson takes for granted |
 
-- **Language:** the one the reader writes in, with their spelling (a Swiss reader writes "ss" where a German one writes "ß"). The folder `${CLAUDE_PLUGIN_ROOT}/languages` lists the ones with a voice. If theirs is
+- **The steps answer what was asked**, and the opening question leads there. Who asks how a supersonic aircraft works wants to know how it flies faster
+  than sound. "Why does it bang only after it has passed?" is a good opening when the way to its answer explains the flying, and a wrong one when the
+  lesson ends up explaining the bang. Never leave the heart of the request to a prepared question.
+- **Language:** the one the reader writes in, with their spelling (a Swiss reader writes "ss" where a German one writes "ß"; when nothing shows it, write "ß"). The folder `${CLAUDE_PLUGIN_ROOT}/languages` lists the ones with a voice. If theirs is
   missing, make the lesson in English and say so.
 - **One question at most**, and only when two readings of the request would give two different lessons ("Mercury": the planet or
   the metal?). When the request is clear, ask nothing and begin.
@@ -55,9 +58,10 @@ from a primary source you have opened yourself.
 Read `${CLAUDE_SKILL_DIR}/references/story.md` and `${CLAUDE_SKILL_DIR}/references/picture.md`, then the example in
 `${CLAUDE_SKILL_DIR}/example`: a scene and its lesson, complete and small.
 
-1. Decide what the **one picture** shows and what each step adds to it. Write that down as a list, one line for each step,
-   before any code. If a step adds nothing to see, it is not a step.
-2. Write the lesson file.
+1. Decide what the **one picture** shows and what each step adds to it. Write that down as a list before any code, one line for each step: its one idea,
+   and what is new to see. If a step adds nothing to see, it is not a step. If its idea needs an "and", it is two: leave one out, or give it to a
+   prepared question.
+2. Write the lesson file, and let it be spoken at once (`listen`, see below). That needs no picture, and rewording is cheap now.
 3. Draw the scene. Begin with everything in place at the last step, then hide what comes later.
 
 ## 4. Check until nothing is left
@@ -69,21 +73,22 @@ unfoldly check ~/unfoldly/<name>/<language>.mjs --out ~/unfoldly/<name>
 - **Problems** have to go. Fix the cause in the lesson or the scene. Do not silence one with a wrong `source`, `invented` or `names`.
 - **Questions** are yours to answer, honestly, one after the other. When the answer is not a clear yes, change the lesson. The ones you have
   answered come again in every round.
-- **Look at the pictures**, dark and light, with the list at the end of `picture.md`. "No problems" says nothing about them: in the first round
+- **Look at the pictures** on the four sheets it writes, with the list at the end of `picture.md`. "No problems" says nothing about them: in the first round
   it is the usual result, and the pictures still have five faults. Expect two or three rounds.
-- **Before the last round** add `--sentences` once. It also takes a picture of every sentence while it is being spoken, with the parts that are
-  pointed out. Look whether each one shows what is being said.
+  `overview.dark.png`, `overview.light.png` and `overview.phone.png` show how each step ends, `sentences.dark.png` every sentence while it is being spoken, with the parts that
+  are pointed out. Things that come a sentence too early or too late are to be seen only there.
 
-When the pictures are good, let it be spoken:
+Let the lesson be spoken when its text is written, and again whenever it has changed:
 
 ```bash
 unfoldly listen ~/unfoldly/<name>/<language>.mjs
 ```
 
-It speaks every sentence, turns it back into text, and names those that come back different. Reword them, then run `listen` and `check` once
-more. A sentence with an unusual notation (a formula, a fraction, a product code) gets its own wording for the voice in `spoken`. Sometimes it is
-the hearing that errs, not the voice: a difference in spelling, or in how an amount is written ("\$10" for "ten dollars"), can stay. The first run
+It speaks every sentence, turns it back into text, and names those that come back different. Reword them until only
+differences are left that can stay. A sentence with an unusual notation (a formula, a fraction, a product code) gets its own wording for the voice in `spoken`. Sometimes it is
+the hearing that errs, not the voice: a difference in spelling, or in how an amount is written ("\$10" for "ten dollars"), can stay, and the command then still ends with an error. The first run
 downloads the voice, about 200 MB, once.
+After the last change to the text, run `check` once more: it reads the text as well.
 
 ## 5. Open the page and answer
 
