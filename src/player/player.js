@@ -1,5 +1,5 @@
 // Shows a lesson: one picture, a few sentences, "next" and a field to ask in.
-import { frame, mount } from "lesson-scene";
+import { controls, frame, mount } from "lesson-scene";
 import { startConversation } from "./conversation.js";
 import { ICON } from "./icons.js";
 import { fillSourcesPanel } from "./sources-panel.js";
@@ -60,7 +60,7 @@ function draw(last) {
   });
 }
 
-function showStep(index) {
+function markStep(index) {
   step = index;
   aside = null;
   [...el.progress.children].forEach((mark, i) => {
@@ -68,7 +68,18 @@ function showStep(index) {
     if (i === index) mark.setAttribute("aria-current", "step"); else mark.removeAttribute("aria-current");
   });
   labelNext();
+}
+
+function showStep(index) {
+  markStep(index);
   telling.tell(lesson.steps[index], pictureBefore(index));
+}
+
+/** Shows a step the way it stands once it has been told. */
+function showTold(index) {
+  openStage();
+  markStep(index);
+  telling.showTold(lesson.steps[index], pictureBefore(index));
 }
 
 function labelNext() {
@@ -204,10 +215,14 @@ function handleKey(event) {
   act();
 }
 
-function begin() {
+function openStage() {
   document.body.classList.remove("waiting");
   el.intro.remove();
   fitPicture();
+}
+
+function begin() {
+  openStage();
   showStep(0);
 }
 
@@ -231,8 +246,11 @@ fitPicture();
 draw(performance.now());
 el.start.focus({ focusVisible: false });
 
-// For the browser tests and for anybody who looks into the page.
+// For the check of a lesson, for the browser tests, and for anybody who looks into the page.
 globalThis.unfoldly = {
+  scene,
+  controls,
+  showTold,
   state: () => ({
     ...telling.state(),
     step,

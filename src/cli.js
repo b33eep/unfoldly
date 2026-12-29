@@ -1,6 +1,8 @@
 #!/usr/bin/env node
+import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { buildLesson } from "./build/build-lesson.js";
+import { checkLesson } from "./check/check-lesson.js";
 import { loadLanguage } from "./languages.js";
 import { toBeats } from "./live/beats.js";
 import { readConnection, sendAnswer, waitForQuestion } from "./live/connection.js";
@@ -10,6 +12,7 @@ import { voiceBeats } from "./speech/voice.js";
 
 const USAGE = `unfoldly build <lesson.mjs>… [--out <folder>]
 unfoldly listen <lesson.mjs>…
+unfoldly check <lesson.mjs>… [--out <folder>]
 unfoldly open <page.html> [--no-browser]
 unfoldly wait
 unfoldly send --say "A sentence. Another one." [--show '{"view":5}'] [--focus machine,pump]
@@ -37,10 +40,25 @@ async function listen(files) {
   }
 }
 
+/** Names what keeps a lesson from being shown, asks what only its author can judge, and leaves a picture of every step to look at. */
+async function check(files, outFolder) {
+  const list = (found) => found.forEach(({ place, message }) => console.log(`  ${place}: ${message}`));
+  for (const file of files) {
+    const { problems, questions, pictures } = await checkLesson(file, { outFolder });
+    console.log(`${file}: ${problems.length || "no"} ${problems.length === 1 ? "problem" : "problems"}.`);
+    list(problems);
+    if (questions.length) console.log("Judge these yourself:");
+    list(questions);
+    if (pictures.length) console.log(`Look at every step in dark and light: ${dirname(pictures[0])}`);
+    if (problems.length) process.exitCode = 1;
+  }
+}
+
 async function main(args) {
   const { positionals: [command, ...files], values } = parseArgs({ args, allowPositionals: true, options: OPTIONS });
   if (command === "build" && files.length) await build(files, values.out);
   else if (command === "listen" && files.length) await listen(files);
+  else if (command === "check" && files.length) await check(files, values.out);
   else if (command === "open" && files.length === 1) console.log(await openLesson(files[0], { showBrowser: !values["no-browser"] }));
   else if (command === "wait") console.log(JSON.stringify(await waitForQuestion()));
   else if (command === "send" && (values.say || values.beats)) await answer(values);

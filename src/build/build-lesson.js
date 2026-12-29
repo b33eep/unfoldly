@@ -1,8 +1,8 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { loadLanguage } from "../languages.js";
+import { loadLesson, tellings } from "../lesson.js";
 import { voiceBeats } from "../speech/voice.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -38,14 +38,11 @@ async function voiceScenes(scenes, voice, language) {
 
 /** Builds a lesson into one HTML file that works offline, and returns the path of that file. */
 export async function buildLesson(lessonFile, { outFolder, voice = voiceBeats, languages }) {
-  const file = lessonFile instanceof URL ? lessonFile : pathToFileURL(resolve(lessonFile));
-  const { default: lesson } = await import(file);
-  const { scene, ...content } = lesson;
-  const language = await loadLanguage(lesson.language, { folder: languages });
+  const { lesson, language, scene } = await loadLesson(lessonFile, { languages });
 
   const [voiced, player, page, style] = await Promise.all([
-    voiceScenes([...lesson.steps, ...lesson.asides.map((aside) => aside.beats)], voice, language),
-    bundlePlayer(fileURLToPath(new URL(scene, file))),
+    voiceScenes(tellings(lesson), voice, language),
+    bundlePlayer(fileURLToPath(scene)),
     readFile(join(PLAYER, "page.html"), "utf8"),
     readFile(join(PLAYER, "style.css"), "utf8"),
   ]);
@@ -53,7 +50,7 @@ export async function buildLesson(lessonFile, { outFolder, voice = voiceBeats, l
   const steps = voiced.slice(0, lesson.steps.length);
   const asides = lesson.asides.map((aside, i) => ({ ...aside, beats: voiced[steps.length + i] }));
 
-  const blocks = { STYLE: style, PLAYER: player, LESSON: safeJson({ ...content, texts, voices, credits, steps, asides }) };
+  const blocks = { STYLE: style, PLAYER: player, LESSON: safeJson({ ...lesson, scene: undefined, texts, voices, credits, steps, asides }) };
   const words = { ...texts, language: language.code, title: lesson.title };
   const html = page.replace(/\{\{(\w+)\}\}/g, (_, name) => blocks[name] ?? escapeHtml(words[name]));
 

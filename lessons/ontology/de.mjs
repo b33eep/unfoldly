@@ -28,9 +28,16 @@ export default {
     links: "bekannte Beziehungen, 0 bis 2", press: "1 heisst: Presse 2 fällt aus statt Pumpe 7",
     norule: "1 heisst: die Regel fehlt", wrong: "1 heisst: Auftrag 125 ist falsch bei Weber eingetragen",
   },
+  /** Every abbreviation and code, with the words of the lesson that explain it. */
+  abbreviations: {
+    KI: "eine künstliche Intelligenz", "EQ-07": "statt Pumpe 7", "EQ-02": "solche Kürzel", T_EQP: "solche Kürzel", T_AUF: "solche Kürzel", T_KND: "solche Kürzel",
+    "K-4711": "solche Kürzel", "K-4720": "solche Kürzel", "K-4733": "solche Kürzel",
+  },
+  /** Names with a number that need no source, because this lesson made them up. */
+  invented: ["Pumpe 7", "Presse 2", "118", "121", "125", "130"],
   steps: [
     [
-      { text: "Ein Betrieb fragt seine KI: Wer wartet, wenn Pumpe 7 ausfällt?", show: { view: 0 }, focus: ["question"] },
+      { text: "Ein Betrieb fragt seine KI, eine künstliche Intelligenz: Wer wartet, wenn Pumpe 7 ausfällt?", show: { view: 0 }, focus: ["question"] },
       { text: "Die Antwort steckt in drei Tabellen.", focus: ["machines", "orders", "customers"] },
       { text: "Dort steht aber nur EQ-07 statt Pumpe 7, und nichts sagt der KI, was solche Kürzel bedeuten und wie sie zusammenhängen." },
     ],

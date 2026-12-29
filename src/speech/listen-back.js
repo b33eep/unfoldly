@@ -1,8 +1,6 @@
 // Speaks a lesson and listens to it. A voice that drops a number or misreads an abbreviation shows here.
 import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import { loadLanguage } from "../languages.js";
+import { loadLesson, tellings } from "../lesson.js";
 import { hear, SAMPLE_RATE } from "./hearing.js";
 import { speakToFile } from "./voice.js";
 
@@ -29,9 +27,8 @@ function toHearingRate(wav) {
 const asSpoken = (text, { toSpeech }) => toSpeech(text).toLowerCase().normalize("NFC").replaceAll("ß", "ss").replace(/[^\p{L}\p{N}\p{S}%‰/§]/gu, "");
 
 export async function listenBack(lessonFile) {
-  const { default: lesson } = await import(pathToFileURL(resolve(lessonFile)));
-  const language = await loadLanguage(lesson.language);
-  const beats = [...lesson.steps, ...lesson.asides.map((aside) => aside.beats)].flat();
+  const { lesson, language } = await loadLesson(lessonFile);
+  const beats = tellings(lesson).flat();
   const recordings = beats.flatMap(({ text, spoken = text }) => language.voices.map(({ id }) => ({ voice: id, written: spoken })));
   const differences = [];
   for (const { voice, written } of recordings) {

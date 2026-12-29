@@ -128,3 +128,6 @@ export function toSpeech(text) {
     .replace(/\s+([.,!?;:])/g, "$1")
     .trim();
 }
+
+/** Units are spoken in full. */
+export const unitsInFull = Object.keys(UNITS);

@@ -6,9 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import puppeteer from "puppeteer-core";
 import { buildLesson } from "../src/build/build-lesson.js";
 import { cacheFolder } from "../src/cache-folder.js";
+import { openChrome } from "../src/chrome.js";
 import { loadLanguage } from "../src/languages.js";
 import { speakToFile } from "../src/speech/voice.js";
 
@@ -90,17 +90,12 @@ export async function prepareLesson(language) {
 
 /** Opens an address in Chrome, runs the steps, and fails on any error the page reports. */
 export async function browserPage(address, run, { viewport = WIDE, theme = "dark", microphone, beforeStart = async () => {} } = {}) {
-  const browser = await puppeteer.launch({
-    channel: "chrome",
-    headless: true,
-    args: [
-      "--mute-audio",
-      // As for a reader: no sound before the first click.
-      "--autoplay-policy=document-user-activation-required",
-      ...(process.platform === "darwin" ? ["--use-angle=metal"] : []),
-      ...(microphone ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--disable-features=AudioServiceSandbox", `--use-file-for-fake-audio-capture=${microphone}%noloop`] : []),
-    ],
-  });
+  const browser = await openChrome([
+    "--mute-audio",
+    // As for a reader: no sound before the first click.
+    "--autoplay-policy=document-user-activation-required",
+    ...(microphone ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--disable-features=AudioServiceSandbox", `--use-file-for-fake-audio-capture=${microphone}%noloop`] : []),
+  ]);
   try {
     const page = await browser.newPage();
     const errors = [];

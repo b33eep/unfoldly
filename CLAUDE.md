@@ -17,7 +17,8 @@ A Claude Code plugin: one command turns a topic into a calm page with one growin
 | `npm test` | Fast tests, no browser, no voice |
 | `npm run test:browser` | Opens the lesson in Chrome with real voices, pictures land in `shots/` |
 | `npm run proof` | Everything: linter, tests, building and listening to the lessons, browser tests. About 50 seconds |
-| `node src/cli.js` | Lists `build`, `listen`, `open`, `wait` and `send` |
+| `node src/cli.js` | Lists `build`, `listen`, `check`, `open`, `wait` and `send` |
+| `node src/cli.js check <lesson>` | Names what keeps a lesson from being shown, asks what only its author can judge, and leaves a picture of every step in dark and light. About 5 seconds, needs Chrome |
 | `node src/cli.js listen <lesson>` | Speaks every sentence and names those the voice says wrong |
 
 ## Where things are
@@ -27,9 +28,10 @@ A Claude Code plugin: one command turns a topic into a calm page with one growin
 | `src/build` | Turns a lesson into one HTML file |
 | `src/player` | The page: telling, asking, microphone |
 | `src/speech` | Voice and hearing, both on this machine |
+| `src/check` | Says whether a lesson is good enough to show |
 | `src/live` | Local server and connection between page and session |
 | `languages/<code>` | Everything that depends on a language |
-| `lessons/<name>` | A scene and one lesson file per language. A scene imports `three` and `unfoldly/drawing` and gets its words from the lesson |
+| `lessons/<name>` | A scene and one lesson file per language. A scene imports `three` and `unfoldly/drawing`, gets its words from the lesson, and exports `mount`, `frame` and `controls`, a list of the names a lesson can change |
 | `vendor/visualize` | The drawing engine, never edited here |
 
 ## Current Status
@@ -38,7 +40,7 @@ A Claude Code plugin: one command turns a topic into a calm page with one growin
 |---|---|
 | 1 The plugin builds a lesson on its own | Done |
 | 2 Languages are data, English and German ship | Done |
-| 3 A check says whether a lesson is good enough to show | Pending |
+| 3 A check says whether a lesson is good enough to show | Done |
 | 4 One command from topic to open page | Pending |
 | 5 Three different topics prove the pictures | Pending |
 | 6 It runs on Windows, and a stranger can use it | Pending |

@@ -4,6 +4,10 @@ export default {
   speechModel: "invented",
   toSpeech: (text) => text.replaceAll("7", "vup"),
   periodsInside: /\bk\. ?l\./g,
+  familiarShortForms: ["mk"],
+  shortWords: ["dna"],
+  amountWords: /\bnoillim\b/g,
+  smallNumberWords: /\bowt\b/g,
   voices: [{ id: "alba", kind: "female", name: "Alba" }],
   credits: "Alba, invented.",
   texts: {

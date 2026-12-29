@@ -124,11 +124,25 @@ Vendor the drawing engine, move the prototype into an English structure (`src/pl
 
 ### Story 3: A check says whether a lesson is good enough to show
 
-**Status:** Pending
+**Status:** Done
 
-- [ ] One command checks a lesson and names each problem with its place: unknown parts in `focus`, controls the scene does not have, two steps with the same picture, sentences over 25 words, abbreviations never explained, missing sources, a claim with a number and no source.
-- [ ] It takes a picture of every step in dark and light for the author to look at, in under a minute.
-- [ ] The ontology lesson passes, and a broken copy fails on each point.
+- [x] One command checks a lesson and names each problem with its place: unknown parts in `focus`, controls the scene does not have, two steps with the same picture, sentences over 25 words, abbreviations never explained, missing sources, a claim with a number and no source.
+- [x] It takes a picture of every step in dark and light for the author to look at, in under a minute.
+- [x] The ontology lesson passes, and a broken copy fails on each point.
+
+**Implementation Notes:**
+- `unfoldly check <lesson>` ends with an error when there is a problem, and takes the pictures anyway. It needs Chrome.
+- The check separates what is wrong for certain from what only somebody who reads the lesson can judge. The first are problems, the second are questions and do not fail the lesson: small numbers in words ("three times" may be a claim or a count), symbols in the picture such as "N", and whether an explanation really explains. Considered: ever finer patterns for sentences. Reviews found ordinary sentences on both sides of every pattern, so the doubtful ones are listed instead.
+- A lesson carries new things, so that a check can decide without guessing: `abbreviations` (each with the words of the lesson that explain it), `source` at a sentence and `pictureSource` for the numbers in the picture (the title of one of the sources), `invented` (made-up names with a number; the `note` then has to say what is invented) and `names` (real ones, such as a model number).
+- The words that explain an abbreviation have to be told by the time a reader meets it: in the same sentence or before, for a text in the picture by the end of that step, for the title by the end of the first step.
+- Which texts are in the picture, and since when, comes from Chrome: the engine writes each text on a canvas, and the graphics card gets that canvas once it is visible. So codes a scene draws by itself count too.
+- A number is a claim for certain when it stands in digits, or in words from ten on or as a percentage. A number in the picture, the title, a question or a note is covered by a sentence that says it with a source, in digits or in words. If that sentence counts something else with it, the author is asked.
+- Units the voice speaks in full, such as km/h, and short forms such as US and TV need no explanation (`familiarShortForms` of the language). Others, such as rpm, do. The owner decided this, and that the codes in the first picture of the ontology lesson stay: that nobody understands them is the point of that step.
+- `parts` and `controls` of a lesson are what a session reads to answer questions. The check compares the sentences with these lists, and the lists with the scene itself.
+- What the check needs from a scene: `mount` returns `getRegisteredIds()` besides `update`, `setFocus`, `setCamera`, `setTheme` and `resize`, and the scene exports `controls`, a list of the names a lesson can change, next to `frame`. It hides a text with `visible = false`: one that is only transparent counts as visible. The check reads a picture after it has moved for three seconds.
+- Two pictures are the same when they are equal to the pixel. Considered: comparing `show`. Chose pixels because a scene that ignores a new value draws the same picture again. For that, time and chance stand still in the checked page. Any two steps count, not only neighbours: the picture grows.
+- Chrome tells a hidden tab late, or never, about a new size or the next frame. The check therefore triggers both by itself.
+- A scene that breaks or does not build is named as a problem of the lesson, with the step it breaks in.
 
 ### Story 4: One command from topic to open page
 

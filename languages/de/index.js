@@ -1,3 +1,4 @@
+import { amountWords, familiarShortForms, shortWords, smallNumberWords } from "./claims.js";
 import { periodsInside, toSpeech } from "./speech.js";
 
 export default {
@@ -5,6 +6,10 @@ export default {
   speechModel: "german",
   toSpeech,
   periodsInside,
+  familiarShortForms,
+  shortWords,
+  amountWords,
+  smallNumberWords,
   voices: [
     { id: "eve", kind: "female", name: "Frauenstimme" },
     { id: "michael", kind: "male", name: "Männerstimme" },

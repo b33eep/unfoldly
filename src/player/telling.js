@@ -72,6 +72,17 @@ export function createTelling({ text, scene, picture, voice, onStatus }) {
     setStatus("done");
   }
 
+  /** Shows the sentences and their picture as they stand once they have been told. */
+  function showTold(beats, from) {
+    turn++;
+    audio.pause();
+    told = { beats, picture: from };
+    picture = Object.assign({ ...from }, ...beats.map((beat) => beat.show));
+    write(beats.map((beat) => beat.text));
+    scene.setFocus(null);
+    setStatus("done");
+  }
+
   /** Shows a line without telling it. Returns whether it is still the one shown. */
   function show(line) {
     const mine = ++turn;
@@ -107,6 +118,7 @@ export function createTelling({ text, scene, picture, voice, onStatus }) {
 
   return {
     tell,
+    showTold,
     show,
     repeat,
     togglePause() {

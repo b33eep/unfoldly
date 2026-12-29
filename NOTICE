@@ -19,9 +19,9 @@ Installed with npm
   esbuild             MIT License           https://esbuild.github.io
   sherpa-onnx         Apache License 2.0    https://github.com/k2-fsa/sherpa-onnx
     It brings ONNX Runtime, MIT License     https://onnxruntime.ai
+  puppeteer-core      Apache License 2.0    https://pptr.dev
 
   Only for working on unfoldly itself:
-  puppeteer-core      Apache License 2.0    https://pptr.dev
   ESLint, globals     MIT License           https://eslint.org
 
 

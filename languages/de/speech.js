@@ -159,3 +159,6 @@ export function toSpeech(text) {
     // A sentence can end with an abbreviation, whose period is gone now.
     .replace(/(?<=[\p{L}\d])$/u, text.trimEnd().endsWith(".") ? "." : "");
 }
+
+/** Units are spoken in full. */
+export const unitsInFull = Object.keys(UNITS);

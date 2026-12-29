@@ -28,9 +28,16 @@ export default {
     links: "known relations, 0 to 2", press: "1 means: press 2 fails instead of pump 7",
     norule: "1 means: the rule is missing", wrong: "1 means: order 125 is wrongly entered under Weber",
   },
+  /** Every abbreviation and code, with the words of the lesson that explain it. */
+  abbreviations: {
+    AI: "artificial intelligence", "EQ-07": "instead of pump 7", "EQ-02": "such codes", T_EQP: "such codes", T_ORD: "such codes", T_CUS: "such codes",
+    "K-4711": "such codes", "K-4720": "such codes", "K-4733": "such codes",
+  },
+  /** Names with a number that need no source, because this lesson made them up. */
+  invented: ["pump 7", "press 2", "118", "121", "125", "130"],
   steps: [
     [
-      { text: "A company asks its AI: Who has to wait if pump 7 fails?", show: { view: 0 }, focus: ["question"] },
+      { text: "A company asks its artificial intelligence, or AI: Who has to wait if pump 7 fails?", show: { view: 0 }, focus: ["question"] },
       { text: "The answer is in three tables.", focus: ["machines", "orders", "customers"] },
       { text: "But they only say EQ-07 instead of pump 7, and nothing tells the AI what such codes mean and how they are connected." },
     ],

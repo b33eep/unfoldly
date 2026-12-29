@@ -39,6 +39,9 @@ function bar(from, to, color = CONCEPT) {
   m.position.set((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, 0); return m;
 }
 
+/** What a lesson can change in this scene. */
+export const controls = ["view", "links", "press", "norule", "wrong"];
+
 /** How much of the world the camera shows at zoom 1, and the size of what is drawn in it. */
 export const frame = { visibleHeight: 9.6, width: 14.4, height: 7.7 };
 
