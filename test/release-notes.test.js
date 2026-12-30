@@ -13,6 +13,7 @@ test("the version of the plugin has notes in the changelog, and no other version
   const notes = await notesOf(`v${version}`);
   assert.match(notes, /^### (Added|Changed|Fixed)$/m);
   assert.doesNotMatch(notes, /^## /m);
+  assert.doesNotMatch(notes, /^ +[^ *-]/m, "GitHub would break a sentence that goes on in the next line");
 });
 
 test("a tag that is not the version of the plugin is refused", async () => {
