@@ -1,14 +1,14 @@
 // Shows a lesson and its chapters, one at a time: one picture, a few sentences, "next" and a field to ask in.
-import { scenes } from "lesson-scenes";
 import { startConversation } from "./conversation.js";
+import { readOverview, runScenesOf } from "./page-data.js";
 import { ICON } from "./icons.js";
 import { fillSourcesPanel } from "./sources-panel.js";
 import { createTelling } from "./telling.js";
 
 const VOICE_MEMORY = "unfoldly-voice";
 
-const overview = JSON.parse(document.getElementById("lesson").textContent);
-const { texts, voices, credits, chapters } = overview;
+const overview = readOverview(document);
+const { texts, voices, credits } = overview;
 const el = Object.fromEntries(
   ["picture", "stage", "text", "ask", "question", "suggestions", "next", "progress", "again", "pause", "sound", "voice", "mic", "more", "panel", "intro", "title", "start"]
     .map((id) => [id, document.getElementById(id)]),
@@ -20,7 +20,8 @@ const theme = () => (light.matches ? "light" : "dark");
 
 let lesson; // The one that is open: the overview or a chapter.
 let scene;
-let askedIn = null; // The lesson that was open when the reader asked last.
+let { chapters } = overview;
+let arrived = []; // The new chapters the reader has neither opened nor passed by going on in the overview.
 let leftOverviewAt = null; // Where the reader was when they opened a chapter.
 let step = 0;
 let aside = null; // While something beside the lesson is shown: the picture the lesson was left with.
@@ -35,7 +36,7 @@ function showStatus(status) {
   el.pause.innerHTML = canPlay ? ICON.play : ICON.pause;
   el.pause.setAttribute("aria-label", canPlay ? texts.play : texts.pause);
   el.next.classList.toggle("ready", status === "done");
-  if (status === "done") showSuggestions(); else el.suggestions.replaceChildren();
+  showSuggestions(status);
 }
 
 function followStatus(status) {
@@ -53,7 +54,7 @@ function pictureBefore(index) {
 const FILLED = 0.97;
 
 function fitPicture() {
-  const { frame } = scenes[lesson.scene];
+  const { frame } = lesson.scene;
   const { clientWidth, clientHeight } = el.stage;
   if (!clientHeight) return;
   const visibleWidth = (frame.visibleHeight * clientWidth) / clientHeight;
@@ -83,6 +84,12 @@ function showStep(index) {
   telling.tell(lesson.steps[index], pictureBefore(index));
 }
 
+/** The reader goes to another step by themselves. What was new in the overview then waits at its end. */
+function goTo(index) {
+  if (!isChapter()) arrived = [];
+  showStep(index);
+}
+
 /** Shows a step, or an aside after the last step, the way it stands once it has been told, or at one of its sentences. */
 function showStill({ step: index = lesson.steps.length - 1, aside: number, sentence }) {
   openStage();
@@ -105,19 +112,19 @@ function labelNext() {
 
 function goOn() {
   if (aside) showStep(step);
-  else if (!isLast()) showStep(step + 1);
+  else if (!isLast()) goTo(step + 1);
   else if (isChapter()) location.hash = "";
-  else showStep(0);
+  else goTo(0);
 }
 
 /** The address of a chapter in this page, so that the way back in the browser leads out of it. Without the prefix it could name a button. */
 const addressOf = ({ id }) => new URL(`#chapter-${encodeURIComponent(id)}`, location);
 
-function linksToChapters() {
-  if (isChapter() || !chapters.length) return [];
+function linksTo(some, title) {
+  if (!some.length) return [];
   const heading = document.createElement("p");
-  heading.textContent = texts.deeper;
-  return [heading, ...chapters.map((chapter) => {
+  heading.textContent = title;
+  return [heading, ...some.map((chapter) => {
     const link = document.createElement("a");
     link.href = addressOf(chapter);
     link.textContent = chapter.question;
@@ -125,10 +132,8 @@ function linksToChapters() {
   })];
 }
 
-function showSuggestions() {
-  if (!isLast() && !aside) return;
-  const open = lesson.asides.filter((prepared) => !prepared.told);
-  const questions = open.map((prepared) => {
+function preparedQuestions() {
+  return lesson.asides.filter((prepared) => !prepared.told).map((prepared) => {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = prepared.question;
@@ -138,7 +143,30 @@ function showSuggestions() {
     };
     return button;
   });
-  el.suggestions.replaceChildren(...questions, ...linksToChapters());
+}
+
+/** What the reader can go on with once everything is told. What has just arrived is there at any moment. */
+function showSuggestions(status) {
+  const isOver = status === "done" && (isLast() || aside);
+  const others = isOver && !isChapter() ? chapters.filter((chapter) => !arrived.includes(chapter)) : [];
+  const next = [...(isOver ? preparedQuestions() : []), ...linksTo(others, texts.deeper), ...linksTo(arrived, texts.arrived)];
+  const wording = (parts) => [...parts].map((part) => part.textContent).join("\n");
+  if (wording(next) === wording(el.suggestions.children)) return;
+  const focused = el.suggestions.contains(document.activeElement) ? document.activeElement.textContent : undefined;
+  el.suggestions.replaceChildren(...next);
+  next.find((part) => part.textContent === focused)?.focus({ preventScroll: true });
+}
+
+/** Takes new chapters over from the page as it is built by now, and returns whether that worked. Those the reader has already stay as they are. */
+async function addChapters() {
+  const newerPage = new DOMParser().parseFromString(await (await fetch("")).text(), "text/html");
+  if (!runScenesOf(newerPage)) return false;
+  const built = readOverview(newerPage);
+  const known = new Map(chapters.map((chapter) => [chapter.id, chapter]));
+  chapters = built.chapters.map((chapter) => known.get(chapter.id) ?? chapter);
+  arrived = [...arrived, ...chapters.filter(({ id }) => !known.has(id))];
+  showSuggestions(telling.status());
+  return true;
 }
 
 function enterAside() {
@@ -154,15 +182,14 @@ function tellAside(beats) {
 
 const withoutPicture = (beats) => beats.map((beat) => ({ ...beat, show: undefined, focus: undefined }));
 
-/** An answer without a picture of its own talks about the one the reader sees. What it changes there means another lesson if the reader has left the one they asked in. */
+/** An answer without a picture of its own talks about the one the reader sees. What it changes there means another lesson if the reader has left the one it belongs to. */
 function tellAnswer(answer) {
-  const beats = askedIn && askedIn !== lesson ? withoutPicture(answer) : answer;
+  const beats = answer.lesson === lesson.id ? answer.beats : withoutPicture(answer.beats);
   enterAside();
   telling.tell(beats, beats.some((beat) => beat.show) ? aside : telling.picture());
 }
 
 function showQuestion(question) {
-  askedIn = lesson;
   enterAside();
   return telling.show(question);
 }
@@ -207,7 +234,7 @@ function fillProgress() {
     const mark = document.createElement("button");
     mark.type = "button";
     mark.setAttribute("aria-label", fill(texts.step, { number: i + 1 }));
-    mark.onclick = () => showStep(i);
+    mark.onclick = () => goTo(i);
     return mark;
   }));
 }
@@ -218,17 +245,19 @@ const conversation = startConversation({
   button: el.mic,
   texts,
   lesson: {
-    whereabouts: () => ({ step: step + 1, sentence: telling.sentences(), show: telling.picture() }),
+    whereabouts: () => ({ lesson: lesson.id, step: step + 1, sentence: telling.sentences(), show: telling.picture() }),
     showQuestion,
     showNotice: telling.show,
     tellAnswer,
+    countChapters: () => chapters.length,
+    addChapters,
     interrupt: telling.interrupt,
   },
 });
 
 const KEYS = {
   ArrowRight: goOn,
-  ArrowLeft: () => showStep(aside ? step : Math.max(0, step - 1)),
+  ArrowLeft: () => goTo(aside ? step : Math.max(0, step - 1)),
   " ": telling.togglePause,
   r: telling.repeat,
   m: () => setSound(telling.isMuted()),
@@ -277,7 +306,8 @@ function endScene() {
 function openLesson(next) {
   if (scene) endScene();
   lesson = next;
-  scene = scenes[lesson.scene].mount(el.picture, { theme: theme(), words: lesson.words });
+  arrived = arrived.filter((chapter) => chapter !== lesson);
+  scene = lesson.scene.mount(el.picture, { theme: theme(), words: lesson.words });
   document.title = lesson.title;
   el.title.textContent = lesson.title;
   fillProgress();
@@ -334,7 +364,7 @@ el.start.focus({ focusVisible: false });
 // For the check of a lesson, for the browser tests, and for anybody who looks into the page.
 globalThis.unfoldly = {
   get scene() { return scene; },
-  get controls() { return scenes[lesson.scene].controls; },
+  get controls() { return lesson.scene.controls; },
   showStill,
   state: () => ({
     ...telling.state(),

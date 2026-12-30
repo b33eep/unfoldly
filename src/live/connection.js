@@ -1,5 +1,5 @@
 // How a command of the session finds the lesson that is open.
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { cacheFolder } from "../cache-folder.js";
 
@@ -10,11 +10,11 @@ export async function readConnection() {
   return JSON.parse(text);
 }
 
-export async function saveConnection({ port, key, language }) {
+export async function saveConnection({ port, key, language, file }) {
   await mkdir(cacheFolder(), { recursive: true });
   // The mode only applies to a new file.
   await rm(connectionFile(), { force: true });
-  await writeFile(connectionFile(), JSON.stringify({ port, key, language }), { mode: 0o600 });
+  await writeFile(connectionFile(), JSON.stringify({ port, key, language, file }), { mode: 0o600 });
 }
 
 /** Deletes the connection only if no newer lesson has taken it over. */
@@ -43,6 +43,23 @@ export async function waitForQuestion() {
       // Node ends a silent request after five minutes. The page is still there then.
       if (error?.cause?.code !== "UND_ERR_HEADERS_TIMEOUT") throw error;
     }
+  }
+}
+
+// The page was closed a moment ago, or its server has ended without saying so.
+const SERVER_IS_GONE = ["ECONNREFUSED", "ECONNRESET", "UND_ERR_SOCKET"];
+
+/** Tells the page of this file that it has new chapters. Returns whether the page is "open" or "closed", or "elsewhere" when the page opened last has another file. */
+export async function announceChapters(file) {
+  const connection = await readConnection().catch(() => null);
+  if (!connection) return "closed";
+  const openFile = connection.file && await realpath(connection.file).catch(() => null);
+  if (openFile !== await realpath(file)) return "elsewhere";
+  try {
+    return (await call(connection, "/grow", {})).isOpen ? "open" : "closed";
+  } catch (error) {
+    if (SERVER_IS_GONE.includes(error.cause?.code)) return "closed";
+    throw error;
   }
 }
 

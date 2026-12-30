@@ -24,6 +24,7 @@ export default {
     backToTopic: "Back to the topic",
     backToOverview: "Back to the overview",
     deeper: "Go deeper",
+    arrived: "New",
     steps: "Steps",
     step: "Step {number}",
     repeat: "Repeat this step",

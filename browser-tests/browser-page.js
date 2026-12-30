@@ -88,8 +88,8 @@ export async function prepareLesson(language, source = join(ROOT, "lessons", "on
   return lesson;
 }
 
-/** Opens an address in Chrome, runs the steps, and fails on any error the page reports. */
-export async function browserPage(address, run, { viewport = WIDE, theme = "dark", microphone, beforeStart = async () => {} } = {}) {
+/** Opens an address in Chrome, runs the steps, and fails on any error the page reports, except for the expected ones. */
+export async function browserPage(address, run, { viewport = WIDE, theme = "dark", microphone, expectedErrors = [], beforeStart = async () => {} } = {}) {
   const browser = await openChrome([
     "--mute-audio",
     // As for a reader: no sound before the first click.
@@ -113,7 +113,8 @@ export async function browserPage(address, run, { viewport = WIDE, theme = "dark
       label: (id) => page.$eval(`#${id}`, (button) => button.getAttribute("aria-label")),
       shoot: (name) => page.screenshot({ path: join(SHOTS, `${name}.png`) }),
     });
-    assert.deepEqual(errors, [], "the page reports no errors");
+    // Below the first line stands where it happened.
+    assert.deepEqual(errors.map((error) => error.split("\n")[0]), expectedErrors, `the page reports no other errors: ${errors.join("\n")}`);
   } finally {
     await browser.close();
   }

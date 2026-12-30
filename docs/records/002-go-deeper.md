@@ -110,12 +110,21 @@ Option 3. Depth comes at once as a fuller answer, and as a chapter where the pic
 
 ### Story 5: A chapter arrives while the page is open
 
-**Status:** Pending
+**Status:** Done
 
-- [ ] `unfoldly grow` adds chapters to the open page. The sentence that is being told goes on, and the reader sees that something new is there.
-- [ ] A question asked in a chapter carries the parts and controls of that chapter.
-- [ ] Opening a chapter does not count as closing the page. If the page is closed during the building, the file has the chapter afterwards all the same.
-- [ ] Only the session can add a chapter: the command needs its key.
+- [x] `unfoldly grow` adds chapters to the open page. The sentence that is being told goes on, and the reader sees that something new is there.
+- [x] A question asked in a chapter carries the parts and controls of that chapter.
+- [x] Opening a chapter does not count as closing the page. If the page is closed during the building, the file has the chapter afterwards all the same.
+- [x] Only the session can add a chapter: the command needs its key.
+
+**Implementation Notes:**
+- `unfoldly grow <lesson>` builds the page again and tells the server that has it open. The server takes nothing from the command: it reads the file again that it was opened with. A closed page, or another one that was opened last, is said as such.
+- The scenes are a script of their own in the page. The open page runs the one of the newly built page and takes only the new chapters from it, so what is being told goes on. Considered: loading the page again.
+- The page reports whether it could take them. When a scene breaks, it stays as it was, the server goes back to the page before, and `grow` says so.
+- What has arrived stands under "New" until the reader opens it or goes on in the overview, also while something is told and inside another chapter. Afterwards it stands with the others at the end.
+- A chapter opened from inside another one leads back to the overview, where all chapters stand.
+- A question carries the id, parts and controls of its lesson. An answer belongs to the lesson of the question the session took last. Elsewhere it is told without its picture.
+- A file that lacks a chapter the open page has is refused: two `grow` at the same time could otherwise take one away. Lessons the reader has already are not exchanged while the page is open.
 
 ### Story 6: The command makes chapters
 

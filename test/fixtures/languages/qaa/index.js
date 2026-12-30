@@ -18,6 +18,7 @@ export default {
     backToTopic: "Cipototkcab",
     backToOverview: "Weivrevotkcab",
     deeper: "Repeed",
+    arrived: "Wen",
     steps: "Spets",
     step: "Pets {number}",
     repeat: "Taeper",

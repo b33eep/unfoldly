@@ -1,4 +1,5 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -13,38 +14,38 @@ const escapeHtml = (text) => text.replace(/[&<>"]/g, (sign) => `&#${sign.charCod
 // `</script>` inside the data would end the block early.
 const safeJson = (value) => JSON.stringify(value).replaceAll("<", "\\u003c");
 
-/** A plugin for esbuild. It provides the module "lesson-scenes", from which the player gets the scene of each lesson in the page. */
-function lessonScenesPlugin(sceneFiles) {
-  // By name, so that a scene that lacks one of them does not build.
-  const imports = sceneFiles.map((file, i) => `import { controls as controls${i}, frame as frame${i}, mount as mount${i} } from ${JSON.stringify(file)};`);
-  const list = sceneFiles.map((_, i) => `{ controls: controls${i}, frame: frame${i}, mount: mount${i} }`);
-  return {
-    name: "lesson-scenes",
-    setup({ onResolve, onLoad }) {
-      onResolve({ filter: /^lesson-scenes$/ }, ({ path }) => ({ path, namespace: "unfoldly" }));
-      onLoad({ filter: /.*/, namespace: "unfoldly" }, () => ({ contents: `${imports.join("\n")}\nexport const scenes = [${list.join(", ")}];`, resolveDir: ROOT }));
-    },
-  };
-}
+const BUNDLE = { bundle: true, minify: true, write: false, format: "iife", target: "es2022", logLevel: "error" };
 
-async function bundlePlayer(sceneFiles) {
+/**
+ * Everything that draws, as a script of its own: an open page can take the scene of a new chapter from it, and go on telling.
+ * It leaves the global `unfoldlyScenes`, whose `scenes` has one for each lesson.
+ */
+async function bundleScenes(sceneFiles) {
   const [threeLicense, engineLicense] = await Promise.all([
     readFile(join(ROOT, "node_modules", "three", "LICENSE"), "utf8"),
     readFile(join(DRAWING_ENGINE, "LICENSE"), "utf8"),
   ]);
+  // By name, so that a scene that lacks one of them does not build.
+  const imports = sceneFiles.map((file, i) => `import { controls as controls${i}, frame as frame${i}, mount as mount${i} } from ${JSON.stringify(file)};`);
+  const list = sceneFiles.map((_, i) => `{ controls: controls${i}, frame: frame${i}, mount: mount${i} }`);
   const result = await build({
-    entryPoints: [join(PLAYER, "player.js")],
+    ...BUNDLE,
+    stdin: { contents: `${imports.join("\n")}\nexport const scenes = [${list.join(", ")}];`, resolveDir: ROOT },
+    globalName: "unfoldlyScenes",
     alias: {
       "unfoldly/drawing": join(ROOT, "src", "drawing", "engine.js"),
       "unfoldly/vendored-engine": join(DRAWING_ENGINE, "src", "studio", "engine-a.ts"),
       "unfoldly/scene": join(ROOT, "src", "drawing", "scene.js"),
     },
-    plugins: [lessonScenesPlugin(sceneFiles)],
     // A scene may live outside this folder and still draw with the same Three.js.
     nodePaths: [join(ROOT, "node_modules")],
     banner: { js: `/*! Three.js\n${threeLicense}*/\n/*! Visualize, the drawing engine in this page\n${engineLicense}*/` },
-    bundle: true, minify: true, write: false, format: "iife", target: "es2022", logLevel: "error",
   });
+  return result.outputFiles[0].text;
+}
+
+async function bundlePlayer() {
+  const result = await build({ ...BUNDLE, entryPoints: [join(PLAYER, "player.js")] });
   return result.outputFiles[0].text;
 }
 
@@ -67,9 +68,10 @@ export async function buildLesson(lessonFile, { outFolder, voice = voiceBeats, l
   const lessons = onlyListsChapters ? [await loadLesson(lessonFile, { languages })] : await loadWithChapters(lessonFile, { languages });
   const [{ lesson, language }] = lessons;
 
-  const [voiced, player, page, style] = await Promise.all([
+  const [voiced, scenes, player, page, style] = await Promise.all([
     voiceLessons(lessons.map((loaded) => loaded.lesson), voice, language),
-    bundlePlayer(lessons.map(({ scene }) => fileURLToPath(scene))),
+    bundleScenes(lessons.map(({ scene }) => fileURLToPath(scene))),
+    bundlePlayer(),
     readFile(join(PLAYER, "page.html"), "utf8"),
     readFile(join(PLAYER, "style.css"), "utf8"),
   ]);
@@ -77,12 +79,19 @@ export async function buildLesson(lessonFile, { outFolder, voice = voiceBeats, l
   const [overview, ...built] = voiced.map((told, i) => ({ ...told, scene: i, deeper: undefined }));
   const chapters = onlyListsChapters ? chaptersInOrder(lesson).map(({ question }, i) => ({ id: i + 1, question })) : built;
 
-  const blocks = { STYLE: style, PLAYER: player, LESSON: safeJson({ ...overview, texts, voices, credits, chapters }) };
+  const blocks = { STYLE: style, SCENES: scenes, PLAYER: player, LESSON: safeJson({ ...overview, texts, voices, credits, chapters }) };
   const words = { ...texts, language: language.code, title: lesson.title };
   const html = page.replace(/\{\{(\w+)\}\}/g, (_, name) => blocks[name] ?? escapeHtml(words[name]));
 
   await mkdir(outFolder, { recursive: true });
   const target = join(outFolder, `${lesson.id}.${language.code}.html`);
-  await writeFile(target, html);
+  // In one go: a server that has this page open may read it at any moment.
+  const partial = `${target}.${randomUUID()}`;
+  try {
+    await writeFile(partial, html);
+    await rename(partial, target);
+  } finally {
+    await rm(partial, { force: true });
+  }
   return target;
 }

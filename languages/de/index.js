@@ -24,6 +24,7 @@ export default {
     backToTopic: "Zurück zum Thema",
     backToOverview: "Zurück zum Überblick",
     deeper: "Mehr dazu",
+    arrived: "Neu",
     steps: "Schritte",
     step: "Schritt {number}",
     repeat: "Schritt wiederholen",

@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { hear as hearLocally, prepareHearing } from "../speech/hearing.js";
 
 const PAGE_GONE_AFTER_MS = 4000;
+const TAKES_CHAPTERS_WITHIN_MS = 10000;
 const MAX_ANSWER = 24 * 1024 * 1024;
 const MAX_SPEECH = 2 * 1024 * 1024;
 const MAX_ASK = 64 * 1024;
@@ -24,26 +25,40 @@ const readJson = async (request, limit) => JSON.parse((await readBytes(request, 
 
 const reply = (response, status, value) => response.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(value));
 
-/** The lesson as the builder put it into the page. */
-export const readLesson = (html) => JSON.parse(html.match(/<script id="lesson" type="application\/json">(.*?)<\/script>/s)[1]);
+const eventOf = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 
-export function createLessonServer(html, { onGone = () => {}, hear = hearLocally, prepare = prepareHearing } = {}) {
+/** The lesson as the builder put it into the page. A page built by version 0.1 has no chapters. */
+export const readLesson = (html) => ({ chapters: [], ...JSON.parse(html.match(/<script id="lesson" type="application\/json">(.*?)<\/script>/s)[1]) });
+
+/**
+ * Serves a built page. `readPage` reads it again from its file once chapters have been added there. `onGone` is called when no
+ * reader has the page open any more.
+ */
+export function createLessonServer(builtPage, { readPage, onGone = () => {}, hear = hearLocally, prepare = prepareHearing } = {}) {
   const pageToken = randomBytes(24).toString("base64url");
   const key = randomBytes(24).toString("base64url");
-  const { title, parts, controls } = readLesson(html);
+  let html = builtPage;
+  let overview = readLesson(html);
+  let askedIn = overview.id; // The lesson the session has its last question from. Its answer is about the picture there.
   const pages = new Set();
   const questions = [];
   const waiting = new Set();
   // Other people on this machine can read the command that starts the browser. Its address works once.
   let openingPath = `/open/${randomBytes(24).toString("base64url")}`;
   let goneTimer;
+  let reportTaken = () => {};
 
   const deliverQuestions = () => {
     while (questions.length && waiting.size) {
       const [response] = waiting;
+      const question = questions.shift();
       waiting.delete(response);
-      reply(response, 200, questions.shift());
+      askedIn = question.lesson;
+      reply(response, 200, question);
     }
+  };
+  const tellPages = (event, data) => {
+    for (const page of pages) page.write(eventOf(event, data));
   };
   const pageGone = () => {
     for (const response of waiting) reply(response, 200, { closed: true });
@@ -55,9 +70,12 @@ export function createLessonServer(html, { onGone = () => {}, hear = hearLocally
     "GET ": (_, response) => {
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }).end(html);
     },
-    "GET events": (_, response) => {
+    "GET events": (request, response) => {
       clearTimeout(goneTimer);
+      const shown = new URL(request.url, "http://page").searchParams.get("chapters");
       response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" }).write(": open\n\n");
+      // It was loaded before a chapter came, and connects only now.
+      if (shown !== null && Number(shown) < overview.chapters.length) response.write(eventOf("grown", {}));
       pages.add(response);
       response.on("close", () => {
         pages.delete(response);
@@ -71,14 +89,27 @@ export function createLessonServer(html, { onGone = () => {}, hear = hearLocally
     "POST speech": async (request, response) => {
       reply(response, 200, { text: await hear(await readBytes(request, MAX_SPEECH)) });
     },
+    "POST taken": async (request, response) => {
+      const { isTaken } = await readJson(request, MAX_ASK);
+      reportTaken(isTaken);
+      reply(response, 200, { ok: true });
+    },
     "POST ask": async (request, response) => {
-      const { question, step, sentence, show } = await readJson(request, MAX_ASK);
+      const { question, lesson, step, sentence, show } = await readJson(request, MAX_ASK);
       if (typeof question !== "string" || question.length > MAX_QUESTION_LETTERS) throw new Error("Not a question.");
-      questions.push({ question, step, sentence, show, title, parts, controls });
+      const { id, title, parts, controls } = overview.chapters.find((chapter) => chapter.id === lesson) ?? overview;
+      questions.push({ question, step, sentence, show, lesson: id, title, parts, controls });
       deliverQuestions();
       reply(response, 200, { ok: true });
     },
   };
+  /** Tells the open pages about new chapters, and returns what the first of them says: whether it has them. Undefined if none says anything. */
+  const bringChapters = () => new Promise((resolve) => {
+    reportTaken = resolve;
+    setTimeout(resolve, TAKES_CHAPTERS_WITHIN_MS).unref();
+    tellPages("grown", {});
+  });
+
   const fromAgent = {
     "GET /wait": (_, response) => {
       waiting.add(response);
@@ -88,8 +119,26 @@ export function createLessonServer(html, { onGone = () => {}, hear = hearLocally
     "POST /send": async (request, response) => {
       const { beats } = await readJson(request, MAX_ANSWER);
       if (!pages.size) { reply(response, 409, { error: "No page is open." }); return; }
-      for (const page of pages) page.write(`event: answer\ndata: ${JSON.stringify({ beats })}\n\n`);
+      tellPages("answer", { beats, lesson: askedIn });
       reply(response, 200, { ok: true });
+    },
+    "POST /grow": async (_, response) => {
+      const grown = await readPage();
+      const lesson = readLesson(grown);
+      if (lesson.id !== overview.id) { reply(response, 409, { error: "The file holds another lesson by now." }); return; }
+      if (overview.chapters.some(({ id }) => !lesson.chapters.some((chapter) => chapter.id === id))) {
+        reply(response, 409, { error: "The file lacks a chapter that the open page has. Run grow again if another one ran at the same time. If the chapter was renamed or removed, open the page again." });
+        return;
+      }
+      const before = { html, overview };
+      html = grown;
+      overview = lesson;
+      if (pages.size && await bringChapters() === false) {
+        ({ html, overview } = before);
+        reply(response, 409, { error: "A scene of the new chapters breaks when the page loads it, so the open page stays as it was. Run check on them, then grow again." });
+        return;
+      }
+      reply(response, 200, { isOpen: pages.size > 0 });
     },
   };
 

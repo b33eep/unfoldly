@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { browserPage, prepareLesson, rest } from "./browser-page.js";
+import { prepareGrowingLesson } from "./growing-lesson.js";
 
 const SPOKEN_QUESTION = "Was passiert, wenn alle Pumpen ausfallen?";
 
@@ -241,6 +242,139 @@ describe("the page of a lesson", { concurrency: 6, timeout: 90000 }, () => {
       assert.deepEqual((await state()).sim, { near: 0 });
     });
     await ended;
+  });
+
+  test("a chapter arrives on the open page without disturbing what is told, and can be asked about", async () => {
+    const growing = await prepareGrowingLesson();
+    const { address, ended, command } = await growing.openSession();
+    await browserPage(address, async ({ page, state, until, shoot }) => {
+      const questionsOffered = () => page.$$eval("#suggestions a", (links) => links.map((link) => link.textContent));
+      await page.waitForSelector("#ask:not([hidden])");
+      await until(isTalking);
+      await page.evaluate(() => {
+        globalThis.heard = [];
+        setInterval(() => {
+          const { step, saying, at, done } = globalThis.unfoldly.state();
+          const sentence = [...document.querySelectorAll("#text span")].findIndex((span) => span.textContent === saying);
+          globalThis.heard.push({ place: step * 1000 + sentence * 100 + at, done });
+        }, 50);
+      });
+      await growing.addSecondChapter();
+      assert.match(await command(...growing.growCommand), /The open page has the new chapters now/);
+      await page.waitForSelector("#suggestions a");
+      const before = (await page.evaluate(() => globalThis.heard)).at(-1);
+      assert.equal(before.done, false, "it arrived in the middle of a step");
+      await rest(1000);
+      const heard = await page.evaluate(() => globalThis.heard);
+      assert.ok(heard.every(({ place }, i) => i === 0 || place >= heard[i - 1].place), "nothing began again");
+      assert.ok(heard.at(-1).place > before.place, "the voice went on");
+      assert.deepEqual(await page.$$eval("#suggestions > *", (all) => all.map((part) => part.textContent)), ["New", "How does a program find an answer?"]);
+      await shoot("chapter-arrives");
+
+      await page.click("#progress button:nth-child(2)");
+      assert.deepEqual(await questionsOffered(), [], "it is new only until the reader goes on");
+      await until(isDone);
+      assert.deepEqual(await questionsOffered(), ["What does the block do?", "How does a program find an answer?"]);
+      await page.click("#suggestions a:nth-of-type(2)");
+      await until(() => globalThis.unfoldly.state().lesson === "ontology" && globalThis.unfoldly.state().at > 0, 5000);
+      assert.ok((await page.evaluate(() => globalThis.unfoldly.scene.getRegisteredIds())).includes("customers"));
+
+      await rest(4500); // Longer than a page may be gone before its session ends.
+      const waiting = command("wait");
+      await page.type("#question", "Who is Keller?");
+      await page.keyboard.press("Enter");
+      const asked = JSON.parse(await waiting);
+      assert.deepEqual([asked.lesson, asked.title, "customers" in asked.parts, "links" in asked.controls], ["ontology", "How an AI works with an ontology", true, true]);
+      await command("send", "--say", "A customer.", "--show", '{"view":3}', "--focus", "customers");
+      await until(() => globalThis.unfoldly.state().saying === "A customer.");
+      assert.equal((await state()).sim.view, 3);
+    });
+    await ended;
+    await growing.remove();
+  });
+
+  test("a new chapter whose picture breaks leaves the open page as it was", async () => {
+    const growing = await prepareGrowingLesson();
+    const { address, ended, command } = await growing.openSession();
+    await browserPage(address, async ({ page, state, until }) => {
+      await page.waitForSelector("#ask:not([hidden])");
+      await growing.addBrokenChapter();
+      await assert.rejects(command(...growing.growCommand), /A scene of the new chapters breaks when the page loads it/);
+      await page.click("#progress button:nth-child(2)");
+      await until(isDone);
+      assert.deepEqual(await page.$$eval("#suggestions a", (links) => links.map((link) => link.textContent)), ["What does the block do?"]);
+      await page.click("#suggestions a");
+      await until(() => globalThis.unfoldly.state().lesson === "block" && globalThis.unfoldly.state().at > 0, 5000);
+      assert.equal((await state()).saying, "This is the block.");
+    }, { expectedErrors: ["No data."] });
+    await ended;
+    await growing.remove();
+  });
+
+  test("grow says so when the session is connected to another lesson by now", async () => {
+    const growing = await prepareGrowingLesson();
+    const { address, ended, command } = await english.openSession();
+    await browserPage(address, async ({ page }) => {
+      await page.waitForSelector("#ask:not([hidden])");
+      assert.match(await command(...growing.growCommand), /The page that was opened last has another file/);
+    });
+    await ended;
+    await growing.remove();
+  });
+
+  test("a new chapter stays marked until the reader opens it or goes on in the overview", async () => {
+    const growing = await prepareGrowingLesson();
+    const { address, ended, command } = await growing.openSession();
+    await browserPage(address, async ({ page, until }) => {
+      const marked = () => page.$$eval("#suggestions > *", (all) => all.map((part) => part.textContent).slice(-2));
+      const isNew = ["New", "How does a program find an answer?"];
+      await until(isTalking);
+      assert.deepEqual(await marked(), isNew, "it came before the start");
+      await page.evaluate(() => { location.hash = "#chapter-block"; });
+      await until(() => globalThis.unfoldly.state().lesson === "block");
+      assert.deepEqual(await marked(), isNew, "in another chapter");
+      await page.goBack();
+      await until(() => globalThis.unfoldly.state().lesson === "deep");
+      assert.deepEqual(await marked(), isNew, "back in the overview");
+      await page.click("#next");
+      assert.deepEqual(await marked(), []);
+    }, {
+      beforeStart: async (page) => {
+        await page.waitForSelector("#ask:not([hidden])", { visible: false });
+        await growing.addSecondChapter();
+        await command(...growing.growCommand);
+      },
+    });
+    await ended;
+    await growing.remove();
+  });
+
+  test("a link to a new chapter keeps the focus when the last step ends and more questions appear", async () => {
+    const growing = await prepareGrowingLesson();
+    const { address, ended, command } = await growing.openSession();
+    await browserPage(address, async ({ page, until }) => {
+      await page.waitForSelector("#ask:not([hidden])");
+      await page.click("#progress button:nth-child(2)");
+      await growing.addSecondChapter();
+      await command(...growing.growCommand);
+      await page.waitForSelector("#suggestions a");
+      await page.focus("#suggestions a");
+      await until(isDone);
+      assert.equal(await page.evaluate(() => document.activeElement.textContent), "How does a program find an answer?");
+    });
+    await ended;
+    await growing.remove();
+  });
+
+  test("a chapter that is ready only after the page was closed is in its file all the same", async () => {
+    const growing = await prepareGrowingLesson();
+    const { address, ended, command } = await growing.openSession();
+    await browserPage(address, ({ page }) => page.waitForSelector("#ask:not([hidden])"));
+    await ended;
+    await growing.addSecondChapter();
+    assert.match(await command(...growing.growCommand), /not open. Its file has the new chapters/);
+    await browserPage(`${pathToFileURL(growing.file).href}#chapter-ontology`, async ({ state }) => assert.equal((await state()).lesson, "ontology"));
+    await growing.remove();
   });
 
   test("a typed question reaches the session, and its answer is told with the picture", async () => {

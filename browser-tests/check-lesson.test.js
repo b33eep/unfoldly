@@ -65,6 +65,13 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 180000 },
     ], "with the step it breaks in");
   });
 
+  test("a scene that breaks while it is loaded is one problem", async () => {
+    const lesson = await brokenCopy((copy) => { copy.scene = "./scene.mjs"; }, { folder });
+    await writeFile(join(dirname(lesson), "scene.mjs"), 'export const frame = {}, controls = [], mount = () => {}; throw new Error("No data.");');
+    const { problems } = await checkLesson(lesson, { outFolder: await mkdtemp(join(folder, "out-")) });
+    assert.deepEqual(problems, [{ place: "scene", message: "No data." }]);
+  });
+
   test("a scene that does not build is a problem of the lesson, and the command ends", async () => {
     const lesson = await brokenCopy((copy) => { copy.scene = "./scene.mjs"; copy.sources = []; }, { folder });
     await writeFile(join(dirname(lesson), "scene.mjs"), "export const frame = {;");

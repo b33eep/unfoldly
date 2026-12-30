@@ -18,6 +18,7 @@ It ends with one line of JSON:
 | Field | Meaning |
 |---|---|
 | `question` | what the reader typed or said. Spoken questions can contain words that were heard wrongly |
+| `lesson`, `title` | which lesson they are in: the one you opened, or one of its chapters |
 | `step`, `sentence` | the step they are at, and the text they had before them: of the step, of a prepared question or of your last answer |
 | `show` | the controls of the picture they see |
 | `parts`, `controls` | what can be pointed out, and what can be changed, with the meaning of each value |
