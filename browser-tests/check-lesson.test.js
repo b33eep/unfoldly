@@ -211,24 +211,24 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 180000 },
     assert.deepEqual(await problemsOfScene(scene("thing.rotation.x = size * 2 * Math.PI;"), { steps: letTry("How large is it?") }), [], "it may look the same at both ends and in the middle");
   });
 
-  test("the picture is looked at with the control at both ends, also for what is written there and where it is cut off", async () => {
+  test("the picture is looked at from one end of the control to the other, also for what is written there and where it is cut off", async () => {
     assert.deepEqual(await problemsOfScene(`({ parts, label }) => {
       const thing = cube();
       parts.thing.add(thing);
       const name = label("thing", "GPU", { at: [0, 2, 0] });
-      return ({ view, size }) => { thing.position.x = view; thing.scale.x = size === 3 ? 20 : 1; name.show(size === 3); };
+      return ({ view, size }) => { thing.position.x = view; thing.scale.x = size > 1.9 && size < 2.15 ? 20 : 1; name.show(size === 3); };
     }`, { frame: PHONE_WIDE, steps: letTry("How large is it?") }), [
       'step 2, picture: "GPU" is not explained. Say what it means when it first appears, and put those words under abbreviations.',
-      cutOnAPhone("step 2, sentence 2 with size at 3", "left and right edges"),
+      cutOnAPhone("step 2, sentence 2 with size at 1.94 and 2.06", "left and right edges"),
     ]);
   });
 
-  test("a lesson with something to try passes, and there is a picture of what the reader can make of it", async () => {
+  test("a lesson with something to try passes, and there are pictures of what the reader can make of it", async () => {
     const out = await mkdtemp(join(folder, "out-"));
     const { failed, printed } = await check(fileURLToPath(new URL("../test/fixtures/trial-lesson/en.mjs", import.meta.url)), "--out", out);
     assert.equal(failed, false, printed);
     const files = (await readdir(join(out, "trial.en.pictures"))).filter((file) => file.startsWith("step-1.sentence-2"));
-    assert.deepEqual(files.sort(), ["step-1.sentence-2.dark.png", "step-1.sentence-2.try-to.dark.png"], "it begins at the other end");
+    assert.deepEqual(files.sort(), ["step-1.sentence-2.dark.png", ...[1, 3, 5, 7].map((i) => `step-1.sentence-2.try-${i}.dark.png`)]);
   });
 
   test("a scene that breaks in one sentence leaves the pictures of the others", async () => {

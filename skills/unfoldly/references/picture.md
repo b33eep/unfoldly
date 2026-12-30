@@ -144,7 +144,7 @@ Open `overview.dark.png`, `overview.light.png`, `overview.phone.png` and `senten
 14. Do ground, shelves and rows of labels lie level?
 15. On the phone: is everything there, also at the left and right edge, and can every name be read?
 
-16. Something the reader can try: is the picture right at both ends (`….try-from.dark.png`, `….try-to.dark.png` among the sentences; the end it begins with is the picture of the sentence itself), and does it answer the question somewhere between them?
+16. Something the reader can try: is the picture right wherever they can set it (`….try-1.dark.png` and those after it, from one end to the other, among the sentences), and does it answer the question somewhere on the way?
 
 A picture that stands still cannot show whether a movement is right. Work out directions on paper: which way does it turn, where does the current
 flow, which pole pulls which? One "no" means: change the scene and check again.

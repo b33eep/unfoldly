@@ -101,6 +101,7 @@ It builds the page again and says what became of it:
 | It says | What to do |
 |---|---|
 | The open page has the new chapters now | Nothing. The page shows it to the reader by itself, so send nothing |
+| The page does not say whether it has them | Tell the reader on the page, in one sentence, that the chapter is there once they load the page again |
 | This page is not open | The reader has closed it, or it was not open. The file has the chapter: say so in the chat |
 | The page that was opened last has another file | Look at `--out`. When it is right, another lesson was opened since: say in the chat that the file has the chapter, and that they see it once this page is opened again |
 | The chapters do not fit the lesson | Correct what it names, then `grow` again |

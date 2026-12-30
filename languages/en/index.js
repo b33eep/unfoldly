@@ -23,6 +23,7 @@ export default {
     fromTheStart: "From the start",
     backToTopic: "Back to the topic",
     backToOverview: "Back to the overview",
+    backToChapter: "Back to the chapter before",
     deeper: "Go deeper",
     arrived: "New",
     steps: "Steps",

@@ -8,7 +8,7 @@ import { openChrome } from "../chrome.js";
 import { loadLesson } from "../lesson.js";
 import { describeScene, drawAndCollectNewTexts, drawPicture, holdTimeAndChance, showStillAndFindCutEdges, watchTextsInPicture } from "./in-page.js";
 import { controlsAfter, tellingsOf } from "./tellings.js";
-import { endsOfTrial, trialOf, trialPictures } from "./trials.js";
+import { momentsOfTrial, trialOf } from "./trials.js";
 
 const WIDE = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
@@ -95,10 +95,9 @@ function errorsByPlace(errors, { steps, asides }) {
   });
 }
 
-/** The controls after each sentence, and at both ends of what the reader can try at the end. */
+/** The controls after each sentence, and then as the reader can set them. */
 function controlsAlong({ beats, before }) {
-  const atEnd = controlsAfter(before, beats);
-  return [...beats.map((_, i) => controlsAfter(before, beats.slice(0, i + 1))), ...endsOfTrial({ beats, before }).map(({ change }) => ({ ...atEnd, ...change }))];
+  return [...beats.map((_, i) => controlsAfter(before, beats.slice(0, i + 1))), ...momentsOfTrial({ beats, before }).map(({ controls }) => controls)];
 }
 
 /** Everything there is to do in Chrome, by what comes out of it. */
@@ -112,8 +111,7 @@ function jobsFor(lesson, address, picturesFolder) {
   /** Draws what the reader can make of the picture. Each on a page of its own, so that what moves by itself has moved equally far. */
   const drawTrial = (telling) => {
     const { kind, index, beats } = telling;
-    const { from, between, to } = trialPictures(telling);
-    const pictures = [from, ...between, to].map((controls) => draw(placeOf(kind, index), controls));
+    const pictures = momentsOfTrial(telling).filter(({ isShown }) => isShown).map(({ controls }) => draw(placeOf(kind, index), controls));
     return {
       place: placeOf(kind, index),
       run: async (tab) => {
@@ -131,18 +129,18 @@ function jobsFor(lesson, address, picturesFolder) {
   const shootTelling = (telling, look) => inPage(placeOf(telling.kind, telling.index), look, async (tab, noteError) => {
     const { kind, index, beats } = telling;
     const name = `${kind}-${index + 1}`;
-    const inSentence = (sentence, { end, change, inWords } = {}) => (
-      { sentence, change, tried: inWords, file: `${name}.sentence-${sentence + 1}${end ? `.try-${end}` : ""}.${look.name}.png`, isWanted: look === LOOKS[0] }
+    const inSentence = (sentence, suffix = "", { change, isShown = true } = {}) => (
+      { sentence, change, file: `${name}.sentence-${sentence + 1}${suffix}.${look.name}.png`, isWanted: isShown && look === LOOKS[0] }
     );
-    const spoken = look.isOnlyAtEnd ? [] : [...beats.map((_, sentence) => inSentence(sentence)), ...endsOfTrial(telling).map((end) => inSentence(beats.length - 1, end))];
+    const spoken = look.isOnlyAtEnd ? [] : [...beats.map((_, sentence) => inSentence(sentence)), ...momentsOfTrial(telling).map((moment, i) => inSentence(beats.length - 1, `.try-${i + 1}`, moment))];
     const files = [], cutOff = [];
     let isBroken = false;
-    for (const { sentence, change, tried, file, isWanted } of [...spoken, { file: `${name}.${look.name}.png`, isWanted: Boolean(look.columns) }]) {
+    for (const { sentence, change, file, isWanted } of [...spoken, { file: `${name}.${look.name}.png`, isWanted: Boolean(look.columns) }]) {
       try {
         if (isBroken) await openLesson(tab, address, look);
         isBroken = false;
         const edges = await tab.evaluate(showStillAndFindCutEdges, { [kind]: index, sentence, change }, FRAMES, FRAME_MS);
-        cutOff.push(...edges.map((edge) => ({ telling: `${kind} ${index + 1}`, sentence, tried, size: look.size, edge })));
+        cutOff.push(...edges.map((edge) => ({ telling: `${kind} ${index + 1}`, sentence, change, size: look.size, edge })));
         if (!isWanted && !edges.length) continue;
         await tab.screenshot({ path: join(picturesFolder, file) });
         files.push(join(picturesFolder, file));

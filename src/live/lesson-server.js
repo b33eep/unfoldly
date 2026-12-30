@@ -34,7 +34,7 @@ export const readLesson = (html) => ({ chapters: [], ...JSON.parse(html.match(/<
  * Serves a built page. `readPage` reads it again from its file once chapters have been added there. `onGone` is called when no
  * reader has the page open any more.
  */
-export function createLessonServer(builtPage, { readPage, onGone = () => {}, hear = hearLocally, prepare = prepareHearing } = {}) {
+export function createLessonServer(builtPage, { readPage, onGone = () => {}, hear = hearLocally, prepare = prepareHearing, takesChaptersWithin = TAKES_CHAPTERS_WITHIN_MS } = {}) {
   const pageToken = randomBytes(24).toString("base64url");
   const key = randomBytes(24).toString("base64url");
   let html = builtPage;
@@ -106,7 +106,7 @@ export function createLessonServer(builtPage, { readPage, onGone = () => {}, hea
   /** Tells the open pages about new chapters, and returns what the first of them says: whether it has them. Undefined if none says anything. */
   const bringChapters = () => new Promise((resolve) => {
     reportTaken = resolve;
-    setTimeout(resolve, TAKES_CHAPTERS_WITHIN_MS).unref();
+    setTimeout(resolve, takesChaptersWithin).unref();
     tellPages("grown", {});
   });
 
@@ -133,12 +133,14 @@ export function createLessonServer(builtPage, { readPage, onGone = () => {}, hea
       const before = { html, overview };
       html = grown;
       overview = lesson;
-      if (pages.size && await bringChapters() === false) {
+      const areTaken = pages.size ? await bringChapters() : undefined;
+      if (areTaken === false) {
         ({ html, overview } = before);
         reply(response, 409, { error: "A scene of the new chapters breaks when the page loads it, so the open page stays as it was. Run check on them, then grow again." });
         return;
       }
-      reply(response, 200, { isOpen: pages.size > 0 });
+      // A page built by version 0.1 does not know what to do with chapters, and says nothing.
+      reply(response, 200, { page: !pages.size ? "closed" : areTaken ? "open" : "silent" });
     },
   };
 

@@ -33,6 +33,7 @@ async function build(files, outFolder) {
 
 const AFTER_GROWING = {
   open: "The open page has the new chapters now.",
+  silent: "The page is open and does not say whether it has the new chapters. Its file has them, and they are there once the reader loads the page again.",
   closed: "This page is not open. Its file has the new chapters.",
   elsewhere: "The page that was opened last has another file. If it is this lesson, run grow with --out and the folder of that page. If not, open this page again to see its new chapters.",
 };

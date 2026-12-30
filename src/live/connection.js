@@ -49,14 +49,14 @@ export async function waitForQuestion() {
 // The page was closed a moment ago, or its server has ended without saying so.
 const SERVER_IS_GONE = ["ECONNREFUSED", "ECONNRESET", "UND_ERR_SOCKET"];
 
-/** Tells the page of this file that it has new chapters. Returns whether the page is "open" or "closed", or "elsewhere" when the page opened last has another file. */
+/** Tells the page of this file that it has new chapters. Returns whether the page is "open" and has them, "silent" about it or "closed", or "elsewhere" when the page opened last has another file. */
 export async function announceChapters(file) {
   const connection = await readConnection().catch(() => null);
   if (!connection) return "closed";
   const openFile = connection.file && await realpath(connection.file).catch(() => null);
   if (openFile !== await realpath(file)) return "elsewhere";
   try {
-    return (await call(connection, "/grow", {})).isOpen ? "open" : "closed";
+    return (await call(connection, "/grow", {})).page;
   } catch (error) {
     if (SERVER_IS_GONE.includes(error.cause?.code)) return "closed";
     throw error;

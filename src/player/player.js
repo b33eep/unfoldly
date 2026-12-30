@@ -23,7 +23,7 @@ let lesson; // The one that is open: the overview or a chapter.
 let scene;
 let { chapters } = overview;
 let arrived = []; // The new chapters the reader has neither opened nor passed by going on in the overview.
-let leftOverviewAt = null; // Where the reader was when they opened a chapter.
+let wayHere = []; // The lessons the reader left to get to the open one, each with the place they left it at.
 let step = 0;
 let aside = null; // While something beside the lesson is shown: the `picture` the lesson was left with, and what it had `told`.
 let voice = rememberedVoice() ?? voices[0];
@@ -31,6 +31,8 @@ let voice = rememberedVoice() ?? voices[0];
 const trial = createTrial({ slider: el.trial, onTry: (change) => telling.tryOut(change) });
 const telling = createTelling({ text: el.text, setFocus: (parts) => scene.setFocus(parts), trial, voice, onStatus: followStatus });
 const isChapter = () => lesson !== overview;
+/** Where a chapter leads back to: the lesson it was opened from. */
+const lessonBefore = () => wayHere.at(-1)?.lesson ?? overview;
 const isLast = () => step === lesson.steps.length - 1;
 
 function showStatus(status) {
@@ -109,7 +111,8 @@ function showStill({ step: index = lesson.steps.length - 1, aside: number, sente
 function labelNext() {
   if (aside) el.next.textContent = texts.backToTopic;
   else if (!isLast()) el.next.textContent = texts.next;
-  else el.next.textContent = isChapter() ? texts.backToOverview : texts.fromTheStart;
+  else if (!isChapter()) el.next.textContent = texts.fromTheStart;
+  else el.next.textContent = lessonBefore() === overview ? texts.backToOverview : texts.backToChapter;
 }
 
 function goOn() {
@@ -117,7 +120,7 @@ function goOn() {
   if (aside?.told?.change) goBackTo({ step, aside: null, told: aside.told });
   else if (aside) showStep(step);
   else if (!isLast()) goTo(step + 1);
-  else if (isChapter()) location.hash = "";
+  else if (isChapter()) location.hash = lessonBefore() === overview ? "" : addressOf(lessonBefore()).hash;
   else goTo(0);
 }
 
@@ -265,7 +268,7 @@ const conversation = startConversation({
 
 const KEYS = {
   ArrowRight: goOn,
-  ArrowLeft: () => goTo(aside ? step : Math.max(0, step - 1)),
+  ArrowLeft: () => (aside ? goOn() : goTo(Math.max(0, step - 1))),
   " ": telling.togglePause,
   r: telling.repeat,
   m: () => setSound(telling.isMuted()),
@@ -328,16 +331,26 @@ function openLesson(next) {
 
 const lessonAtAddress = () => chapters.find((chapter) => addressOf(chapter).hash === location.hash) ?? overview;
 
-/** Opens the lesson the address names, and the overview where the reader has left it. */
+/** Where the reader is. A question without an answer has told nothing yet, so they are still in the step. */
+function placeNow() {
+  const told = telling.told();
+  return { lesson, step, aside: aside?.told?.beats === told?.beats ? null : aside, told };
+}
+
+/** Opens the lesson the address names: where the reader has left it when they come back to it, and from its beginning otherwise. */
 function followAddress() {
   const next = lessonAtAddress();
   if (next === lesson) return;
   conversation.callOff();
-  if (!isChapter()) leftOverviewAt = telling.told() && { step, aside, told: telling.told() };
+  const leftAt = wayHere.findIndex((place) => place.lesson === next);
+  const place = wayHere[leftAt];
+  if (place) wayHere = wayHere.slice(0, leftAt);
+  else if (next === overview) wayHere = [];
+  else wayHere = [...wayHere, placeNow()];
   openLesson(next);
   if (document.body.classList.contains("waiting")) return;
-  if (isChapter() || !leftOverviewAt) showStep(0);
-  else goBackTo(leftOverviewAt);
+  if (place?.told) goBackTo(place);
+  else showStep(0);
   // The words have taken their room only now. Before the first frame the picture still gets its size at once.
   fitPicture();
 }

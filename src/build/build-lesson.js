@@ -3,7 +3,7 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { inOrderOfSteps, loadWithFittingChapters } from "../chapters.js";
+import { inOrderOfSteps, loadAndRequireFittingChapters } from "../chapters.js";
 import { loadLesson, tellings } from "../lesson.js";
 import { voiceBeats } from "../speech/voice.js";
 
@@ -66,7 +66,7 @@ async function voiceLessons(lessons, voice, language) {
  * it holds the questions that lead to the chapters, and not the chapters themselves.
  */
 export async function buildLesson(lessonFile, { outFolder, voice = voiceBeats, languages, onlyListsChapters = false }) {
-  const lessons = onlyListsChapters ? [await loadLesson(lessonFile, { languages })] : await loadWithFittingChapters(lessonFile, { languages });
+  const lessons = onlyListsChapters ? [await loadLesson(lessonFile, { languages })] : await loadAndRequireFittingChapters(lessonFile, { languages });
   const [{ lesson, language }] = lessons;
 
   const [voiced, scenes, player, page, style] = await Promise.all([

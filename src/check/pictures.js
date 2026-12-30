@@ -26,22 +26,33 @@ export function samePictures({ images }) {
 const EDGES = ["left", "right", "top", "bottom"];
 const inWords = new Intl.ListFormat("en");
 
+const placeOf = ({ telling, sentence }) => (sentence === undefined ? telling : `${telling}, sentence ${sentence + 1}`);
+
 /** The pictures that are cut off in one size, each with its edges. A sentence counts only for what is not to be seen at the end of its step as well. */
 function cutPictures(cuts) {
   const isAtEndToo = ({ telling, edge }) => cuts.some((cut) => cut.telling === telling && cut.edge === edge && cut.sentence === undefined);
-  const placed = cuts.filter((cut) => cut.sentence === undefined || !isAtEndToo(cut))
-    .map(({ telling, sentence, tried, edge }) => ({ edge, telling, place: sentence === undefined ? telling : `${telling}, sentence ${sentence + 1}${tried ? ` with ${tried}` : ""}` }));
-  return Map.groupBy(placed, ({ place }) => place).entries().map(([place, ofPlace]) => ({
-    place, isEnd: place === ofPlace[0].telling, edges: EDGES.filter((edge) => ofPlace.some((cut) => cut.edge === edge)),
-  })).toArray();
+  const counted = cuts.filter((cut) => cut.sentence === undefined || !isAtEndToo(cut));
+  return Map.groupBy(counted, (cut) => JSON.stringify([placeOf(cut), cut.change])).values().map((ofPicture) => {
+    const [cut] = ofPicture;
+    return { ...cut, place: placeOf(cut), isEnd: cut.sentence === undefined, edges: EDGES.filter((edge) => ofPicture.some((other) => other.edge === edge)) };
+  }).toArray();
+}
+
+/** Names each place once, with all the values the reader can set there that cut the picture off. */
+function placesOf(pictures) {
+  return Map.groupBy(pictures, ({ place, change }) => `${place}${change ? ` with ${Object.keys(change)[0]} at ` : ""}`).entries()
+    .map(([place, there]) => (there[0].change ? place + inWords.format(there.map(({ change }) => String(Object.values(change)[0]))) : place)).toArray();
 }
 
 /** Names each size and set of edges once, at the first picture: a frame that is too small cuts them all the same way. */
 export function cutOffPictures({ cutOff = [] }) {
   return Map.groupBy(cutOff, ({ size }) => size).entries().flatMap(([size, cuts]) => (
-    Map.groupBy(cutPictures(cuts), ({ edges }) => `${inWords.format(edges)} edge${edges.length > 1 ? "s" : ""}`).entries().map(([edges, [first, ...others]]) => ({
-      place: first.isEnd ? `${first.place}, picture` : first.place,
-      message: `It is cut off ${size}, at the ${edges}${others.length ? `, also in ${others.map(({ place }) => place).join(", ")}` : ""}. Make the frame of the scene larger, move things inwards, or let them fade out.`,
-    }))
+    Map.groupBy(cutPictures(cuts), ({ edges }) => `${inWords.format(edges)} edge${edges.length > 1 ? "s" : ""}`).entries().map(([edges, pictures]) => {
+      const [first, ...others] = placesOf(pictures);
+      return {
+        place: pictures[0].isEnd ? `${first}, picture` : first,
+        message: `It is cut off ${size}, at the ${edges}${others.length ? `, also in ${others.join(", ")}` : ""}. Make the frame of the scene larger, move things inwards, or let them fade out.`,
+      };
+    })
   )).toArray();
 }

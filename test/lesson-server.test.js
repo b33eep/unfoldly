@@ -77,19 +77,27 @@ test("a page that was built before there were chapters can still be asked", () =
 
 test("the session tells the open page that its file has a new chapter", () => withServer(async ({ origin, page, agent }) => {
   const grow = async () => (await fetch(`${origin}/grow`, { method: "POST", headers: agent, body: "{}" })).json();
-  assert.deepEqual(await grow(), { isOpen: false });
+  assert.deepEqual(await grow(), { page: "closed" });
 
   const events = (await fetch(`${page}events`)).body.pipeThrough(new TextDecoderStream()).getReader();
   await events.read();
   const growing = grow();
   assert.equal((await events.read()).value, "event: grown\ndata: {}\n\n");
   await sayTaken({ origin, page }, true);
-  assert.deepEqual(await growing, { isOpen: true });
+  assert.deepEqual(await growing, { page: "open" });
   assert.equal(await (await fetch(page)).text(), GROWN_PAGE);
 
   await ask({ origin, page }, { question: "Why?", lesson: "valves" });
   assert.equal((await (await fetch(`${origin}/wait`, { headers: agent })).json()).title, "The valves");
 }, { readPage: async () => GROWN_PAGE }));
+
+test("the session learns when the open page does not say whether it has a new chapter", () => withServer(async ({ origin, page, agent }) => {
+  const events = (await fetch(`${page}events`)).body.pipeThrough(new TextDecoderStream()).getReader();
+  await events.read();
+  const grown = await fetch(`${origin}/grow`, { method: "POST", headers: agent, body: "{}" });
+  assert.deepEqual(await grown.json(), { page: "silent" });
+  assert.equal(await (await fetch(page)).text(), GROWN_PAGE, "loading it again shows the chapter");
+}, { readPage: async () => GROWN_PAGE, takesChaptersWithin: 50 }));
 
 test("only the session can add a chapter", () => withServer(async ({ origin, page }) => {
   const statusOf = async (address, headers) => (await fetch(address, { method: "POST", headers, body: "{}" })).status;

@@ -190,7 +190,8 @@ describe("the page of a lesson", { concurrency: 6, timeout: 90000 }, () => {
       await until(() => globalThis.unfoldly.state().saying === "Without a name it never does.");
       assert.deepEqual((await state()).sim, { size: 1, named: 0 }, "such an answer begins with the picture of the lesson");
       assert.ok(await page.$eval("#trial", (slider) => slider.hidden), "an answer hands over nothing");
-      await page.click("#next");
+      await page.evaluate(() => document.activeElement.blur());
+      await page.keyboard.press("ArrowLeft");
       const { inAside, step, done, sim } = await state();
       assert.deepEqual([inAside, step, done, sim.size, await page.$eval("#trial", (slider) => [slider.hidden, slider.value])], [false, 0, true, 3, [false, "3"]], "back in the topic they go on trying where they were");
     });
@@ -366,6 +367,53 @@ describe("the page of a lesson", { concurrency: 6, timeout: 90000 }, () => {
     });
     await ended;
     await growing.remove();
+  });
+
+  test("a chapter opened from another one leads back there, and that one to the overview", async () => {
+    const growing = await prepareGrowingLesson();
+    const { address, ended, command } = await growing.openSession();
+    await browserPage(address, async ({ page, state, until }) => {
+      const nameOfNext = () => page.$eval("#next", (button) => button.textContent);
+      const place = async () => { const { lesson: id, step, done } = await state(); return { id, step, done }; };
+      await page.waitForSelector("#ask:not([hidden])");
+      await page.click("#progress button:nth-child(2)");
+      await page.evaluate(() => { location.hash = "#chapter-block"; });
+      await until(() => globalThis.unfoldly.state().lesson === "block");
+      await page.click("#next");
+      await growing.addSecondChapter();
+      await command(...growing.growCommand);
+      await page.waitForSelector("#suggestions a");
+      await page.click("#suggestions a");
+      await until(() => globalThis.unfoldly.state().lesson === "ontology");
+      await page.click("#progress button:last-child");
+      assert.equal(await nameOfNext(), "Back to the chapter before");
+      await page.click("#next");
+      await until(() => globalThis.unfoldly.state().lesson === "block");
+      assert.deepEqual([await place(), await nameOfNext()], [{ id: "block", step: 1, done: true }, "Back to the overview"]);
+      await page.click("#next");
+      await until(() => globalThis.unfoldly.state().lesson === "deep");
+      assert.deepEqual(await place(), { id: "deep", step: 1, done: true });
+    });
+    await ended;
+    await growing.remove();
+  });
+
+  test("who opens a chapter before their question is answered comes back to the step, not beside it", async () => {
+    const { address, ended } = await deep.openSession();
+    await browserPage(address, async ({ page, state, until }) => {
+      await page.waitForSelector("#ask:not([hidden])");
+      await until(isTalking);
+      await page.type("#question", "Why?");
+      await page.keyboard.press("Enter");
+      await page.evaluate(() => { location.hash = "#chapter-block"; });
+      await until(() => globalThis.unfoldly.state().lesson === "block");
+      await page.goBack();
+      await until(() => globalThis.unfoldly.state().lesson === "deep");
+      assert.equal((await state()).inAside, false);
+      await page.click("#next");
+      assert.equal((await state()).step, 1);
+    });
+    await ended;
   });
 
   test("a new chapter whose picture breaks leaves the open page as it was", async () => {

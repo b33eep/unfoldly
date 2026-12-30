@@ -1,8 +1,10 @@
 // What a sentence lets the reader try in the picture: which pictures they can make of it, and the rules for it.
 import { controlsAfter, placedBeats } from "./tellings.js";
 
-// Shares of the way from one end to the other. What comes round again, such as a wheel, looks the same at simple ones.
-const BETWEEN = [0.29, 0.62];
+// How finely the way from one end to the other is looked at. A prime number, because what comes round again, such as a wheel, looks the same at simple shares.
+const MOST_PARTS = 17;
+// Where on that way an author gets a picture, as shares of it.
+const SHOWN = [0, 0.29, 0.62, 1];
 
 /** What the last of these sentences lets the reader try. */
 export const trialOf = (beats) => beats.at(-1).try;
@@ -11,22 +13,26 @@ const isWhole = (number) => Math.abs(number - Math.round(number)) < 1e-6;
 /** Whether whole steps lead from one value to the other. Without a step every value can be reached. */
 const isOnStep = (from, value, step) => step === undefined || isWhole((value - from) / step);
 
-/** The controls as the reader can set them: at both ends, and at a few places `between` them. */
-export function trialPictures({ beats, before }) {
-  const { control, from, to, step } = trialOf(beats);
-  const picture = controlsAfter(before, beats);
-  const setTo = (value) => ({ ...picture, [control]: value });
-  const valueAt = (share) => from + (step ? step * Math.round((share * (to - from)) / step) : share * (to - from));
-  return { from: setTo(from), between: BETWEEN.map((share) => setTo(valueAt(share))), to: setTo(to) };
-}
-
-/** The ends the reader can move to, each with the `change` it makes. The one the sentence begins with is its own picture already. */
-export function endsOfTrial({ beats, before }) {
+/**
+ * What the reader can make of the picture, from one end to the other: every value a step allows, or as many as it takes to miss little.
+ * Each has its `value`, the `change` they make with it and the `controls` then. A few of them `isShown` to the author.
+ */
+export function momentsOfTrial({ beats, before }) {
   const trial = trialOf(beats);
   if (!trial) return [];
-  const { control } = trial;
-  return ["from", "to"].filter((end) => trial[end] !== controlsAfter(before, beats)[control])
-    .map((end) => ({ end, change: { [control]: trial[end] }, inWords: `${control} at ${trial[end]}` }));
+  const { control, from, to, step } = trial;
+  const steps = step ? Math.round((to - from) / step) : Infinity;
+  const parts = Math.min(steps, MOST_PARTS);
+  // Rounded, so that a message can name the value that was drawn: to what the slider can stand at, or as exact as the range asks for.
+  const decimals = Math.max(0, 2 - Math.floor(Math.log10(to - from)));
+  const valueAt = (part) => (step
+    ? Number((from + step * Math.round((part * steps) / parts)).toPrecision(12))
+    : Number((from + (part * (to - from)) / parts).toFixed(decimals)));
+  const shown = SHOWN.map((share) => Math.round(share * parts));
+  return Array.from({ length: parts + 1 }, (_, part) => {
+    const value = part === 0 ? from : part === parts ? to : valueAt(part);
+    return { value, change: { [control]: value }, controls: { ...controlsAfter(before, beats), [control]: value }, isShown: shown.includes(part) };
+  });
 }
 
 const trialsIn = (lesson) => placedBeats(lesson).filter((beat) => beat.try !== undefined);

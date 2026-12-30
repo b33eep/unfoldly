@@ -17,6 +17,7 @@ export default {
     fromTheStart: "Tratsehtmorf",
     backToTopic: "Cipototkcab",
     backToOverview: "Weivrevotkcab",
+    backToChapter: "Retpahcotkcab",
     deeper: "Repeed",
     arrived: "Wen",
     steps: "Spets",

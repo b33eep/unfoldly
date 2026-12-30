@@ -122,7 +122,7 @@ Option 3. Depth comes at once as a fuller answer, and as a chapter where the pic
 - The scenes are a script of their own in the page. The open page runs the one of the newly built page and takes only the new chapters from it, so what is being told goes on. Considered: loading the page again.
 - The page reports whether it could take them. When a scene breaks, it stays as it was, the server goes back to the page before, and `grow` says so.
 - What has arrived stands under "New" until the reader opens it or goes on in the overview, also while something is told and inside another chapter. Afterwards it stands with the others at the end.
-- A chapter opened from inside another one leads back to the overview, where all chapters stand.
+- A chapter opened from inside another one leads back to that one, at the place it was left. Its button says so.
 - A question carries the id, parts and controls of its lesson. An answer belongs to the lesson of the question the session took last. Elsewhere it is told without its picture.
 - A file that lacks a chapter the open page has is refused: two `grow` at the same time could otherwise take one away. Lessons the reader has already are not exchanged while the page is open.
 
@@ -183,7 +183,7 @@ Built last, so that it works in chapters too.
 - Only the last sentence of a step hands over, and only when another step follows, which begins with the answer. So nobody talks on while the reader tries, and whoever has not found it is told. Not in a prepared question, which gives its answer itself, and not in an answer from the session, which nobody has checked.
 - It is the slider of the browser, below the text. It keeps its room from the beginning of the step, so that the picture does not jump. Mouse, finger and arrow keys come with it.
 - What the reader changes lies over the picture of the lesson and is gone when they go on. After a question or a chapter they go on trying where they were.
-- `check` draws the picture at both ends and at two places between them. It names a control without effect, what is cut off or not explained at an end, and a picture that does not begin within the range. It asks the author each time whether trying shows more than watching.
+- `check` goes through the picture from one end to the other, at every step of the control or at 18 values, and leaves four of them as pictures. It names a control without effect, what is cut off or not explained on the way, and a picture that does not begin within the range. It asks the author each time whether trying shows more than watching.
 - The example of the instructions has no control to try, so that nobody copies one out of habit.
 - **Five dry runs** up to the text of the lesson, by agents that were not told about trying: a seesaw and the most economical speed of an aircraft got one, the blue sky, a zip and rain got none, each with the reason from the instructions.
 - **Two dry runs with a real session:** "Wie kann ein kleines Kind einen Erwachsenen auf der Wippe hochheben?" opened after 3:04 minutes with "Schieb ihn selbst: Ab wo hebt ihn das Kind hoch?", and the board tips at a quarter of the way. A question while trying was answered after 8 seconds, about the place the reader had chosen. "Why does a mirror swap left and right but not up and down?" opened after 3:36 minutes and has none. About 18,000 and 20,000 tokens written.

@@ -55,7 +55,7 @@ export const problemsOfChapters = (overview, chapters) => chapters.flatMap((chap
   [...problemsOfLink(chapter, overview.lesson), ...problemsOfFile(chapter, overview, chapters)].map((message) => ({ place: chapter.place, message })));
 
 /** Loads a lesson and after it its chapters in order, each with the `question` that leads to it. Throws when they do not fit. */
-export async function loadWithFittingChapters(lessonFile, options) {
+export async function loadAndRequireFittingChapters(lessonFile, options) {
   const overview = await loadLesson(lessonFile, options);
   const chapters = await loadChapters(overview, options);
   const problems = problemsOfChapters(overview, chapters).map(({ place, message }) => `  ${place}: ${message}`);
