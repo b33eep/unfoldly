@@ -65,6 +65,16 @@ test("a lesson and its chapters build into one file, each with its own pictures,
   assert.doesNotMatch(html, /<(?:script|link|img)[^>]+(?:src|href)="(?!data:)/, "nothing is loaded from elsewhere");
 }));
 
+test("a lesson with a flat scene builds into one file that brings its looks along and leaves the 3D library out", () => withEmptyHome(async (home) => {
+  const page = await buildLesson(new URL("./fixtures/flat-lesson/en.mjs", import.meta.url), { outFolder: home, voice: silentVoice });
+
+  const html = await readFile(page, "utf8");
+  const scenes = html.match(/<script id="scenes">(.*?)<\/script>/s)[1];
+  assert.match(scenes, /\.beside \{/, "a new chapter with a flat scene can come to a page that had none");
+  assert.doesNotMatch(scenes, /WebGLRenderer/);
+  assert.doesNotMatch(html, /<(?:script|link|img)[^>]+(?:src|href)="(?!data:)/, "nothing is loaded from elsewhere");
+}));
+
 test("chapters that do not fit their overview are refused with the reasons, and nothing is written", () => withEmptyHome(async (home) => {
   const chapter = new URL("./fixtures/deep-lesson/block/en.mjs", import.meta.url).href;
   const lesson = await brokenCopy(`(copy) => { copy.deeper = [

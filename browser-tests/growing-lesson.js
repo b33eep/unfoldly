@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { prepareLesson } from "./browser-page.js";
 
 const COMPLETE = new URL("../test/fixtures/deep-lesson/en.mjs", import.meta.url).href;
+const FLAT = new URL("../test/fixtures/flat-lesson/en.mjs", import.meta.url).href;
 
 /** Prepares the lesson with its first chapter. The others write one more into its source, as an author would. */
 export async function prepareGrowingLesson() {
@@ -20,6 +21,10 @@ export default { ...complete, deeper: inOrder.slice(0, ${chapters}).map(withAddr
   return {
     ...prepared,
     addSecondChapter: () => writeWith(2),
+    addFlatChapter: () => writeFile(source, `import complete from ${JSON.stringify(COMPLETE)};
+const [first] = complete.deeper.toSorted((one, other) => one.step - other.step);
+export default { ...complete, deeper: [{ ...first, lesson: new URL(first.lesson, ${JSON.stringify(COMPLETE)}).href }, { question: "How high is the water?", step: 2, lesson: ${JSON.stringify(FLAT)} }] };
+`),
     /** Its scene breaks as soon as it is loaded. */
     addBrokenChapter: async () => {
       await writeFile(join(folder, "scene.mjs"), 'export const frame = {}, controls = [], mount = () => {}; throw new Error("No data.");');

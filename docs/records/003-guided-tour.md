@@ -153,15 +153,23 @@ What was wrong with it:
 
 **As a** reader **I want** a table, a comparison or a process drawn as such **so that** I see at once what is meant.
 
-- [ ] A lesson with a flat scene builds, is told, and works offline, in dark and light and on a phone.
-- [ ] `show` and `focus` change it with the sentence, also from an answer of the session.
-- [ ] On a phone everything in it can be read without moving it sideways.
-- [ ] `check` accepts it and finds in it what is cut off, two equal pictures, and the texts it needs for its rules.
-- [ ] A lesson in 3D builds and behaves as before.
-- [ ] The instructions describe the building blocks, and when to draw flat and when in 3D.
+- [x] A lesson with a flat scene builds, is told, and works offline, in dark and light and on a phone.
+- [x] `show` and `focus` change it with the sentence, also from an answer of the session.
+- [x] On a phone everything in it can be read without moving it sideways.
+- [x] `check` accepts it and finds in it what is cut off, two equal pictures, and the texts it needs for its rules.
+- [x] A lesson in 3D builds and behaves as before.
+- [x] The instructions describe the building blocks, and when to draw flat and when in 3D.
 
 **Priority:** High
-**Status:** Pending
+**Implementation Notes:**
+- A flat picture is made larger or smaller as a whole until it fits, as the camera does in 3D. It never scrolls. `check` names a text that gets below 11 pixels, also on a phone of 375 by 620.
+- What `data-when` can say is read by a small parser and not run as code, because a page can be shown where that is forbidden.
+- The words of a lesson are escaped before they become markup.
+- The looks come with the script of the scenes, so that a new flat chapter brings them to an open page that had only scenes in 3D.
+- Drawings are at most 640 units wide. The trial had 1000, too small to read on a phone.
+- For tours: the check chooses how it looks at a picture once for each page, which has to become once for each scene as soon as a chapter can mix both kinds.
+
+**Status:** Done
 
 ### Story 3: The tour leads through a topic by itself
 

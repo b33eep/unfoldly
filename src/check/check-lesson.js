@@ -6,7 +6,7 @@ import { splitSentences } from "../live/beats.js";
 import { doubtfulAbbreviations, unexplainedAbbreviations } from "./abbreviations.js";
 import { claimsWithoutSource, doubtfulClaims, inventedWithoutNote, unknownSources } from "./claims.js";
 import { lookInChrome } from "./look-in-chrome.js";
-import { brokenScene, cutOffPictures, notInScene, samePictures } from "./pictures.js";
+import { brokenScene, cutOffPictures, notInScene, samePictures, tooSmallTexts } from "./pictures.js";
 import { placedBeats } from "./tellings.js";
 import { textsOfLesson } from "./texts-of-lesson.js";
 import { misplacedTrials, trialsOutOfRange, trialsToJudge, trialsWithoutEffect, trialsWithoutQuestion, unreadableTrials } from "./trials.js";
@@ -68,7 +68,7 @@ function unreadable(lesson) {
 
 const RULES = [
   unknownFocus, unknownControls, longSentences, missingSources, unknownSources, unexplainedAbbreviations, claimsWithoutSource,
-  inventedWithoutNote, misplacedTrials, trialsWithoutQuestion, trialsOutOfRange, brokenScene, notInScene, samePictures, trialsWithoutEffect, cutOffPictures,
+  inventedWithoutNote, misplacedTrials, trialsWithoutQuestion, trialsOutOfRange, brokenScene, notInScene, samePictures, trialsWithoutEffect, cutOffPictures, tooSmallTexts,
 ];
 const QUESTIONS = [unusuallyManySteps, unusuallyManyChapters, doubtfulClaims, doubtfulAbbreviations, trialsToJudge];
 

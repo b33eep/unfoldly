@@ -45,14 +45,35 @@ function placesOf(pictures) {
 }
 
 /** Names each size and set of edges once, at the first picture: a frame that is too small cuts them all the same way. */
-export function cutOffPictures({ cutOff = [] }) {
+export function cutOffPictures({ cutOff = [], scene }) {
+  const advice = scene?.isFlat ? "Draw it further inside, make the viewBox larger, or leave something out." : "Make the frame of the scene larger, move things inwards, or let them fade out.";
   return Map.groupBy(cutOff, ({ size }) => size).entries().flatMap(([size, cuts]) => (
     Map.groupBy(cutPictures(cuts), ({ edges }) => `${inWords.format(edges)} edge${edges.length > 1 ? "s" : ""}`).entries().map(([edges, pictures]) => {
       const [first, ...others] = placesOf(pictures);
       return {
         place: pictures[0].isEnd ? `${first}, picture` : first,
-        message: `It is cut off ${size}, at the ${edges}${others.length ? `, also in ${others.join(", ")}` : ""}. Make the frame of the scene larger, move things inwards, or let them fade out.`,
+        message: `It is cut off ${size}, at the ${edges}${others.length ? `, also in ${others.join(", ")}` : ""}. ${advice}`,
       };
     })
   )).toArray();
+}
+
+const LONGEST_NAMED = 40; // Letters of a text that a message repeats.
+const inShort = (text) => (text.length > LONGEST_NAMED ? `${text.slice(0, LONGEST_NAMED).trimEnd()} …` : text);
+
+/** Names the smallest text in each size of the page, and how many others there are. A text that is too small where there is more room is not named again. */
+export function tooSmallTexts({ tooSmall = [] }) {
+  const named = new Set();
+  const fromLargest = tooSmall.toSorted((one, other) => one.look - other.look);
+  return Map.groupBy(fromLargest, ({ size }) => size).values().flatMap((inSize) => {
+    const texts = [...Map.groupBy(inSize.filter(({ text }) => !named.has(text)), ({ text }) => text).values().map(([first]) => first)];
+    if (!texts.length) return [];
+    texts.forEach(({ text }) => named.add(text));
+    const [{ place, text, size, letters, least }, ...others] = texts.toSorted((one, other) => one.letters - other.letters);
+    const also = others.length ? ` So ${others.length === 1 ? "is one more text" : `are ${others.length} more texts`}.` : "";
+    return [{
+      place: `${place}, picture`,
+      message: `"${inShort(text)}" is too small to read ${size}: ${letters} pixels, and ${least} are the least.${also} Draw less side by side, make the viewBox lower, or say it with fewer words.`,
+    }];
+  }).toArray();
 }

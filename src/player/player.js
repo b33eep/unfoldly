@@ -305,18 +305,27 @@ function begin() {
   showStep(0);
 }
 
-/** Ends the scene that is open and puts an empty canvas in its place. A browser keeps few pictures of this kind alive at once. */
-function endScene() {
+/** Puts an empty place for the picture of a scene where the last one was: a canvas for one in 3D, and an element that takes markup for a flat one. */
+function makePlaceFor({ frame }) {
   const used = el.picture;
-  el.picture = used.cloneNode();
+  el.picture = document.createElement(frame.isFlat ? "div" : "canvas");
+  el.picture.id = used.id;
+  // A flat picture has texts and tables of its own, which an "img" would hide from who listens to the page.
+  el.picture.setAttribute("role", frame.isFlat ? "group" : "img");
+  el.picture.setAttribute("aria-label", used.getAttribute("aria-label"));
   used.replaceWith(el.picture);
+  endPicture(used);
+}
+
+/** A browser keeps few pictures in 3D alive at once. */
+function endPicture(used) {
   used.__studioStage?.dispose();
-  used.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
+  used.getContext?.("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
 }
 
 /** Puts a lesson on the page. Nothing of it is told yet. */
 function openLesson(next) {
-  if (scene) endScene();
+  makePlaceFor(next.scene);
   lesson = next;
   arrived = arrived.filter((chapter) => chapter !== lesson);
   scene = lesson.scene.mount(el.picture, { theme: theme(), words: lesson.words });
@@ -387,6 +396,7 @@ el.start.focus({ focusVisible: false });
 globalThis.unfoldly = {
   get scene() { return scene; },
   get controls() { return lesson.scene.controls; },
+  get isFlat() { return Boolean(lesson.scene.frame.isFlat); },
   showStill,
   state: () => ({
     ...telling.state(),

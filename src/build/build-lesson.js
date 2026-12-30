@@ -37,7 +37,9 @@ async function bundleScenes(sceneFiles) {
       "unfoldly/drawing": join(ROOT, "src", "drawing", "engine.js"),
       "unfoldly/vendored-engine": join(DRAWING_ENGINE, "src", "studio", "engine-a.ts"),
       "unfoldly/scene": join(ROOT, "src", "drawing", "scene.js"),
+      "unfoldly/flat": join(ROOT, "src", "drawing", "flat.js"),
     },
+    loader: { ".css": "text" },
     // A scene may live outside this folder and still draw with the same Three.js.
     nodePaths: [join(ROOT, "node_modules")],
     banner: { js: `/*! Three.js\n${threeLicense}*/\n/*! Visualize, the drawing engine in this page\n${engineLicense}*/` },

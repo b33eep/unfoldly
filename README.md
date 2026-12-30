@@ -88,8 +88,8 @@ abbreviations are spoken. [CONTRIBUTING.md](CONTRIBUTING.md#a-new-language) goes
 
 ## Draw a scene of your own
 
-A lesson is two files: a scene that draws the picture, and the sentences that change it. [`skills/unfoldly/example`](skills/unfoldly/example) is a small complete one. Copy the
-folder, change it, and look at it:
+A lesson is two files: a scene that draws the picture, and the sentences that change it. [`skills/unfoldly/example`](skills/unfoldly/example) is a small complete one, and
+[`skills/unfoldly/example/flat`](skills/unfoldly/example/flat) one with a flat picture in HTML and SVG. Copy one of them, change it, and look at it:
 
 ```bash
 node src/start.js check my-lesson/en.mjs --out my-lesson

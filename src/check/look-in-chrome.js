@@ -6,22 +6,27 @@ import { pathToFileURL } from "node:url";
 import { buildLesson } from "../build/build-lesson.js";
 import { openChrome } from "../chrome.js";
 import { loadLesson } from "../lesson.js";
-import { describeScene, drawAndCollectNewTexts, drawPicture, holdTimeAndChance, showStillAndFindCutEdges, watchTextsInPicture } from "./in-page.js";
+import * as in3D from "./in-3d-page.js";
+import * as inFlat from "./in-flat-page.js";
+import { describeScene, holdTimeAndChance } from "./in-page.js";
 import { controlsAfter, tellingsOf } from "./tellings.js";
 import { momentsOfTrial, trialOf } from "./trials.js";
 
 const WIDE = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
+// With the bars of the browser, or a phone from some years ago.
+const SMALL_PHONE = { width: 375, height: 620 };
 /**
  * The ways a reader may see the page. The first one is used for everything that needs only one, and for a picture of each sentence.
  * Those without `columns` have no pictures of their own. What is dark is cut off unseen in the dark, so a phone is looked at in both
- * themes. In a wide window there is mostly room beside the picture, so its light look is content with the end of each step.
+ * themes. What is flat gets smaller where there is less room, so its letters are measured on a small phone as well. In a wide window there is mostly room beside the picture, so its light look is content with the end of each step.
  */
 const LOOKS = [
   { name: "dark", theme: "dark", viewport: WIDE, size: "in a wide window", columns: 2 },
   { name: "light", theme: "light", viewport: WIDE, size: "in a wide window", columns: 2, isOnlyAtEnd: true },
   { name: "phone", theme: "dark", viewport: PHONE, size: "on a phone", columns: 4 },
   { name: "phone-light", theme: "light", viewport: PHONE, size: "on a phone" },
+  { name: "small-phone", theme: "dark", viewport: SMALL_PHONE, size: "on a small phone", isOnlyForLetters: true },
 ];
 const COLUMNS_OF_SENTENCES = 3;
 const SHEET_WIDTH = 1600;
@@ -31,6 +36,9 @@ const TABS = 4;
 // Long enough for everything in a scene to arrive where it belongs.
 const FRAMES = 60;
 const FRAME_MS = 50;
+
+// Letters of a text in the picture have at least so many pixels, or nobody can read it on a phone.
+const LEAST_LETTERS = 11;
 
 // The engine complains about it as well, without saying in which sentence. The rules of the check name that.
 const UNKNOWN_FOCUS = "Unknown focus part id";
@@ -51,16 +59,18 @@ async function openTab(browser, noteError) {
     if (message.type() === "error" && !message.text().includes(UNKNOWN_FOCUS)) noteError(message.text());
   });
   await tab.evaluateOnNewDocument(holdTimeAndChance);
-  await tab.evaluateOnNewDocument(watchTextsInPicture);
+  await tab.evaluateOnNewDocument(in3D.watchTextsInPicture);
   return tab;
 }
 
-/** Returns whether the page got as far as showing the lesson. If not, it has reported why. */
+/** Returns what to look at the lesson with, which depends on its scene, or nothing if the page did not get as far as showing it. Then it has reported why. */
 async function openLesson(tab, address, { theme, viewport } = LOOKS[0]) {
   await tab.setViewport(viewport);
   await tab.emulateMediaFeatures([{ name: "prefers-color-scheme", value: theme }, { name: "prefers-reduced-motion", value: "reduce" }]);
   await tab.goto(address, { timeout: LOADING_MS });
-  return tab.evaluate(() => Boolean(globalThis.unfoldly));
+  const isFlat = await tab.evaluate(() => globalThis.unfoldly?.isFlat);
+  if (isFlat === undefined) return undefined;
+  return isFlat ? inFlat : in3D;
 }
 
 /** Below the first line Chrome writes where in the bundled page it happened, which says nothing to an author. */
@@ -102,11 +112,20 @@ function controlsAlong({ beats, before }) {
 
 /** Everything there is to do in Chrome, by what comes out of it. */
 function jobsFor(lesson, address, picturesFolder) {
-  const inPage = (place, look, use) => ({ place, run: async (tab, noteError) => ((await openLesson(tab, address, look)) ? use(tab, noteError) : undefined) });
+  const onPage = (place, look, use) => ({
+    place,
+    run: async (tab, noteError) => {
+      const eyes = await openLesson(tab, address, look);
+      return eyes ? use(tab, eyes, noteError) : undefined;
+    },
+  });
   const tellings = tellingsOf(lesson);
+  let is3D = false; // Known once the scene has described itself, which is the first job.
   const steps = tellings.filter(({ kind }) => kind === "step"), asides = tellings.filter(({ kind }) => kind === "aside");
-  const draw = (place, controls) => inPage(place, LOOKS[0], (tab) => tab.evaluate(drawPicture, controls, FRAMES, FRAME_MS));
-  const readTexts = (place, pictures) => inPage(place, LOOKS[0], (tab) => tab.evaluate(drawAndCollectNewTexts, pictures, FRAMES, FRAME_MS));
+  const draw = (place, controls) => onPage(place, LOOKS[0], async (tab, eyes) => (
+    (await tab.evaluate(eyes.drawPicture, controls, FRAMES, FRAME_MS)) ?? tab.screenshot({ encoding: "base64" })
+  ));
+  const readTexts = (place, pictures) => onPage(place, LOOKS[0], (tab, eyes) => tab.evaluate(eyes.drawAndCollectNewTexts, pictures, FRAMES, FRAME_MS));
 
   /** Draws what the reader can make of the picture. Each on a page of its own, so that what moves by itself has moved equally far. */
   const drawTrial = (telling) => {
@@ -126,22 +145,23 @@ function jobsFor(lesson, address, picturesFolder) {
    * In each look the end, and every sentence unless the look says otherwise, with what the reader can set there. A sentence that is cut off leaves a picture in any look. One page shows them one after the other: opening it takes the longest.
    * After a scene has broken its page stands still, so the next picture needs a new one.
    */
-  const shootTelling = (telling, look) => inPage(placeOf(telling.kind, telling.index), look, async (tab, noteError) => {
+  const shootTelling = (telling, look) => onPage(placeOf(telling.kind, telling.index), look, async (tab, eyes, noteError) => {
     const { kind, index, beats } = telling;
     const name = `${kind}-${index + 1}`;
     const inSentence = (sentence, suffix = "", { change, isShown = true } = {}) => (
       { sentence, change, file: `${name}.sentence-${sentence + 1}${suffix}.${look.name}.png`, isWanted: isShown && look === LOOKS[0] }
     );
     const spoken = look.isOnlyAtEnd ? [] : [...beats.map((_, sentence) => inSentence(sentence)), ...momentsOfTrial(telling).map((moment, i) => inSentence(beats.length - 1, `.try-${i + 1}`, moment))];
-    const files = [], cutOff = [];
+    const files = [], cutOff = [], tooSmall = [];
     let isBroken = false;
     for (const { sentence, change, file, isWanted } of [...spoken, { file: `${name}.${look.name}.png`, isWanted: Boolean(look.columns) }]) {
       try {
         if (isBroken) await openLesson(tab, address, look);
         isBroken = false;
-        const edges = await tab.evaluate(showStillAndFindCutEdges, { [kind]: index, sentence, change }, FRAMES, FRAME_MS);
-        cutOff.push(...edges.map((edge) => ({ telling: `${kind} ${index + 1}`, sentence, change, size: look.size, edge })));
-        if (!isWanted && !edges.length) continue;
+        const { edges, small } = await tab.evaluate(eyes.showStillAndFindFaults, { [kind]: index, sentence, change }, FRAMES, FRAME_MS, LEAST_LETTERS);
+        if (!look.isOnlyForLetters) cutOff.push(...edges.map((edge) => ({ telling: `${kind} ${index + 1}`, sentence, change, size: look.size, edge })));
+        tooSmall.push(...small.map((text) => ({ place: `${kind} ${index + 1}`, look: LOOKS.indexOf(look), size: look.size, least: LEAST_LETTERS, ...text })));
+        if (!isWanted && (look.isOnlyForLetters || !edges.length)) continue;
         await tab.screenshot({ path: join(picturesFolder, file) });
         files.push(join(picturesFolder, file));
       } catch (error) {
@@ -149,12 +169,20 @@ function jobsFor(lesson, address, picturesFolder) {
         noteError(error);
       }
     }
-    return { files, cutOff };
+    return { files, cutOff, tooSmall };
   });
 
+  const describe = async (tab) => {
+    const scene = await tab.evaluate(describeScene);
+    is3D = !scene.isFlat;
+    return scene;
+  };
+  /** In 3D the letters cannot be measured, and opening a page takes the longest. */
+  const unlessIn3D = (job) => ({ ...job, run: async (...tools) => (is3D ? undefined : job.run(...tools)) });
+
   return {
-    scene: [inPage("scene", LOOKS[0], (tab) => tab.evaluate(describeScene))],
-    shots: LOOKS.flatMap((look) => tellings.map((telling) => shootTelling(telling, look))),
+    scene: [onPage("scene", LOOKS[0], describe)],
+    shots: LOOKS.flatMap((look) => tellings.map((telling) => (look.isOnlyForLetters ? unlessIn3D(shootTelling(telling, look)) : shootTelling(telling, look)))),
     images: steps.map(({ index, beats, before }) => draw(placeOf("step", index), controlsAfter(before, beats))),
     trials: tellings.filter(({ beats }) => trialOf(beats)).map(drawTrial),
     textsAlongSteps: [readTexts("scene", steps.flatMap(controlsAlong))],
@@ -209,7 +237,7 @@ async function joinPictures(browser, files, { sheet, columns, picturesFolder, pa
 /**
  * Puts pictures into the folder, in place of everything that was in it: every step and aside in dark, light and on a phone, every
  * sentence as it is being spoken, and an overview of each kind. Returns what Chrome saw: those files as
- * `pictures`, the picture each step ends with as `images`, those the reader can make at each of the `trials`, where a picture is `cutOff` at an edge of the page and in which size, the texts in the pictures by step and aside, what the scene
+ * `pictures`, the picture each step ends with as `images`, those the reader can make at each of the `trials`, where a picture is `cutOff` at an edge of the page and which text in it is `tooSmall`, each with the size of the page, the texts in the pictures by step and aside, what the scene
  * says about itself, and the errors with their places.
  */
 export async function lookInChrome(lessonFile, { picturesFolder }) {
@@ -241,6 +269,7 @@ export async function lookInChrome(lessonFile, { picturesFolder }) {
       images: seen.images,
       trials: seen.trials.filter(Boolean),
       cutOff: inOrderOfLesson(seen.shots, lesson).flatMap((shot) => shot?.cutOff ?? []),
+      tooSmall: inOrderOfLesson(seen.shots, lesson).flatMap((shot) => shot?.tooSmall ?? []),
       pictures: [...files, ...sentenceFiles, ...overviews],
       textsInPictures: textsByPlace(lesson, seen.textsAlongSteps, seen.textsAlongAsides),
     };

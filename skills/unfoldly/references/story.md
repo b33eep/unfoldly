@@ -24,7 +24,7 @@
 - **Say what is simplified**, in the `note`, or in the text when it matters for the understanding.
 - Say the thing itself before its name: "The stick can now turn on the block. That is a lever."
 - Short forms are often spoken wrongly, above all in German ("PC", "KI-Speicher"). Use the word ("Computer"), or give the sentence its `spoken`.
-- Between a number and its unit goes a space that does not break ("120\u00a0°C"), or the two end up on different lines.
+- Between a number and its unit goes a space that does not break ("120\u00a0°C"), or the two end up on different lines. Not after an ordinal ("im 40. Jahr"): the voice would misread it.
 - A comparison helps once. Drop it when the picture shows the thing itself.
 
 ## Prepared questions

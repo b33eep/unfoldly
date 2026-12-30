@@ -29,15 +29,15 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | `src/player` | The page: telling, asking, microphone |
 | `src/speech` | Voice and hearing, both on this machine |
 | `src/check` | Says whether a lesson is good enough to show |
-| `src/drawing` | What every scene has in common: `unfoldly/scene`, and `unfoldly/drawing`, the vendored engine with a limit of its own |
+| `src/drawing` | What every scene has in common: `unfoldly/scene` for 3D, `unfoldly/flat` for flat ones in HTML and SVG, and `unfoldly/drawing`, the vendored engine with a limit of its own |
 | `src/start.js` | What the plugin calls: finds a new Node, installs what is missing, runs `src/cli.js` |
 | `src/system.js` | Everything that differs between macOS, Windows and Linux |
 | `.github/workflows` | Builds, hears and checks a lesson on all three systems. Runs for every pull request |
 | `CHANGELOG.md`, `scripts/release-notes.js` | What each version changes, and how a tag becomes a release. "A release" in `CONTRIBUTING.md` says how |
-| `skills/unfoldly` | The command `/unfoldly`: its instructions, and a small complete lesson as an example |
+| `skills/unfoldly` | The command `/unfoldly`: its instructions, and two small complete lessons as examples, one in 3D and one flat |
 | `src/live` | Local server and connection between page and session |
 | `languages/<code>` | Everything that depends on a language |
-| `test/lessons/<name>` | The lesson the tests and `npm run proof` use, in every language with a voice. A scene and one lesson file per language. A scene imports `three` and `unfoldly/drawing`, gets its words from the lesson, and exports `mount`, `frame` and `controls`, a list of the names a lesson can change |
+| `test/lessons/<name>` | The lesson the tests and `npm run proof` use, in every language with a voice. A scene and one lesson file per language. A scene in 3D imports `three` and `unfoldly/drawing`, gets its words from the lesson, and exports `mount`, `frame` and `controls`, a list of the names a lesson can change |
 | `vendor/visualize` | The drawing engine, never edited here |
 
 ## Current Status
@@ -69,7 +69,7 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | Story | Status |
 |---|---|
 | 1 A trial shows whether a command can make a good tour | Done |
-| 2 A scene can be flat | Pending |
+| 2 A scene can be flat | Done |
 | 3 The tour leads through a topic by itself | Pending |
 | 4 The reader can ask and try things out in a tour | Pending |
 | 5 The check knows tours and flat scenes | Pending |

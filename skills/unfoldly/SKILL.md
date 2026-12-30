@@ -120,8 +120,8 @@ from a primary source you have opened yourself, or is your own calculation from 
 
 For an overview with chapters read `${CLAUDE_SKILL_DIR}/references/chapters.md` first: the chapters are planned together with the overview, and made by agents while you draw it. When you are the agent that makes one chapter, leave this out.
 
-Read `${CLAUDE_SKILL_DIR}/references/story.md` and `${CLAUDE_SKILL_DIR}/references/picture.md`, then the example in
-`${CLAUDE_SKILL_DIR}/example`: a scene and its lesson, complete and small.
+Read `${CLAUDE_SKILL_DIR}/references/story.md` and `${CLAUDE_SKILL_DIR}/references/picture.md`. It says when to draw flat and when in 3D. Then read the example, a scene and its lesson, complete and small:
+for 3D the one in `${CLAUDE_SKILL_DIR}/example`, for a flat picture `${CLAUDE_SKILL_DIR}/references/flat.md` and the one in `${CLAUDE_SKILL_DIR}/example/flat`.
 
 1. Decide what the **one picture** shows and what each step adds to it. Write that down as a list before any code, one line for each step: its one idea,
    what is new to see, and what leaves the picture for it. If a step adds nothing to see, it is not a step. If its idea needs an "and", it is two: leave one out, or give it to a

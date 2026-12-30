@@ -69,8 +69,8 @@ A language that lacks a part is refused with the names of what is missing.
 
 ## A new scene or lesson
 
-[`skills/unfoldly/example`](skills/unfoldly/example) is the smallest complete one. [`picture.md`](skills/unfoldly/references/picture.md) describes how a scene is
-drawn, [`story.md`](skills/unfoldly/references/story.md) how a lesson is told, and [`facts.md`](skills/unfoldly/references/facts.md) which sources it needs.
+[`skills/unfoldly/example`](skills/unfoldly/example) is the smallest complete one, and [`skills/unfoldly/example/flat`](skills/unfoldly/example/flat) the smallest with a flat picture.
+[`picture.md`](skills/unfoldly/references/picture.md) and [`flat.md`](skills/unfoldly/references/flat.md) describe how a scene is drawn, [`story.md`](skills/unfoldly/references/story.md) how a lesson is told, and [`facts.md`](skills/unfoldly/references/facts.md) which sources it needs.
 
 Then run `node src/start.js check <lesson>`. It has to end without problems. Look at its pictures too, since it cannot judge them.
 

@@ -246,6 +246,12 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 180000 },
     for (const name of ["step-2.sentence-2.dark.png", "step-2.dark.png", "step-2.light.png"]) assert.ok(names.includes(name), `${name} is there`);
   });
 
+  test("the flat example of the instructions passes", async () => {
+    const example = fileURLToPath(new URL("../skills/unfoldly/example/flat/en.mjs", import.meta.url));
+    const { failed, printed } = await check(example, "--out", await mkdtemp(join(folder, "out-")));
+    assert.equal(failed, false, printed);
+  });
+
   test("the example of the instructions passes, with a picture of every sentence as it is spoken, and all of them on one sheet", async () => {
     const example = fileURLToPath(new URL("../skills/unfoldly/example/en.mjs", import.meta.url));
     const out = await mkdtemp(join(folder, "out-"));
