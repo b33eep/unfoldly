@@ -50,6 +50,7 @@ export default {
   steps: [[{ text, spoken, show, focus, source }]],
   asides: [{ question, beats: [{ text, show, focus }] }],
   sources: [], invented: [], names: [], note: "",
+  deeper: [{ question, step, lesson }],      // only in an overview with chapters, see chapters.md
 };
 ```
 

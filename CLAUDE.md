@@ -60,5 +60,5 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | 3 One page holds several lessons | Done |
 | 4 The check knows chapters | Done |
 | 5 A chapter arrives while the page is open | Done |
-| 6 The command makes chapters | Pending |
+| 6 The command makes chapters | Done |
 | 8 The reader can try it out | Pending |

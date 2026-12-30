@@ -3,7 +3,8 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { chaptersInOrder, loadLesson, loadWithChapters, tellings } from "../lesson.js";
+import { inOrderOfSteps, loadWithFittingChapters } from "../chapters.js";
+import { loadLesson, tellings } from "../lesson.js";
 import { voiceBeats } from "../speech/voice.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -65,7 +66,7 @@ async function voiceLessons(lessons, voice, language) {
  * it holds the questions that lead to the chapters, and not the chapters themselves.
  */
 export async function buildLesson(lessonFile, { outFolder, voice = voiceBeats, languages, onlyListsChapters = false }) {
-  const lessons = onlyListsChapters ? [await loadLesson(lessonFile, { languages })] : await loadWithChapters(lessonFile, { languages });
+  const lessons = onlyListsChapters ? [await loadLesson(lessonFile, { languages })] : await loadWithFittingChapters(lessonFile, { languages });
   const [{ lesson, language }] = lessons;
 
   const [voiced, scenes, player, page, style] = await Promise.all([
@@ -77,7 +78,7 @@ export async function buildLesson(lessonFile, { outFolder, voice = voiceBeats, l
   ]);
   const { texts, voices, credits } = language;
   const [overview, ...built] = voiced.map((told, i) => ({ ...told, scene: i, deeper: undefined }));
-  const chapters = onlyListsChapters ? chaptersInOrder(lesson).map(({ question }, i) => ({ id: i + 1, question })) : built;
+  const chapters = onlyListsChapters ? inOrderOfSteps(lesson.deeper).map(({ question }, i) => ({ id: i + 1, question })) : built;
 
   const blocks = { STYLE: style, SCENES: scenes, PLAYER: player, LESSON: safeJson({ ...overview, texts, voices, credits, chapters }) };
   const words = { ...texts, language: language.code, title: lesson.title };

@@ -128,13 +128,23 @@ Option 3. Depth comes at once as a fuller answer, and as a chapter where the pic
 
 ### Story 6: The command makes chapters
 
-**Status:** Pending
+**Status:** Done
 
-- [ ] "In detail" gives an overview that opens as soon as it is ready, and then usually up to five chapters that are built side by side and appear on the page.
-- [ ] An answer offers a chapter only when the picture cannot show it. After a yes it is built and appears, and meanwhile questions are answered.
-- [ ] Building because of a question is allowed for exactly this case and after a yes. The instructions and `SECURITY.md` say so.
-- [ ] Two dry runs with a real session: a large topic in detail, and a chapter out of a question, with another question asked during the building. The time and what the building costs are recorded.
-- [ ] README and version say what is new.
+- [x] "In detail" gives an overview that opens as soon as it is ready, and then usually up to five chapters that are built side by side and appear on the page.
+- [x] An answer offers a chapter only when the picture cannot show it. After a yes it is built and appears, and meanwhile questions are answered.
+- [x] Building because of a question is allowed for exactly this case and after a yes. The instructions and `SECURITY.md` say so.
+- [x] Two dry runs with a real session: a large topic in detail, and a chapter out of a question, with another question asked during the building. The time and what the building costs are recorded.
+- [x] README and version say what is new.
+
+**Implementation Notes:**
+- `references/chapters.md` holds everything about chapters: what becomes one, the three occasions (a large topic in detail, a question on the page after a yes, a wish in the chat), the task of the agent that makes one, and how it gets onto the page.
+- "In detail", "in depth", "teach me" and "how exactly" ask for chapters when the topic is large. One mechanism in detail stays a lesson of 6 to 7 steps, and so does an exam or work without a word about depth.
+- The agents start as soon as the text of the overview is spoken, while its picture is still being drawn. Considered: only once the page is open, which would let the reader wait about four minutes longer.
+- A fresh agent makes a chapter, never a copy of the session. Its task says that nothing it knows about the reader goes into the chapter or a search, because it is started with the reader's own instructions.
+- A yes on the page is needed also when the reader asks for a chapter by themselves. It keeps the exception narrow, and they learn how long it takes.
+- Building and `grow` refuse chapters that do not fit their lesson, and name why.
+- **First dry run**, "Wie funktioniert das Immunsystem, im Detail? Für mich, aus Neugier.": no question, the page opened after 7:30 minutes, and four chapters were on it after 9:35, 10:58, 11:58 and 13:17. A question inside a chapter was answered after 11 seconds. 209,000 tokens written, of them 31,000 to 50,000 for each chapter, 816,000 newly read, and 10.4 million read from the cache.
+- **Second dry run**, "Warum ist der Himmel blau?": the page opened after 3:55. A question about the eye was answered after 14 seconds with the offer of a chapter, which was on the page 7:02 minutes after the yes. Another question meanwhile was answered after 7 seconds. 54,000 tokens written, 28,000 of them for the chapter, 258,000 newly read, 3.9 million from the cache.
 
 ### Story 7: The lesson knows its reader and the purpose
 

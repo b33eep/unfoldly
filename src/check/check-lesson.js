@@ -1,8 +1,8 @@
 // Says whether a lesson is good enough to show, and names each problem with its place.
 import { join } from "node:path";
+import { chaptersToLookAt, loadChapters, problemsOfChapters } from "../chapters.js";
 import { loadLesson } from "../lesson.js";
 import { splitSentences } from "../live/beats.js";
-import { chaptersToLookAt, loadChapters, problemsOfChapters, unusuallyManyChapters } from "./chapters.js";
 import { doubtfulAbbreviations, unexplainedAbbreviations } from "./abbreviations.js";
 import { claimsWithoutSource, doubtfulClaims, inventedWithoutNote, unknownSources } from "./claims.js";
 import { lookInChrome } from "./look-in-chrome.js";
@@ -10,6 +10,7 @@ import { brokenScene, cutOffPictures, notInScene, samePictures } from "./picture
 import { textsOfLesson } from "./texts-of-lesson.js";
 
 const USUALLY_MOST_STEPS = 7;
+const USUALLY_MOST_CHAPTERS = 5;
 const MOST_WORDS = 25;
 const WORDS_TO_RECOGNIZE = 6;
 
@@ -28,6 +29,9 @@ const unknownControls = ({ lesson }) => [{ show: lesson.start, place: "start" },
 
 const unusuallyManySteps = ({ lesson: { steps } }) => (steps.length > USUALLY_MOST_STEPS
   ? [{ place: "steps", message: `There are ${steps.length}, and usually ${USUALLY_MOST_STEPS} are the most. Is the picture still calm at the end, and does each step belong to the same topic?` }] : []);
+
+const unusuallyManyChapters = ({ lesson: { deeper } }) => (deeper.length > USUALLY_MOST_CHAPTERS
+  ? [{ place: "chapters", message: `There are ${deeper.length}, and usually ${USUALLY_MOST_CHAPTERS} are the most. Is each of them needed?` }] : []);
 
 const wordsIn = (sentence) => sentence.split(" ").filter((word) => /[\p{L}\p{N}]/u.test(word));
 
@@ -67,7 +71,7 @@ const RULES = [
   unknownFocus, unknownControls, longSentences, missingSources, unknownSources, unexplainedAbbreviations, claimsWithoutSource,
   inventedWithoutNote, brokenScene, notInScene, samePictures, cutOffPictures,
 ];
-const QUESTIONS = [unusuallyManySteps, doubtfulClaims, doubtfulAbbreviations];
+const QUESTIONS = [unusuallyManySteps, unusuallyManyChapters, doubtfulClaims, doubtfulAbbreviations];
 
 async function checkAlone(lessonFile, { lesson, language }, { outFolder, look }) {
   const gaps = unreadable(lesson);
@@ -98,7 +102,7 @@ export async function checkLesson(lessonFile, { outFolder = "dist", look = lookI
   }
   return {
     problems: [...own.problems, ...problemsOfChapters(overview, chapters), ...inside.flatMap(({ problems }) => problems)],
-    questions: [...own.questions, ...unusuallyManyChapters(chapters), ...inside.flatMap(({ questions }) => questions)],
+    questions: [...own.questions, ...inside.flatMap(({ questions }) => questions)],
     pictures: [...own.pictures, ...inside.flatMap(({ pictures }) => pictures)],
   };
 }

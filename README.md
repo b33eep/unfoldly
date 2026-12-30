@@ -21,8 +21,10 @@ It is a plugin for [Claude Code](https://code.claude.com), for curious people of
 
 These are three of the five steps the command made for this question. The page tells them aloud, and the picture changes with each sentence.
 
+- **Go deeper where you want to.** Ask for a large topic "in detail", and the page opens with an overview. Chapters follow while you watch, each with a picture of its own. When you ask something the picture
+  cannot show, Claude offers to make a chapter about it.
 - **Ask on the page**, by typing or speaking. The answer comes from your Claude session, is spoken, and can change the picture.
-- **Keep the page.** It is one HTML file with its voices inside. It works offline and on a phone. Only asking needs the session.
+- **Keep the page.** It is one HTML file with its voices inside. It works offline and on a phone. Only asking, and chapters that are still being made, need the session.
 - **In your language.** English and German have a voice. For any other language you get the lesson in English.
 
 ## What you need

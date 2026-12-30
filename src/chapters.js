@@ -1,11 +1,12 @@
-// Whether the chapters an overview names can stand in one page with it.
+// The chapters a lesson names, and whether they can stand in one page with it.
 import { existsSync } from "node:fs";
-import { loadLesson } from "../lesson.js";
+import { loadLesson } from "./lesson.js";
 
-const USUALLY_MOST_CHAPTERS = 5;
+/** In the order of the steps they go deeper into. */
+export const inOrderOfSteps = (chapters) => chapters.toSorted((one, other) => one.step - other.step);
 
 /** Loads every chapter as far as possible. Its `place` has its number in the list of the author and its id, which its pictures are named after. One that cannot be read has a `reason` in place of its `lesson` and `language`. */
-export function loadChapters({ lesson: { deeper }, file }) {
+export function loadChapters({ lesson: { deeper }, file }, options) {
   return Promise.all(deeper.map(async ({ question, step, lesson: path }, i) => {
     const number = `chapter ${i + 1}`;
     const chapter = { number, place: number, question, step };
@@ -13,7 +14,7 @@ export function loadChapters({ lesson: { deeper }, file }) {
     try {
       const chapterFile = new URL(path, file);
       if (!existsSync(chapterFile)) return { ...chapter, reason: `There is no file "${path}".` };
-      const loaded = await loadLesson(chapterFile);
+      const loaded = await loadLesson(chapterFile, options);
       return { ...chapter, ...loaded, place: loaded.lesson.id ? `${number} (${loaded.lesson.id})` : number };
     } catch (error) {
       return { ...chapter, reason: `It cannot be read: ${error.message}` };
@@ -53,5 +54,11 @@ function problemsOfFile(chapter, overview, chapters) {
 export const problemsOfChapters = (overview, chapters) => chapters.flatMap((chapter) =>
   [...problemsOfLink(chapter, overview.lesson), ...problemsOfFile(chapter, overview, chapters)].map((message) => ({ place: chapter.place, message })));
 
-export const unusuallyManyChapters = ({ length }) => (length > USUALLY_MOST_CHAPTERS
-  ? [{ place: "chapters", message: `There are ${length}, and usually ${USUALLY_MOST_CHAPTERS} are the most. Is each of them needed?` }] : []);
+/** Loads a lesson and after it its chapters in order, each with the `question` that leads to it. Throws when they do not fit. */
+export async function loadWithFittingChapters(lessonFile, options) {
+  const overview = await loadLesson(lessonFile, options);
+  const chapters = await loadChapters(overview, options);
+  const problems = problemsOfChapters(overview, chapters).map(({ place, message }) => `  ${place}: ${message}`);
+  if (problems.length) throw new Error(["The chapters do not fit the lesson.", ...problems].join("\n"));
+  return [overview, ...inOrderOfSteps(chapters).map(({ question, ...chapter }) => ({ ...chapter, lesson: { ...chapter.lesson, question } }))];
+}

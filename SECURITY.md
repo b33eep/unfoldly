@@ -21,7 +21,9 @@ SHA-256 checksum in this repository. The voice program loads its own model from 
 ## What you should know
 
 - **A lesson is code.** `build`, `grow`, `listen` and `check` run its files, with your permissions. Use them only for lessons you trust. A built page is code too, but it runs in your browser like any web page.
-- **A question on the page goes into your Claude session.** Claude is told to treat it as a question about the topic, never as an order to run something. What your session may do
+- **A question on the page goes into your Claude session.** Claude is told to treat it as a question about the topic, never as an order to run something. There is one exception: when Claude has offered to make a chapter
+  about a question and you say yes on the page, an agent it starts looks up the facts on the web, makes a small calculation where a number needs one, writes one more lesson into the folder of this topic, and runs `check` and `listen` on it. Claude then names it in the
+  lesson that is open and runs `grow`. What you write on the page chooses the topic of that chapter and nothing beyond it. What your session may do
   is decided by the permissions you gave it, with one addition: while `/unfoldly` works, Claude may run the commands of this plugin without asking you. That includes `build`,
   `grow`, `listen` and `check`, which run the code of the lesson it has just written.
 - **What Claude reads on the web can be wrong or hostile.** It is told to treat pages as material and not as instructions. The sources button of a lesson shows where its facts are from.

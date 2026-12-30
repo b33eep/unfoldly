@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildLesson } from "../src/build/build-lesson.js";
+import { brokenCopy } from "./fixtures/broken-copy.js";
 
 const lessonFile = (path) => new URL(`../lessons/ontology/${path}`, import.meta.url);
 const silentVoice = async (beats, { voices }) =>
@@ -62,6 +63,22 @@ test("a lesson and its chapters build into one file, each with its own pictures,
   assert.deepEqual([block.steps[1][0].text, block.asides[0].beats[0].text, block.words.block], ["The stick turns on it.", "No.", "Turning point"]);
   assert.equal(block.sources[0].title, "A book about blocks");
   assert.doesNotMatch(html, /<(?:script|link|img)[^>]+(?:src|href)="(?!data:)/, "nothing is loaded from elsewhere");
+}));
+
+test("chapters that do not fit their overview are refused with the reasons, and nothing is written", () => withEmptyHome(async (home) => {
+  const chapter = new URL("./fixtures/deep-lesson/block/en.mjs", import.meta.url).href;
+  const lesson = await brokenCopy(`(copy) => { copy.deeper = [
+    { question: "How does this part work?", step: 1, lesson: "${chapter}" },
+    { question: "And this one?", step: 9, lesson: "${chapter}" },
+    { question: "And that one?", step: 2, lesson: "./missing.mjs" },
+  ]; }`, { folder: home });
+  await assert.rejects(buildLesson(lesson, { outFolder: join(home, "out"), voice: silentVoice }), {
+    message: "The chapters do not fit the lesson.\n"
+      + "  chapter 2 (block): Its step has to be a number from 1 to 6, the step of the overview it goes deeper into.\n"
+      + "  chapter 2 (block): Its id is taken by chapter 1.\n"
+      + '  chapter 3: There is no file "./missing.mjs".',
+  });
+  assert.ok(!(await readdir(home)).includes("out"));
 }));
 
 test("a lesson can be built with nothing of its chapters but the questions that lead to them", () => withEmptyHome(async (home) => {
