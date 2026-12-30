@@ -64,11 +64,11 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | 6 The command makes chapters | Done |
 | 8 The reader can try it out | Done |
 
-**Record 003, a guided tour for large topics** (`docs/records/003-guided-tour.md`). After story 1 the owner decides whether it goes on
+**Record 003, a guided tour for large topics** (`docs/records/003-guided-tour.md`). After story 1 the owner decided that it goes on
 
 | Story | Status |
 |---|---|
-| 1 A trial shows whether a command can make a good tour | In Progress |
+| 1 A trial shows whether a command can make a good tour | Done |
 | 2 A scene can be flat | Pending |
 | 3 The tour leads through a topic by itself | Pending |
 | 4 The reader can ask and try things out in a tour | Pending |

@@ -54,20 +54,22 @@ For large topics it takes back decisions of record 002: that chapters are opened
 
 - It begins with one click and goes on by itself, through all scenes and chapters.
 - The list at the side shows the chapters, and the scenes of the open one. On a phone it is behind a button.
-- A click on a chapter, a scene or a sentence goes on from there.
-- Two ways, chosen at the start: all of it, or only the most important. What the short way leaves out stays in the list, paler, and can be opened.
+- A click on a chapter, a scene or a sentence starts the voice there, also after a pause.
+- Two ways, chosen at the start: all of it, or only the most important. What the short way leaves out stays in the list, paler. Opened, it is told as an extra, and then the short way goes on.
 - How far it is and how long it takes, and a speed that can be changed.
 - Asking, both voices, sources, dark and light, one file that works offline: as on every page of unfoldly.
-- When the reader tries something out or asks, the voice waits until they go on.
+- When the reader tries something out or asks, the voice waits until they go on. After a sentence that invites to try, it waits also when they touch nothing.
 
 ### How it is built
 
 - **A page has chapters, a chapter has scenes, a scene has sentences.** The tour file names its chapters in order, each a file in a folder of its own, so that they can be made side by side as today. A chapter says whether it belongs to the short way.
-- **A flat scene keeps the contract of a 3D scene**: `mount`, `update`, `setFocus`, `setTheme`, `resize`, `getRegisteredIds()`, and the export `controls`. So `show`, `focus`, the answers of a session and the rules of the check work for both. Considered: marking in the HTML from which sentence on a thing is visible, as the page made by hand does. It is shorter to write, but an answer of the session could not change the picture.
-- **`unfoldly/flat`** takes the frame off flat scenes, as `unfoldly/scene` does for 3D: cards, tables, flows, comparisons, a mock-up of a screen, free SVG, in the colours of the page.
+- **A flat scene is markup that names the controls.** Its author writes HTML and SVG, with `data-when="view >= 2"` for what is to be seen only then, `data-part` for what can be pointed out, and a function `update` for what markup cannot say. The trial wrote its scenes this way. The picture follows from the controls alone, so `show`, `focus` and an answer of the session change it. Considered: marking from which sentence on a thing is visible, as the page made by hand does. It is shorter to write, but an answer could not change the picture.
+- **`unfoldly/flat`** makes of that markup what the page expects of every scene: `mount`, `update`, `setFocus`, `setTheme`, `setCamera`, `resize`, `getRegisteredIds()`, and the exports `frame` and `controls`. It brings the building blocks, in the colours of the page: cards, tables, flows, comparisons, a mock-up of a screen, free SVG.
+- **On a phone a flat scene is readable without moving it sideways.**
 - **Flat is the usual case in a tour.** A scene is in 3D when it shows a thing that has to be seen in space. One 3D picture is alive at a time, as now.
 - **Trying out** gets buttons beside the slider, for choices and for a process one goes through step by step.
-- **The first chapter opens as soon as it is ready.** The others arrive while the reader listens, with `grow`. In the list they stand from the beginning with their titles, marked as still being made. If the voice gets to one that is not there yet, the page says so and goes on by itself once it has arrived.
+- **The first chapter opens as soon as it is ready.** The others arrive while the reader listens, with `grow`. In the list they stand from the beginning with their titles, marked as still being made. If the voice gets to one that is not there yet, the page says so and goes on by itself once it has arrived. A corrected chapter takes the place of the old one, unless it is being told. Record 002 decided against exchanging lessons on an open page; for tours that is taken back. Until all chapters are there, both ways show their planned length with "about".
+- **The shared plan is right before anybody writes.** Its figures have a source. People and things that come back are drawn in one file for all chapters. The whole text is read once more when every agent is done.
 - **No fixed limit** for chapters, scenes or the length of a text. The check asks when something is unusual, and names what does not fit on the page.
 
 ### Material of one's own
@@ -142,18 +144,10 @@ What was wrong with it:
 - What several chapters need was drawn once, in a shared file: viruses, cells, antibodies. What is not in it looks different from chapter to chapter: the person of the running example has other hair, lymph nodes have three colours.
 - The short way was planned with five chapters and 4 to 7 minutes. It became four and 8:20.
 
-**What the trial suggests to change in this plan.** Proposals, none of them holds before the owner has said so:
-
-1. **Form of a flat scene (Story 2).** The trial did not use the form "How it is built" decides. Its scenes are markup that names the controls, such as `data-when="view >= 2"`, several in one chapter file. An answer of the session could change such a picture too, so the reason against markup does not hold for it. Proposal: agents write this form, and `unfoldly/flat` makes of it what the page expects of every scene, with `frame` and `setCamera`. The times and tokens above hold for this form only.
-2. **Phone (Story 2).** A flat scene can be read on a phone without moving it sideways.
-3. **Check (Story 2 instead of 5).** `check` reports every flat scene as broken today. What is cut off, the texts and equal pictures come with Story 2, the rest stays in Story 5.
-4. **Clicks (Story 3).** A click on a place starts the voice there, also after a pause. A chapter the short way leaves out is told as an extra, and then the short way goes on.
-5. **Trying out (Story 4).** After a sentence that invites to try, the voice waits, also when nobody touches anything.
-6. **Chapters that arrive (Story 6).** A corrected chapter takes the place of the old one on the open page, unless it is being told. Record 002 decided against exchanging them, so this takes that back for tours. Until all are there, both ways show their planned length with "about".
-7. **Instructions (Story 7).** Figures in the shared plan need a source before anybody writes. The whole text is read once more when every agent is done. People and things that come back are always drawn in the shared file. The row about material of one's own belongs to Story 8.
+**The owner's verdict**, 2026-12-30: it goes on, with all seven changes the trial suggested. They are part of the solution and of the stories below. They decided on the figures and the faults above, before hearing all of the tour. What they think of it once they have heard it is added here.
 
 **Priority:** High
-**Status:** In Progress
+**Status:** Done
 
 ### Story 2: A scene can be flat
 
@@ -161,6 +155,8 @@ What was wrong with it:
 
 - [ ] A lesson with a flat scene builds, is told, and works offline, in dark and light and on a phone.
 - [ ] `show` and `focus` change it with the sentence, also from an answer of the session.
+- [ ] On a phone everything in it can be read without moving it sideways.
+- [ ] `check` accepts it and finds in it what is cut off, two equal pictures, and the texts it needs for its rules.
 - [ ] A lesson in 3D builds and behaves as before.
 - [ ] The instructions describe the building blocks, and when to draw flat and when in 3D.
 
@@ -172,11 +168,11 @@ What was wrong with it:
 **As a** reader **I want** to start once and then listen **so that** I can follow a large topic without choosing what comes next.
 
 - [ ] After the start it goes through all scenes and chapters to the end without another click.
-- [ ] The list shows chapters and scenes and marks the open one. A click on a chapter, a scene or a sentence goes on from there.
-- [ ] Both ways can be chosen at the start, each with its length. The short one leaves out what is not marked for it.
+- [ ] The list shows chapters and scenes and marks the open one. A click on a chapter, a scene or a sentence starts the voice there, also after a pause.
+- [ ] Both ways can be chosen at the start, each with its length. The short one leaves out what is not marked for it. A chapter it leaves out can be opened, is told as an extra, and then the short way goes on.
 - [ ] Time gone, time in all, and speed are to be seen and right in both ways.
 - [ ] Jumping quickly several times leaves exactly one voice speaking.
-- [ ] Everything can be reached with the keyboard, and the page works on a phone.
+- [ ] Everything can be reached with the keyboard, and the page works on a phone. The list closes there without choosing anything.
 
 **Priority:** High
 **Status:** Pending
@@ -187,7 +183,7 @@ What was wrong with it:
 
 - [ ] A question stops the tour. After the answer it goes on at the place where it stopped.
 - [ ] The question carries chapter, scene, sentence and what the reader has set. The answer can change the picture.
-- [ ] A scene can offer buttons as well as a slider. The first touch stops the voice, and going on puts the picture of the tour back.
+- [ ] A scene can offer buttons as well as a slider. After a sentence that invites to try, the voice waits until the reader goes on, also when they touch nothing. A touch at any other moment stops it. Going on puts the picture of the tour back.
 
 **Priority:** High
 **Status:** Pending
@@ -196,7 +192,7 @@ What was wrong with it:
 
 **As** the author of a tour **I want** to be told what is wrong with it **so that** the reader does not find it.
 
-- [ ] For flat scenes it finds what it finds in 3D: cut off, unexplained short forms, two equal pictures, parts and controls that do not exist. It also names overlapping text.
+- [ ] For flat scenes it finds everything it finds in 3D, beyond what came with Story 2: also unexplained short forms, and parts and controls that do not exist. It also names overlapping text.
 - [ ] It checks one chapter alone, so that agents can work side by side, and the whole tour: missing files, ids that are taken, a short way that is empty.
 - [ ] It asks when a chapter says something another one has said already.
 - [ ] The sheets of pictures stay readable with 40 scenes.
@@ -211,6 +207,8 @@ What was wrong with it:
 - [ ] The page opens with the first chapter, and the list shows the others as still being made.
 - [ ] A chapter that arrives can be opened at once. What is being told goes on.
 - [ ] If the tour gets to a chapter that is missing, the page says so and goes on by itself when it arrives.
+- [ ] A corrected chapter takes the place of the old one on the open page, unless it is being told.
+- [ ] Until all chapters are there, both ways show their planned length with "about".
 - [ ] If the page is closed meanwhile, the file has all chapters in the end.
 - [ ] A chapter out of a question appears in the list, after a yes.
 
@@ -221,9 +219,10 @@ What was wrong with it:
 
 **As a** person with a large topic **I want** to ask as before **so that** I get a tour without knowing that it exists.
 
-- [ ] "In detail" for a large topic gives a tour, and every other row of the table above gives what it says there.
+- [ ] "In detail" for a large topic gives a tour, and every other row of the table above gives what it says there, except the one about material of one's own (Story 8).
 - [ ] The question about depth says what a tour is, when it opens and how long it is to hear.
 - [ ] The overview with chapters is gone from the instructions, except for a chapter out of a question on a short page.
+- [ ] The instructions ask for a source for every figure in the shared plan, for one file with everything that comes back, and for reading the whole text when every agent is done.
 - [ ] Two dry runs on different large topics, one of them in English, pass the check, and the owner has seen both.
 - [ ] README, changelog and version say what is new.
 
@@ -247,5 +246,4 @@ What was wrong with it:
 
 ## Open for the owner
 
-- The verdict after Story 1: whether it goes on, and what has to change first.
 - When to push and release.
