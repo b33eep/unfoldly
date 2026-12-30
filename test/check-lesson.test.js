@@ -283,6 +283,26 @@ test("the lesson is compared with what Chrome saw of its scene", async () => {
   assert.deepEqual(await problemsWith({ scene, images: ["a", undefined, "b", undefined, "a"] }), ["step 5: The picture is the same as in step 1."]);
 });
 
+test("a picture that is cut off is named with its size and its own edges, and one cause only once", async () => {
+  const cut = (telling, edge, sentence) => ({ telling, sentence, size: "on a phone", edge });
+  const look = async () => ({
+    errors: [], images: [], pictures: [], textsInPictures: [],
+    cutOff: [
+      cut("step 1", "left", 0), cut("step 1", "left"), cut("step 1", "right"), cut("step 1", "right", 1),
+      cut("step 3", "right", 0), cut("step 3", "top", 1), cut("aside 1", "right"), cut("aside 1", "left"),
+      { ...cut("step 3", "top"), size: "in a wide window" },
+    ],
+  });
+  const { problems } = await checkLesson(await brokenCopy(() => {}, { folder }), { look });
+  const WHAT_TO_DO = "Make the frame of the scene larger, move things inwards, or let them fade out.";
+  assert.deepEqual(problems.map(({ place, message }) => `${place}: ${message}`), [
+    `step 1, picture: It is cut off on a phone, at the left and right edges, also in aside 1. ${WHAT_TO_DO}`,
+    `step 3, sentence 1: It is cut off on a phone, at the right edge. ${WHAT_TO_DO}`,
+    `step 3, sentence 2: It is cut off on a phone, at the top edge. ${WHAT_TO_DO}`,
+    `step 3, picture: It is cut off in a wide window, at the top edge. ${WHAT_TO_DO}`,
+  ]);
+});
+
 test("what the owner of the rules calls familiar needs no explanation, in every spelling", async () => {
   const familiar = {
     en: "The U.K. and the E.U. use 1.2 kg/m³ at 20 °C since 44 BC, at 5 PM or 1:30 p.m., near Mt. Everest with Martin Luther King Jr.",

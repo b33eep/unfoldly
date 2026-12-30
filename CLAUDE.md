@@ -18,7 +18,7 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | `npm run test:browser` | Opens the lesson in Chrome with real voices, pictures land in `shots/` |
 | `npm run proof` | Everything: linter, tests, building and listening to the lessons, browser tests. About three minutes. The browser checks need a machine that is not busy: when several run into a time limit, look at the load and run them again |
 | `node src/cli.js` | Lists `build`, `listen`, `check`, `open`, `wait` and `send` |
-| `node src/cli.js check <lesson>` | Names what keeps a lesson from being shown, asks what only its author can judge, and leaves pictures of every step (dark, light, on a phone) and of every sentence. 5 to 15 seconds, needs Chrome |
+| `node src/cli.js check <lesson>` | Names what keeps a lesson from being shown, asks what only its author can judge, and leaves pictures of every step (dark, light, on a phone) and of every sentence. 10 to 20 seconds, needs Chrome |
 | `node src/cli.js listen <lesson>` | Speaks every sentence and names those the voice says wrong |
 
 ## Where things are
@@ -29,7 +29,7 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | `src/player` | The page: telling, asking, microphone |
 | `src/speech` | Voice and hearing, both on this machine |
 | `src/check` | Says whether a lesson is good enough to show |
-| `src/drawing` | What every scene has in common, `unfoldly/scene` for the scenes |
+| `src/drawing` | What every scene has in common: `unfoldly/scene`, and `unfoldly/drawing`, the vendored engine with a limit of its own |
 | `src/start.js` | What the plugin calls: finds a new Node, installs what is missing, runs `src/cli.js` |
 | `src/system.js` | Everything that differs between macOS, Windows and Linux |
 | `.github/workflows` | Builds, hears and checks a lesson on all three systems. Runs for every pull request |
@@ -56,7 +56,7 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 |---|---|
 | 1 Ask for detail and get it at once | Done |
 | 7 The lesson knows its reader and the purpose | Done |
-| 2 Nothing is cut off on a phone | Pending |
+| 2 Nothing is cut off on a phone | Done |
 | 3 One page holds several lessons | Pending |
 | 4 The check knows chapters | Pending |
 | 5 A chapter arrives while the page is open | Pending |

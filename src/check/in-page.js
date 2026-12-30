@@ -28,10 +28,72 @@ export function holdTimeAndChance() {
   };
 }
 
-/** Shows a step or an aside standing still. `place` says which, and at which sentence. */
-export function showStill(place, frames, ms) {
+/**
+ * Shows a step or an aside standing still. `place` says which, and at which sentence. Returns the edges at which the picture is cut off:
+ * where something ends hard at the edge, or stands beyond it. Both in one, because the picture can be read only in the task that has drawn it.
+ */
+export function showStillAndFindCutEdges(place, frames, ms) {
+  // Without a graphics card the ground of the picture differs from the one of the page by up to 20.
+  const FAINT = 24, STRONG = 96;
+  // What fades out is clearly stronger this far inside, as a share of the picture.
+  const INSIDE = 0.05, FADING = 0.75;
+  // How small the page gets in the middle of what lies around it.
+  const FROM_AFAR = 0.5;
+  const FEW_PIXELS = 3;
   globalThis.unfoldly.showStill(place);
   globalThis.passTime(frames, ms);
+
+  const picture = document.getElementById("picture");
+  const { width, height } = picture;
+  const ground = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number);
+  const context = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d", { willReadFrequently: true });
+  /** Returns how much the pixel at a place stands out from the ground. */
+  const readContrasts = () => {
+    context.clearRect(0, 0, width, height);
+    context.drawImage(picture, 0, 0);
+    const { data } = context.getImageData(0, 0, width, height);
+    return (x, y) => {
+      const at = (y * width + x) * 4;
+      return Math.max(Math.abs(data[at] - ground[0]), Math.abs(data[at + 1] - ground[1]), Math.abs(data[at + 2] - ground[2]));
+    };
+  };
+  const count = (length, matches) => Array.from({ length }, (_, i) => i).filter(matches).length;
+
+  const near = readContrasts();
+  /** `at` gives the pixel that lies `i` along the edge and `depth` away from it. */
+  const endsHard = (length, across, at) => count(length, (i) => {
+    const contrast = near(...at(i, 0));
+    return contrast > STRONG || (contrast > FAINT && contrast > FADING * near(...at(i, Math.round(across * INSIDE))));
+  }) > FEW_PIXELS;
+
+  const { camera, render } = picture.__studioStage;
+  const lookFrom = (zoom) => {
+    camera.zoom = zoom;
+    camera.updateProjectionMatrix();
+    render(0);
+  };
+  const { zoom } = camera;
+  lookFrom(zoom * FROM_AFAR);
+  const far = readContrasts();
+  lookFrom(zoom);
+  const page = { left: (width * (1 - FROM_AFAR)) / 2, right: (width * (1 + FROM_AFAR)) / 2, top: (height * (1 - FROM_AFAR)) / 2, bottom: (height * (1 + FROM_AFAR)) / 2 };
+  const beyond = { left: 0, right: 0, top: 0, bottom: 0 };
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const isOnPage = x >= page.left - 1 && x <= page.right && y >= page.top - 1 && y <= page.bottom;
+      if (isOnPage || far(x, y) <= STRONG) continue;
+      if (x < page.left) beyond.left++; else if (x > page.right) beyond.right++;
+      if (y < page.top) beyond.top++; else if (y > page.bottom) beyond.bottom++;
+    }
+  }
+
+  const hard = {
+    left: endsHard(height, width, (i, depth) => [depth, i]),
+    right: endsHard(height, width, (i, depth) => [width - 1 - depth, i]),
+    top: endsHard(width, height, (i, depth) => [i, depth]),
+    bottom: endsHard(width, height, (i, depth) => [i, height - 1 - depth]),
+  };
+  return Object.keys(hard).filter((edge) => hard[edge] || beyond[edge] > FEW_PIXELS);
 }
 
 /** Draws the picture alone: beside a text its size would depend on the length of that text. */

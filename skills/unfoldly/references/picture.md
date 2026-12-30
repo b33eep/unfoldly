@@ -14,7 +14,7 @@
   every step, the lesson has more than one topic: take steps away.
 - **Show a change, not only its end.** When two things go up together, the reader has to see them low first, with a sentence of its own. When the question is why
   something has changed, show the cause as it was before, too, with its source, or say that the earlier value is not known.
-- **What runs on beyond the picture fades out** on every side: a beam, a cone, a street. A straight edge looks like a mistake.
+- **What runs on beyond the picture fades out** on every side: a beam, a cone, a street. A straight edge looks like a mistake. The fading ends inside the `frame`, or a phone cuts it off.
 - **A shadow must not look like a part.** Inside an opened housing, or across a plate behind everything, it does. Switch it off on the meshes, not on the group a block returns: `plate.traverse((thing) => { thing.receiveShadow = false; })`.
 - **Round bodies need an edge or rings.** Seen from the side without perspective, a cone is a triangle and a ball a disc.
 - **People are drawn as plainly as things.** Big eyes and a smile make a picture book, which puts off everybody over ten. Seen from behind or from the side, a person needs no face.
@@ -34,7 +34,7 @@ A scene imports `three`, `unfoldly/drawing` (the blocks) and `unfoldly/scene` (w
 | Export | What it is |
 |---|---|
 | `controls` | a list of the names a lesson can change, such as `["view", "speed"]`. `view` is the usual name for "how far the picture has grown" |
-| `frame` | `{ visibleHeight, width, height }` in world units: how much is visible at zoom 1, and the size of what is drawn around the target of the camera. The page zooms so that `width` times `height` always fits, on a phone too |
+| `frame` | `{ visibleHeight, width, height }` in world units: how much is visible at zoom 1, and the size of what is drawn around the target of the camera. The page zooms so that `width` times `height` always fits, on a phone too. What lies outside is cut off there: `check` names what ends hard at an edge of the page or lies beyond it, in a wide window and on a phone. It looks at one moment of each sentence, so work out yourself where a moving thing gets to. A sentence that is cut off on a phone leaves its picture, such as `step-2.sentence-1.phone.png` |
 | `mount` | `defineScene({ frame, camera, parts }, draw)` |
 
 `draw({ parts, words, label, arrow, show, ease, turn, closer })` builds everything once and returns `(controls, seconds, theme) => { … }`, which is called for every

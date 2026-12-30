@@ -5,7 +5,7 @@ import { splitSentences } from "../live/beats.js";
 import { doubtfulAbbreviations, unexplainedAbbreviations } from "./abbreviations.js";
 import { claimsWithoutSource, doubtfulClaims, inventedWithoutNote, unknownSources } from "./claims.js";
 import { lookInChrome } from "./look-in-chrome.js";
-import { brokenScene, notInScene, samePictures } from "./pictures.js";
+import { brokenScene, cutOffPictures, notInScene, samePictures } from "./pictures.js";
 import { textsOfLesson } from "./texts-of-lesson.js";
 
 const USUALLY_MOST_STEPS = 7;
@@ -55,7 +55,7 @@ function unreadable(lesson) {
 
 const RULES = [
   unknownFocus, unknownControls, longSentences, missingSources, unknownSources, unexplainedAbbreviations, claimsWithoutSource,
-  inventedWithoutNote, brokenScene, notInScene, samePictures,
+  inventedWithoutNote, brokenScene, notInScene, samePictures, cutOffPictures,
 ];
 const QUESTIONS = [unusuallyManySteps, doubtfulClaims, doubtfulAbbreviations];
 

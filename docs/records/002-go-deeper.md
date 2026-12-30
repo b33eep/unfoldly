@@ -64,10 +64,17 @@ Option 3. Depth comes at once as a fuller answer, and as a chapter where the pic
 
 ### Story 2: Nothing is cut off on a phone
 
-**Status:** Pending
+**Status:** Done
 
-- [ ] A scene with a wide frame shows its whole width on a phone. The engine stops zooming out at 0.45, and it is not edited.
-- [ ] `check` names a picture that does not fit into the page, for each size it looks at.
+- [x] A scene with a wide frame shows its whole width on a phone. The engine stops zooming out at 0.45, and it is not edited.
+- [x] `check` names a picture that does not fit into the page, for each size it looks at.
+
+**Implementation Notes:**
+- `src/drawing/engine.js` stands between a scene and the vendored engine and moves the limit of the zoom. So every scene gets it, also one that does not use the scene helper. Considered: a line in each scene.
+- The page leaves 3 % free around the frame, so that what exactly fills it does not touch the edge.
+- `check` reads the pixels of every sentence, in a wide window and on a phone in both themes. Something is cut off when it ends hard at an edge, or when it lies beyond it: for that each picture is drawn once more from twice as far. Considered: only how much the edge stands out. The faded skin of one lesson still differs by 48 of 255 there, the dark plate of another by 49.
+- It looks at one moment of each sentence. Where a moving thing gets to is left to the author.
+- Ten lessons made so far were checked with it. One has two places that are cut off: the lesson about headphones, whose pictures are in the README. It is not part of this repository and stays as it is.
 
 ### Story 3: One page holds several lessons
 

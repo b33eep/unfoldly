@@ -22,7 +22,8 @@ async function bundlePlayer(sceneFile) {
     entryPoints: [join(PLAYER, "player.js")],
     alias: {
       "lesson-scene": sceneFile,
-      "unfoldly/drawing": join(DRAWING_ENGINE, "src", "studio", "engine-a.ts"),
+      "unfoldly/drawing": join(ROOT, "src", "drawing", "engine.js"),
+      "unfoldly/vendored-engine": join(DRAWING_ENGINE, "src", "studio", "engine-a.ts"),
       "unfoldly/scene": join(ROOT, "src", "drawing", "scene.js"),
     },
     // A scene may live outside this folder and still draw with the same Three.js.

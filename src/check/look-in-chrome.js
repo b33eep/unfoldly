@@ -6,15 +6,20 @@ import { pathToFileURL } from "node:url";
 import { buildLesson } from "../build/build-lesson.js";
 import { openChrome } from "../chrome.js";
 import { loadLesson } from "../lesson.js";
-import { describeScene, drawAndCollectNewTexts, drawPicture, holdTimeAndChance, showStill, watchTextsInPicture } from "./in-page.js";
+import { describeScene, drawAndCollectNewTexts, drawPicture, holdTimeAndChance, showStillAndFindCutEdges, watchTextsInPicture } from "./in-page.js";
 
 const WIDE = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
-/** The ways a reader may see the page. The first one is used for everything that needs only one. */
+/**
+ * The ways a reader may see the page. The first one is used for everything that needs only one, and for a picture of each sentence.
+ * Those without `columns` have no pictures of their own. What is dark is cut off unseen in the dark, so a phone is looked at in both
+ * themes. In a wide window there is mostly room beside the picture, so its light look is content with the end of each step.
+ */
 const LOOKS = [
-  { name: "dark", theme: "dark", viewport: WIDE, columns: 2 },
-  { name: "light", theme: "light", viewport: WIDE, columns: 2 },
-  { name: "phone", theme: "dark", viewport: PHONE, columns: 4 },
+  { name: "dark", theme: "dark", viewport: WIDE, size: "in a wide window", columns: 2 },
+  { name: "light", theme: "light", viewport: WIDE, size: "in a wide window", columns: 2, isOnlyAtEnd: true },
+  { name: "phone", theme: "dark", viewport: PHONE, size: "on a phone", columns: 4 },
+  { name: "phone-light", theme: "light", viewport: PHONE, size: "on a phone" },
 ];
 const TABS = 4;
 // Long enough for everything in a scene to arrive where it belongs.
@@ -100,19 +105,21 @@ function jobsFor({ start, steps, asides }, address, picturesFolder) {
   const readTexts = (place, pictures) => inPage(place, LOOKS[0], (tab) => tab.evaluate(drawAndCollectNewTexts, pictures, FRAMES, FRAME_MS));
 
   /**
-   * Every sentence in the first look, and in each look the end. One page shows them one after the other: opening it takes the longest.
+   * In each look the end, and every sentence unless the look says otherwise. A sentence that is cut off leaves a picture in any look. One page shows them one after the other: opening it takes the longest.
    * After a scene has broken its page stands still, so the next picture needs a new one.
    */
   const shootTelling = (telling, i, beats, look) => inPage(placeOf(telling, i), look, async (tab, noteError) => {
     const name = `${telling}-${i + 1}`;
-    const spoken = look === LOOKS[0] ? beats.map((_, sentence) => ({ sentence, file: `${name}.sentence-${sentence + 1}.${look.name}.png` })) : [];
-    const files = [];
+    const spoken = look.isOnlyAtEnd ? [] : beats.map((_, sentence) => ({ sentence, file: `${name}.sentence-${sentence + 1}.${look.name}.png`, isWanted: look === LOOKS[0] }));
+    const files = [], cutOff = [];
     let isBroken = false;
-    for (const { sentence, file } of [...spoken, { file: `${name}.${look.name}.png` }]) {
+    for (const { sentence, file, isWanted } of [...spoken, { file: `${name}.${look.name}.png`, isWanted: Boolean(look.columns) }]) {
       try {
         if (isBroken) await openLesson(tab, address, look);
         isBroken = false;
-        await tab.evaluate(showStill, { [telling]: i, sentence }, FRAMES, FRAME_MS);
+        const edges = await tab.evaluate(showStillAndFindCutEdges, { [telling]: i, sentence }, FRAMES, FRAME_MS);
+        cutOff.push(...edges.map((edge) => ({ telling: `${telling} ${i + 1}`, sentence, size: look.size, edge })));
+        if (!isWanted && !edges.length) continue;
         await tab.screenshot({ path: join(picturesFolder, file) });
         files.push(join(picturesFolder, file));
       } catch (error) {
@@ -120,12 +127,12 @@ function jobsFor({ start, steps, asides }, address, picturesFolder) {
         noteError(error);
       }
     }
-    return files;
+    return { files, cutOff };
   });
 
   return {
     scene: [inPage("scene", LOOKS[0], (tab) => tab.evaluate(describeScene))],
-    pictureFiles: LOOKS.flatMap((look) => [
+    shots: LOOKS.flatMap((look) => [
       ...steps.map((beats, i) => shootTelling("step", i, beats, look)),
       ...asides.map(({ beats }, i) => shootTelling("aside", i, beats, look)),
     ]),
@@ -151,6 +158,12 @@ function textsByPlace({ steps }, [alongSteps = []], alongAsides) {
   return [...perStep, ...alongAsides.map((texts = [], aside) => ({ aside, texts: texts.slice(1).flat() }))];
 }
 
+/** The jobs go through the whole lesson once for each look. */
+function inOrderOfLesson(shots, { steps, asides }) {
+  const tellings = steps.length + asides.length;
+  return Array.from({ length: tellings }, (_, telling) => LOOKS.map((_look, i) => shots[i * tellings + telling])).flat();
+}
+
 /** Joins pictures on one sheet, so that they can be compared at a glance. */
 async function joinPictures(browser, files, { sheet, columns, picturesFolder, pageFolder }) {
   const path = join(picturesFolder, `${sheet}.png`);
@@ -167,7 +180,7 @@ async function joinPictures(browser, files, { sheet, columns, picturesFolder, pa
 /**
  * Puts pictures into the folder, in place of everything that was in it: every step and aside in dark, light and on a phone, every
  * sentence as it is being spoken, and an overview of each kind. Returns what Chrome saw: those files as
- * `pictures`, the picture each step ends with as `images`, the texts in the pictures by step and aside, what the scene
+ * `pictures`, the picture each step ends with as `images`, where a picture is `cutOff` at an edge of the page and in which size, the texts in the pictures by step and aside, what the scene
  * says about itself, and the errors with their places.
  */
 export async function lookInChrome(lessonFile, { picturesFolder }) {
@@ -182,18 +195,20 @@ export async function lookInChrome(lessonFile, { picturesFolder }) {
 
     browser = await openChrome();
     const seen = await runJobs(browser, jobsFor(lesson, pathToFileURL(page).href, picturesFolder));
-    const taken = seen.pictureFiles.filter(Boolean).flat();
+    const shots = seen.shots.filter(Boolean);
+    const taken = shots.flatMap((shot) => shot.files);
     const isOfSentence = (file) => file.includes(".sentence-");
     const sentenceFiles = taken.filter(isOfSentence), files = taken.filter((file) => !isOfSentence(file));
     const sheets = [
-      ...LOOKS.map(({ name, columns }) => ({ sheet: `overview.${name}`, columns, shown: files.filter((file) => file.endsWith(`.${name}.png`)) })),
-      { sheet: `sentences.${LOOKS[0].name}`, columns: 3, shown: sentenceFiles },
+      ...LOOKS.filter(({ columns }) => columns).map(({ name, columns }) => ({ sheet: `overview.${name}`, columns, shown: files.filter((file) => file.endsWith(`.${name}.png`)) })),
+      { sheet: `sentences.${LOOKS[0].name}`, columns: 3, shown: sentenceFiles.filter((file) => file.endsWith(`.${LOOKS[0].name}.png`)) },
     ].filter(({ shown }) => shown.length);
     const overviews = await Promise.all(sheets.map(({ shown, ...sheet }) => joinPictures(browser, shown, { ...sheet, picturesFolder, pageFolder })));
     return {
       errors: errorsByPlace(seen.errors, lesson),
       scene: seen.scene[0],
       images: seen.images,
+      cutOff: inOrderOfLesson(seen.shots, lesson).flatMap((shot) => shot?.cutOff ?? []),
       pictures: [...files, ...sentenceFiles, ...overviews],
       textsInPictures: textsByPlace(lesson, seen.textsAlongSteps, seen.textsAlongAsides),
     };

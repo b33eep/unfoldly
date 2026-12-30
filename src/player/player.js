@@ -45,11 +45,14 @@ function pictureBefore(index) {
   return Object.assign({ ...lesson.start }, ...lesson.steps.slice(0, index).flat().map((beat) => beat.show));
 }
 
+// What reaches the end of its frame shall not touch the edge of the page.
+const FILLED = 0.97;
+
 function fitPicture() {
   const { clientWidth, clientHeight } = el.stage;
   if (!clientHeight) return;
   const visibleWidth = (frame.visibleHeight * clientWidth) / clientHeight;
-  scene.setCamera("hero", Math.min(frame.visibleHeight / frame.height, visibleWidth / frame.width));
+  scene.setCamera("hero", FILLED * Math.min(frame.visibleHeight / frame.height, visibleWidth / frame.width));
   scene.resize();
 }
 

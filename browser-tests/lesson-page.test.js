@@ -363,6 +363,25 @@ describe("the page of a lesson", { concurrency: 6, timeout: 90000 }, () => {
     await ended;
   });
 
+  test("a wide picture shows its whole width on a tall and narrow phone", () => browserPage(offline, async ({ page, until, shoot }) => {
+    // Step 3 fills the picture from side to side.
+    await page.evaluate(() => document.querySelectorAll("#progress button")[2].click());
+    await until(isTalking);
+    await rest(1500);
+    await shoot("narrow-and-tall");
+    const drawnAtTheSides = await page.evaluate(() => {
+      const { scene, state } = globalThis.unfoldly;
+      const picture = document.getElementById("picture");
+      const copy = Object.assign(document.createElement("canvas"), { width: picture.width, height: picture.height });
+      const context = copy.getContext("2d");
+      scene.update(0, state().sim);
+      context.drawImage(picture, 0, 0);
+      const colours = (x) => new Set(new Uint32Array(context.getImageData(x, 0, 1, copy.height).data.buffer));
+      return [0, copy.width - 1].filter((x) => colours(x).size > 1);
+    });
+    assert.deepEqual(drawnAtTheSides, []);
+  }, { viewport: { width: 320, height: 1000 } }));
+
   test("everything fits on a narrow screen", async () => {
     const { address, ended } = await lesson.openSession();
     await browserPage(address, async ({ page, until, shoot }) => {

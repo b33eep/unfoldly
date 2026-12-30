@@ -7,6 +7,7 @@ import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { checkLesson } from "../src/check/check-lesson.js";
 import { brokenCopy } from "../test/fixtures/broken-copy.js";
+import { problemsOfScene } from "./small-scene.js";
 
 const CLI = fileURLToPath(new URL("../src/cli.js", import.meta.url));
 const lessonFile = (language) => fileURLToPath(new URL(`../lessons/ontology/${language}.mjs`, import.meta.url));
@@ -144,6 +145,52 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 180000 },
       assert.ok(phone.readUInt32BE(PNG_WIDTH_OFFSET) < phone.readUInt32BE(PNG_HEIGHT_OFFSET), "the phone is held upright");
     });
   }
+
+  test("a picture that does not fit into the page is named for each size", async () => {
+    const withFrame = async (change) => {
+      const lesson = await brokenCopy((copy) => { copy.scene = "./scene.mjs"; }, { folder });
+      await writeFile(join(dirname(lesson), "scene.mjs"), `import * as ontology from ${JSON.stringify(fileURLToPath(new URL("../lessons/ontology/scene.mjs", import.meta.url)))};
+        export const { controls, mount } = ontology;
+        export const frame = { ...ontology.frame, ${change} };`);
+      const { problems } = await checkLesson(lesson, { outFolder: await mkdtemp(join(folder, "out-")) });
+      return problems.map(({ place, message }) => `${place}: ${message}`);
+    };
+    const [tooNarrow, tooLow] = await Promise.all([withFrame("width: 9"), withFrame("height: 6.2")]);
+    const WHAT_TO_DO = "Make the frame of the scene larger, move things inwards, or let them fade out.";
+    assert.deepEqual(tooNarrow, [`step 1, picture: It is cut off on a phone, at the left and right edges, also in step 2, step 3, step 4, step 5, step 6, aside 1, aside 2. ${WHAT_TO_DO}`]);
+    // The first picture has nothing at the top yet.
+    assert.deepEqual(tooLow, [
+      `step 1, picture: It is cut off in a wide window, at the bottom edge. ${WHAT_TO_DO}`,
+      `step 2, picture: It is cut off in a wide window, at the top and bottom edges, also in step 3, step 4, step 5, step 6, aside 1, aside 2. ${WHAT_TO_DO}`,
+    ]);
+  });
+
+  // On a phone this frame fills the page from side to side, and in a wide window there is room beside it.
+  const PHONE_WIDE = { visibleHeight: 8, width: 14, height: 8 };
+  const showIn = (views) => [[{ text: "This is a thing." }], views.map((view) => ({ text: "Here is more.", show: { view } }))];
+  const cutOnAPhone = (place, edges) => `${place}: It is cut off on a phone, at the ${edges}. Make the frame of the scene larger, move things inwards, or let them fade out.`;
+
+  test("what ends hard at the edge is cut off, also when it is dark and there for one sentence, and what fades out is not", async () => {
+    assert.deepEqual(await problemsOfScene(`({ parts }) => {
+      const plate = (color) => new THREE.Mesh(new THREE.BoxGeometry(17, 1, 1), new THREE.MeshBasicMaterial({ color }));
+      const inDark = plate(0xd8d6d2), inLight = plate(0x101418);
+      const fading = new THREE.Mesh(new THREE.PlaneGeometry(15, 1, 2, 1), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true }));
+      const colours = Array.from({ length: 6 }, (_, i) => [1, 0.6, 0.4, i % 3 === 1 ? 1 : 0]).flat();
+      fading.geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 4));
+      const inFrame = new THREE.Mesh(new THREE.BoxGeometry(14, 1, 1), new THREE.MeshStandardMaterial());
+      inFrame.position.y = -2;
+      parts.thing.add(inFrame, inDark, inLight, fading);
+      return ({ view }) => { inDark.visible = view === 1; inLight.visible = view === 2; fading.visible = view === 3; };
+    }`, { frame: PHONE_WIDE, steps: showIn([1, 2, 3]) }), [cutOnAPhone("step 2, sentence 1", "left and right edges, also in step 2, sentence 2")]);
+  });
+
+  test("a name that lies beside the page is named, though nothing touches the edge", async () => {
+    assert.deepEqual(await problemsOfScene(`({ parts, label }) => {
+      const name = label("thing", "Name", { at: [8.2, 0, 0] });
+      parts.thing.add(cube());
+      return ({ view }) => name.show(view === 1);
+    }`, { frame: PHONE_WIDE }), [cutOnAPhone("step 2, picture", "right edge")]);
+  });
 
   test("a scene that breaks in one sentence leaves the pictures of the others", async () => {
     const lesson = await brokenCopy((copy) => { copy.scene = "./scene.mjs"; copy.steps[1][0].show = { view: 99 }; copy.steps[1][1].show = { view: 1 }; }, { folder });
