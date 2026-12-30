@@ -38,6 +38,43 @@ test("a control the lesson does not have is named, in a sentence and in the firs
   ]);
 });
 
+/** The ontology lesson, where step 1 ends with a sentence that hands its picture to the reader. */
+const withTrial = (trial, more = "") => `(lesson) => { lesson.steps[0].push({ text: "What comes next?", try: ${JSON.stringify(trial)} }); ${more} }`;
+
+test("what the reader can try is asked about, and is no problem", async () => {
+  const { problems, questions } = await check(withTrial({ control: "view", from: 0, to: 5, step: 1 }));
+  assert.deepEqual(problems, []);
+  assert.ok(questions.includes('step 1, sentence 4: The reader can change "view" by themselves. Do they find the answer that way, and would they understand less if they only watched it?'), questions.join("\n"));
+});
+
+test("what the reader can try needs a control, a range and a question", async () => {
+  assert.deepEqual(await problemsOf(withTrial({ control: "zoom", from: 0, to: 5 })), ['step 1, sentence 4: try names "zoom", which is not one of the controls.']);
+  assert.deepEqual(await problemsOf(withTrial({ control: "view", from: 0, to: 5 }, 'lesson.steps[0][3].text = "Look around."')), ["step 1, sentence 4: It hands a control to the reader and asks nothing. Trying has to answer a question."]);
+  for (const trial of [{ control: "view" }, { control: "view", from: 5, to: 0 }, { control: "view", from: "0", to: 5 }, { from: 0, to: 5 }, { control: "view", from: 0, to: 5, step: 0 }, { control: "view", from: 0, to: 5, step: 2 }, true]) {
+    assert.deepEqual(await problemsOf(withTrial(trial)), ["step 1, sentence 4: try has to be { control, from, to }: the name of a control and two numbers, the smaller one first. A step, if it has one, leads from one to the other in whole steps."], JSON.stringify(trial));
+  }
+});
+
+test("only the end of a step that has an answer after it hands over a control, so there is one at most", async () => {
+  const MISPLACED = "It hands a control to the reader. Only the last sentence of a step can do that, and only when another step follows that begins with the answer.";
+  assert.deepEqual(await problemsOf(withTrial({ control: "view", from: 0, to: 5 }, 'lesson.steps[0].push({ text: "And now?", try: { control: "links", from: 0, to: 2 } });')), [`step 1, sentence 4: ${MISPLACED}`]);
+  const shared = 'const trial = { control: "view", from: 0, to: 5 }; lesson.steps[0].push({ text: "And now?", try: trial }, { text: "And then?", try: trial });';
+  assert.deepEqual(await problemsOf(`(lesson) => { ${shared} }`), [`step 1, sentence 4: ${MISPLACED}`], "also when both are written once");
+  assert.deepEqual(await problemsOf('(lesson) => { lesson.steps.at(-1).push({ text: "Why?", try: { control: "view", from: 0, to: 5 } }); }'), [`step 6, sentence 4: ${MISPLACED}`]);
+  assert.deepEqual(await problemsOf('(lesson) => { lesson.asides[0].beats.push({ text: "Why?", try: { control: "view", from: 0, to: 5 } }); }'), [`aside 1, sentence 4: ${MISPLACED}`]);
+});
+
+test("the reader begins with what the picture shows at that moment", async () => {
+  assert.deepEqual(await problemsOf(withTrial({ control: "view", from: 1, to: 5 })), [
+    'step 1, sentence 4: The reader can set "view" from 1 to 5, and the picture has it at 0 there. Change the range, or the picture with show.',
+  ]);
+  assert.deepEqual(await problemsOf(withTrial({ control: "view", from: 1, to: 5 }, "lesson.steps[0][3].show = { view: 2 };")), []);
+  assert.deepEqual(await problemsOf(withTrial({ control: "view", from: 0, to: 0.7, step: 0.1 })), [], "a step may be a decimal");
+  assert.deepEqual(await problemsOf(withTrial({ control: "view", from: 0, to: 4, step: 2 }, "lesson.steps[0][3].show = { view: 1 };")), [
+    'step 1, sentence 4: The reader can set "view" from 0 to 4 in steps of 2, and the picture has it at 1 there. Change the range, or the picture with show.',
+  ]);
+});
+
 const words = (count) => Array.from({ length: count }, () => "Word").join(" ");
 
 test("a sentence may have 25 words, and one with more is named", async () => {

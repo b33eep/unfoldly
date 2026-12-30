@@ -10,7 +10,7 @@
 - **Say how one thing leads to the next.** "The data centres take three. So fewer are left for your computer, and those cost more." Short sentences that
   only stand beside each other ("New factories take years.") leave the thinking to the reader.
 - **A step is told** in two or three short sentences, counted by their full stops. A sentence has 25 words at most, better 12.
-- **At most 160 letters for a step.** That is three lines. A longer text takes the room from the picture, so the picture shrinks just where it has most
+- **At most 160 letters for a step**, spaces included. That is three lines. A longer text takes the room from the picture, so the picture shrinks just where it has most
   to show. The last step also carries the prepared questions: keep it short, two sentences if you can.
 - **Every step changes the picture.** The sentence says what the reader sees at that moment.
 - **Every abbreviation, symbol and technical word is explained in the sentence it first appears in, or left out.** Readers stop at the
@@ -34,6 +34,29 @@ questions an exam asks. Each has two or three sentences and changes the
 picture. Give every control in the `show` of its first sentence: a reader who has asked something before can open it from
 any step. What it changes is gone when the reader goes back. Take one that shows the idea from its other side, best with a control the steps have not used yet, and the "why" the lesson left out: after
 "what is inflation?" people ask why prices rise.
+
+## Let them try it, where trying shows more than watching
+
+A sentence can hand one control of the picture to the reader. A slider then stands below the text, and the picture follows. **Most lessons have none, and hardly one has two.** It is there for the understanding, never to
+have something to play with. It helps when all of this is true:
+
+- The answer lies in **how one thing depends on another**, and somewhere along the way something happens: a balance tips, two effects trade places, a limit is reached, a little more suddenly does a lot.
+- The reader can guess first, and many guess wrong.
+- They see the answer in the picture itself, without a number they would have to read off.
+
+Leave it out for a course of events, for the parts of a thing, for on and off (two pictures show that), for "more gives more", and for a value whose effect the picture only claims. When in doubt, leave it out: a sentence with its
+picture is quicker.
+
+```js
+{ text: "Move the block yourself: where can a small push lift the stone?", try: { control: "block", from: -3, to: 3 } }
+```
+
+- **The sentence says what to move and asks one question**, which the trying answers. It is the last one of its step.
+- **The next step begins with the answer**, in words and in the picture, for everybody who has not tried. That sentence also has the source of the rule behind it. So trying never stands in the last step, and a prepared question answers by itself instead.
+  A short lesson may get one step more for it, so that its end stays short.
+- `from` and `to` are the ends of what makes sense. The slider goes from left to right, so what it moves in the picture goes to the right as well, or gets more. The picture begins with one of them or a value in between that the slider can stand at, never with the answer. `step` is only for what comes in whole pieces, such as three gears, and has to lead from one end to the other.
+- When the reader goes on, the picture is the one of the lesson again.
+- How the scene draws it stands in `picture.md`.
 
 ## The lesson file
 
@@ -59,5 +82,6 @@ A sentence (`{ text, … }`) can have:
 - `show`: controls that change with this sentence. They stay until another sentence changes them, also into the next step.
 - `focus`: parts that are pointed out while it is spoken. The rest steps back. `null` ends it. Without `focus` the last one stays,
   within a step.
+- `try`: a control the reader can change, see above. Only for the last sentence of a step.
 - `spoken`: how the voice says it, only when the text alone is spoken wrongly.
 - `source`: see `facts.md`.

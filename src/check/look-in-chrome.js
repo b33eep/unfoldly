@@ -7,6 +7,8 @@ import { buildLesson } from "../build/build-lesson.js";
 import { openChrome } from "../chrome.js";
 import { loadLesson } from "../lesson.js";
 import { describeScene, drawAndCollectNewTexts, drawPicture, holdTimeAndChance, showStillAndFindCutEdges, watchTextsInPicture } from "./in-page.js";
+import { controlsAfter, tellingsOf } from "./tellings.js";
+import { endsOfTrial, trialOf, trialPictures } from "./trials.js";
 
 const WIDE = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
@@ -93,36 +95,54 @@ function errorsByPlace(errors, { steps, asides }) {
   });
 }
 
-/** The controls each telling ends with. */
-const controlsAfter = (before, beats) => Object.assign({ ...before }, ...beats.map(({ show }) => show));
-
-/** The controls after each sentence, for the steps one after the other. */
-function controlsAlong(before, beats) {
-  return beats.map((_, i) => controlsAfter(before, beats.slice(0, i + 1)));
+/** The controls after each sentence, and at both ends of what the reader can try at the end. */
+function controlsAlong({ beats, before }) {
+  const atEnd = controlsAfter(before, beats);
+  return [...beats.map((_, i) => controlsAfter(before, beats.slice(0, i + 1))), ...endsOfTrial({ beats, before }).map(({ change }) => ({ ...atEnd, ...change }))];
 }
 
 /** Everything there is to do in Chrome, by what comes out of it. */
-function jobsFor({ start, steps, asides }, address, picturesFolder) {
+function jobsFor(lesson, address, picturesFolder) {
   const inPage = (place, look, use) => ({ place, run: async (tab, noteError) => ((await openLesson(tab, address, look)) ? use(tab, noteError) : undefined) });
-  const beforeStep = steps.map((_, i) => controlsAfter(start, steps.slice(0, i).flat()));
-  const atEnd = controlsAfter(start, steps.flat());
+  const tellings = tellingsOf(lesson);
+  const steps = tellings.filter(({ kind }) => kind === "step"), asides = tellings.filter(({ kind }) => kind === "aside");
+  const draw = (place, controls) => inPage(place, LOOKS[0], (tab) => tab.evaluate(drawPicture, controls, FRAMES, FRAME_MS));
   const readTexts = (place, pictures) => inPage(place, LOOKS[0], (tab) => tab.evaluate(drawAndCollectNewTexts, pictures, FRAMES, FRAME_MS));
 
+  /** Draws what the reader can make of the picture. Each on a page of its own, so that what moves by itself has moved equally far. */
+  const drawTrial = (telling) => {
+    const { kind, index, beats } = telling;
+    const { from, between, to } = trialPictures(telling);
+    const pictures = [from, ...between, to].map((controls) => draw(placeOf(kind, index), controls));
+    return {
+      place: placeOf(kind, index),
+      run: async (tab) => {
+        const images = [];
+        for (const picture of pictures) images.push(await picture.run(tab));
+        return { place: `${kind} ${index + 1}, sentence ${beats.length}`, control: trialOf(beats).control, images };
+      },
+    };
+  };
+
   /**
-   * In each look the end, and every sentence unless the look says otherwise. A sentence that is cut off leaves a picture in any look. One page shows them one after the other: opening it takes the longest.
+   * In each look the end, and every sentence unless the look says otherwise, with what the reader can set there. A sentence that is cut off leaves a picture in any look. One page shows them one after the other: opening it takes the longest.
    * After a scene has broken its page stands still, so the next picture needs a new one.
    */
-  const shootTelling = (telling, i, beats, look) => inPage(placeOf(telling, i), look, async (tab, noteError) => {
-    const name = `${telling}-${i + 1}`;
-    const spoken = look.isOnlyAtEnd ? [] : beats.map((_, sentence) => ({ sentence, file: `${name}.sentence-${sentence + 1}.${look.name}.png`, isWanted: look === LOOKS[0] }));
+  const shootTelling = (telling, look) => inPage(placeOf(telling.kind, telling.index), look, async (tab, noteError) => {
+    const { kind, index, beats } = telling;
+    const name = `${kind}-${index + 1}`;
+    const inSentence = (sentence, { end, change, inWords } = {}) => (
+      { sentence, change, tried: inWords, file: `${name}.sentence-${sentence + 1}${end ? `.try-${end}` : ""}.${look.name}.png`, isWanted: look === LOOKS[0] }
+    );
+    const spoken = look.isOnlyAtEnd ? [] : [...beats.map((_, sentence) => inSentence(sentence)), ...endsOfTrial(telling).map((end) => inSentence(beats.length - 1, end))];
     const files = [], cutOff = [];
     let isBroken = false;
-    for (const { sentence, file, isWanted } of [...spoken, { file: `${name}.${look.name}.png`, isWanted: Boolean(look.columns) }]) {
+    for (const { sentence, change, tried, file, isWanted } of [...spoken, { file: `${name}.${look.name}.png`, isWanted: Boolean(look.columns) }]) {
       try {
         if (isBroken) await openLesson(tab, address, look);
         isBroken = false;
-        const edges = await tab.evaluate(showStillAndFindCutEdges, { [telling]: i, sentence }, FRAMES, FRAME_MS);
-        cutOff.push(...edges.map((edge) => ({ telling: `${telling} ${i + 1}`, sentence, size: look.size, edge })));
+        const edges = await tab.evaluate(showStillAndFindCutEdges, { [kind]: index, sentence, change }, FRAMES, FRAME_MS);
+        cutOff.push(...edges.map((edge) => ({ telling: `${kind} ${index + 1}`, sentence, tried, size: look.size, edge })));
         if (!isWanted && !edges.length) continue;
         await tab.screenshot({ path: join(picturesFolder, file) });
         files.push(join(picturesFolder, file));
@@ -136,14 +156,12 @@ function jobsFor({ start, steps, asides }, address, picturesFolder) {
 
   return {
     scene: [inPage("scene", LOOKS[0], (tab) => tab.evaluate(describeScene))],
-    shots: LOOKS.flatMap((look) => [
-      ...steps.map((beats, i) => shootTelling("step", i, beats, look)),
-      ...asides.map(({ beats }, i) => shootTelling("aside", i, beats, look)),
-    ]),
-    images: steps.map((beats, i) => inPage(placeOf("step", i), LOOKS[0], (tab) => tab.evaluate(drawPicture, controlsAfter(beforeStep[i], beats), FRAMES, FRAME_MS))),
-    textsAlongSteps: [readTexts("scene", steps.flatMap((beats, i) => controlsAlong(beforeStep[i], beats)))],
+    shots: LOOKS.flatMap((look) => tellings.map((telling) => shootTelling(telling, look))),
+    images: steps.map(({ index, beats, before }) => draw(placeOf("step", index), controlsAfter(before, beats))),
+    trials: tellings.filter(({ beats }) => trialOf(beats)).map(drawTrial),
+    textsAlongSteps: [readTexts("scene", steps.flatMap(controlsAlong))],
     // Asides can be opened in any order, so each is compared with the last step only.
-    textsAlongAsides: asides.map(({ beats }, i) => readTexts(placeOf("aside", i), [atEnd, ...controlsAlong(atEnd, beats)])),
+    textsAlongAsides: asides.map((aside) => readTexts(placeOf("aside", aside.index), [aside.before, ...controlsAlong(aside)])),
   };
 }
 
@@ -154,10 +172,11 @@ async function runJobs(browser, jobs) {
 }
 
 /** Joins the texts of all sentences of a step, or of an aside. */
-function textsByPlace({ steps }, [alongSteps = []], alongAsides) {
-  const perStep = steps.map((beats, step) => {
-    const from = steps.slice(0, step).flat().length;
-    return { step, texts: alongSteps.slice(from, from + beats.length).flat() };
+function textsByPlace(lesson, [alongSteps = []], alongAsides) {
+  let taken = 0;
+  const perStep = tellingsOf(lesson).filter(({ kind }) => kind === "step").map((telling) => {
+    const { length } = controlsAlong(telling);
+    return { step: telling.index, texts: alongSteps.slice(taken, (taken += length)).flat() };
   });
   return [...perStep, ...alongAsides.map((texts = [], aside) => ({ aside, texts: texts.slice(1).flat() }))];
 }
@@ -192,7 +211,7 @@ async function joinPictures(browser, files, { sheet, columns, picturesFolder, pa
 /**
  * Puts pictures into the folder, in place of everything that was in it: every step and aside in dark, light and on a phone, every
  * sentence as it is being spoken, and an overview of each kind. Returns what Chrome saw: those files as
- * `pictures`, the picture each step ends with as `images`, where a picture is `cutOff` at an edge of the page and in which size, the texts in the pictures by step and aside, what the scene
+ * `pictures`, the picture each step ends with as `images`, those the reader can make at each of the `trials`, where a picture is `cutOff` at an edge of the page and in which size, the texts in the pictures by step and aside, what the scene
  * says about itself, and the errors with their places.
  */
 export async function lookInChrome(lessonFile, { picturesFolder }) {
@@ -222,6 +241,7 @@ export async function lookInChrome(lessonFile, { picturesFolder }) {
       errors: errorsByPlace(seen.errors, lesson),
       scene: seen.scene[0],
       images: seen.images,
+      trials: seen.trials.filter(Boolean),
       cutOff: inOrderOfLesson(seen.shots, lesson).flatMap((shot) => shot?.cutOff ?? []),
       pictures: [...files, ...sentenceFiles, ...overviews],
       textsInPictures: textsByPlace(lesson, seen.textsAlongSteps, seen.textsAlongAsides),

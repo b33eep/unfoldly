@@ -199,6 +199,38 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 180000 },
     }`, { frame: PHONE_WIDE }), [cutOnAPhone("step 2, picture", "right edge")]);
   });
 
+  const letTry = (text, trial) => [[{ text: "This is a thing." }], [{ text: "Here is more.", show: { view: 1 } }, { text, try: { control: "size", from: 1, to: 3, ...trial } }], [{ text: "That is it.", show: { view: 2 } }]];
+
+  test("what the reader can try has to change the picture", async () => {
+    const scene = (whatFollows) => `({ parts }) => {
+      const thing = cube();
+      parts.thing.add(thing);
+      return ({ view, size }) => { thing.position.x = view; ${whatFollows} };
+    }`;
+    assert.deepEqual(await problemsOfScene(scene(""), { steps: letTry("How large is it?") }), ['step 2, sentence 2: Whatever the reader sets "size" to, the picture stays the same.']);
+    assert.deepEqual(await problemsOfScene(scene("thing.rotation.x = size * 2 * Math.PI;"), { steps: letTry("How large is it?") }), [], "it may look the same at both ends and in the middle");
+  });
+
+  test("the picture is looked at with the control at both ends, also for what is written there and where it is cut off", async () => {
+    assert.deepEqual(await problemsOfScene(`({ parts, label }) => {
+      const thing = cube();
+      parts.thing.add(thing);
+      const name = label("thing", "GPU", { at: [0, 2, 0] });
+      return ({ view, size }) => { thing.position.x = view; thing.scale.x = size === 3 ? 20 : 1; name.show(size === 3); };
+    }`, { frame: PHONE_WIDE, steps: letTry("How large is it?") }), [
+      'step 2, picture: "GPU" is not explained. Say what it means when it first appears, and put those words under abbreviations.',
+      cutOnAPhone("step 2, sentence 2 with size at 3", "left and right edges"),
+    ]);
+  });
+
+  test("a lesson with something to try passes, and there is a picture of what the reader can make of it", async () => {
+    const out = await mkdtemp(join(folder, "out-"));
+    const { failed, printed } = await check(fileURLToPath(new URL("../test/fixtures/trial-lesson/en.mjs", import.meta.url)), "--out", out);
+    assert.equal(failed, false, printed);
+    const files = (await readdir(join(out, "trial.en.pictures"))).filter((file) => file.startsWith("step-1.sentence-2"));
+    assert.deepEqual(files.sort(), ["step-1.sentence-2.dark.png", "step-1.sentence-2.try-to.dark.png"], "it begins at the other end");
+  });
+
   test("a scene that breaks in one sentence leaves the pictures of the others", async () => {
     const lesson = await brokenCopy((copy) => { copy.scene = "./scene.mjs"; copy.steps[1][0].show = { view: 99 }; copy.steps[1][1].show = { view: 1 }; }, { folder });
     await writeFile(join(dirname(lesson), "scene.mjs"), `import * as ontology from ${JSON.stringify(fileURLToPath(new URL("../lessons/ontology/scene.mjs", import.meta.url)))};

@@ -2,7 +2,7 @@
 
 Ask how something works, and watch it explained. A Claude Code plugin: one command turns a topic into a calm page with one growing picture, a voice and a place to ask.
 
-- **Plan and decisions:** `docs/records/001-unfoldly.md` for what exists, `docs/records/002-go-deeper.md` for what is being built. Read both before any work.
+- **Plan and decisions:** `docs/records/001-unfoldly.md` for the first version, `docs/records/002-go-deeper.md` for detail, chapters and trying things out. Read both before any work.
 - **Tech Stack:** JavaScript (ES modules, Node 24), HTML, CSS, Three.js, esbuild
 - **Language of the repository:** English. Lessons are in the language of the reader.
 - **Before every command:** use Node 24 (`.nvmrc`), for example `nvm use`.
@@ -61,4 +61,4 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | 4 The check knows chapters | Done |
 | 5 A chapter arrives while the page is open | Done |
 | 6 The command makes chapters | Done |
-| 8 The reader can try it out | Pending |
+| 8 The reader can try it out | Done |

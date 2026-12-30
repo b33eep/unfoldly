@@ -7,25 +7,23 @@ import { doubtfulAbbreviations, unexplainedAbbreviations } from "./abbreviations
 import { claimsWithoutSource, doubtfulClaims, inventedWithoutNote, unknownSources } from "./claims.js";
 import { lookInChrome } from "./look-in-chrome.js";
 import { brokenScene, cutOffPictures, notInScene, samePictures } from "./pictures.js";
+import { placedBeats } from "./tellings.js";
 import { textsOfLesson } from "./texts-of-lesson.js";
+import { misplacedTrials, trialsOutOfRange, trialsToJudge, trialsWithoutEffect, trialsWithoutQuestion, unreadableTrials } from "./trials.js";
 
 const USUALLY_MOST_STEPS = 7;
 const USUALLY_MOST_CHAPTERS = 5;
 const MOST_WORDS = 25;
 const WORDS_TO_RECOGNIZE = 6;
 
-function placedBeats({ steps, asides }) {
-  const placed = (name) => (beats, i) => beats.map((beat, j) => ({ ...beat, place: `${name} ${i + 1}, sentence ${j + 1}` }));
-  return [...steps.flatMap(placed("step")), ...asides.map(({ beats }) => beats).flatMap(placed("aside"))];
-}
-
 const unknownFocus = ({ lesson }) => placedBeats(lesson).flatMap(({ focus, place }) =>
   (focus ?? []).filter((part) => !Object.hasOwn(lesson.parts, part))
     .map((part) => ({ place, message: `focus names "${part}", which is not one of the parts.` })));
 
-const unknownControls = ({ lesson }) => [{ show: lesson.start, place: "start" }, ...placedBeats(lesson)].flatMap(({ show, place }) =>
-  Object.keys(show ?? {}).filter((control) => !Object.hasOwn(lesson.controls, control))
-    .map((control) => ({ place, message: `show sets "${control}", which is not one of the controls.` })));
+const unknownControls = ({ lesson }) => [{ show: lesson.start, place: "start" }, ...placedBeats(lesson)].flatMap(({ show, try: trial, place }) =>
+  [...Object.keys(show ?? {}).map((control) => ({ control, by: "show sets" })), ...(trial ? [{ control: trial.control, by: "try names" }] : [])]
+    .filter(({ control }) => !Object.hasOwn(lesson.controls, control))
+    .map(({ control, by }) => ({ place, message: `${by} "${control}", which is not one of the controls.` })));
 
 const unusuallyManySteps = ({ lesson: { steps } }) => (steps.length > USUALLY_MOST_STEPS
   ? [{ place: "steps", message: `There are ${steps.length}, and usually ${USUALLY_MOST_STEPS} are the most. Is the picture still calm at the end, and does each step belong to the same topic?` }] : []);
@@ -64,14 +62,15 @@ function unreadable(lesson) {
       ...(isText(text) ? [] : [{ place, message: "It has no text." }]),
       ...(focus === undefined || focus === null || Array.isArray(focus) ? [] : [{ place, message: "focus has to be a list of parts." }]),
     ]),
+    ...unreadableTrials(lesson),
   ];
 }
 
 const RULES = [
   unknownFocus, unknownControls, longSentences, missingSources, unknownSources, unexplainedAbbreviations, claimsWithoutSource,
-  inventedWithoutNote, brokenScene, notInScene, samePictures, cutOffPictures,
+  inventedWithoutNote, misplacedTrials, trialsWithoutQuestion, trialsOutOfRange, brokenScene, notInScene, samePictures, trialsWithoutEffect, cutOffPictures,
 ];
-const QUESTIONS = [unusuallyManySteps, unusuallyManyChapters, doubtfulClaims, doubtfulAbbreviations];
+const QUESTIONS = [unusuallyManySteps, unusuallyManyChapters, doubtfulClaims, doubtfulAbbreviations, trialsToJudge];
 
 async function checkAlone(lessonFile, { lesson, language }, { outFolder, look }) {
   const gaps = unreadable(lesson);

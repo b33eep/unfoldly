@@ -30,7 +30,7 @@ const inWords = new Intl.ListFormat("en");
 function cutPictures(cuts) {
   const isAtEndToo = ({ telling, edge }) => cuts.some((cut) => cut.telling === telling && cut.edge === edge && cut.sentence === undefined);
   const placed = cuts.filter((cut) => cut.sentence === undefined || !isAtEndToo(cut))
-    .map(({ telling, sentence, edge }) => ({ edge, telling, place: sentence === undefined ? telling : `${telling}, sentence ${sentence + 1}` }));
+    .map(({ telling, sentence, tried, edge }) => ({ edge, telling, place: sentence === undefined ? telling : `${telling}, sentence ${sentence + 1}${tried ? ` with ${tried}` : ""}` }));
   return Map.groupBy(placed, ({ place }) => place).entries().map(([place, ofPlace]) => ({
     place, isEnd: place === ofPlace[0].telling, edges: EDGES.filter((edge) => ofPlace.some((cut) => cut.edge === edge)),
   })).toArray();

@@ -4,13 +4,14 @@ import { readOverview, runScenesOf } from "./page-data.js";
 import { ICON } from "./icons.js";
 import { fillSourcesPanel } from "./sources-panel.js";
 import { createTelling } from "./telling.js";
+import { createTrial } from "./trial.js";
 
 const VOICE_MEMORY = "unfoldly-voice";
 
 const overview = readOverview(document);
 const { texts, voices, credits } = overview;
 const el = Object.fromEntries(
-  ["picture", "stage", "text", "ask", "question", "suggestions", "next", "progress", "again", "pause", "sound", "voice", "mic", "more", "panel", "intro", "title", "start"]
+  ["picture", "stage", "text", "trial", "ask", "question", "suggestions", "next", "progress", "again", "pause", "sound", "voice", "mic", "more", "panel", "intro", "title", "start"]
     .map((id) => [id, document.getElementById(id)]),
 );
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
@@ -24,10 +25,11 @@ let { chapters } = overview;
 let arrived = []; // The new chapters the reader has neither opened nor passed by going on in the overview.
 let leftOverviewAt = null; // Where the reader was when they opened a chapter.
 let step = 0;
-let aside = null; // While something beside the lesson is shown: the picture the lesson was left with.
+let aside = null; // While something beside the lesson is shown: the `picture` the lesson was left with, and what it had `told`.
 let voice = rememberedVoice() ?? voices[0];
 
-const telling = createTelling({ text: el.text, setFocus: (parts) => scene.setFocus(parts), voice, onStatus: followStatus });
+const trial = createTrial({ slider: el.trial, onTry: (change) => telling.tryOut(change) });
+const telling = createTelling({ text: el.text, setFocus: (parts) => scene.setFocus(parts), trial, voice, onStatus: followStatus });
 const isChapter = () => lesson !== overview;
 const isLast = () => step === lesson.steps.length - 1;
 
@@ -90,18 +92,18 @@ function goTo(index) {
   showStep(index);
 }
 
-/** Shows a step, or an aside after the last step, the way it stands once it has been told, or at one of its sentences. */
-function showStill({ step: index = lesson.steps.length - 1, aside: number, sentence }) {
+/** Shows a step, or an aside after the last step, the way it stands once it has been told, or at one of its sentences, with what the reader may `change` there. */
+function showStill({ step: index = lesson.steps.length - 1, aside: number, sentence, change }) {
   openStage();
   markStep(index);
   if (number === undefined) {
-    telling.showStill(lesson.steps[index], pictureBefore(index), sentence);
+    telling.showStill(lesson.steps[index], pictureBefore(index), { sentence, change });
     return;
   }
-  aside = pictureBefore(lesson.steps.length);
+  aside = { picture: pictureBefore(lesson.steps.length) };
   lesson.asides[number].told = true;
   labelNext();
-  telling.showStill(lesson.asides[number].beats, aside, sentence);
+  telling.showStill(lesson.asides[number].beats, aside.picture, { sentence, change });
 }
 
 function labelNext() {
@@ -111,7 +113,9 @@ function labelNext() {
 }
 
 function goOn() {
-  if (aside) showStep(step);
+  // Who was trying something goes on where they were. Everybody else hears the step again.
+  if (aside?.told?.change) goBackTo({ step, aside: null, told: aside.told });
+  else if (aside) showStep(step);
   else if (!isLast()) goTo(step + 1);
   else if (isChapter()) location.hash = "";
   else goTo(0);
@@ -170,23 +174,27 @@ async function addChapters() {
 }
 
 function enterAside() {
-  aside ??= telling.picture();
+  aside ??= { picture: telling.pictureAsTold(), told: telling.told() };
   labelNext();
 }
 
 /** What an aside changes in the picture holds for that aside only. The next one starts from the lesson again. */
 function tellAside(beats) {
   enterAside();
-  telling.tell(beats, aside);
+  telling.tell(beats, aside.picture);
 }
 
 const withoutPicture = (beats) => beats.map((beat) => ({ ...beat, show: undefined, focus: undefined }));
 
-/** An answer without a picture of its own talks about the one the reader sees. What it changes there means another lesson if the reader has left the one it belongs to. */
+/**
+ * An answer without a picture of its own talks about the one the reader sees. What it changes there means another lesson if the reader has left the one it belongs to.
+ * It hands nothing over to try, because nobody has checked that.
+ */
 function tellAnswer(answer) {
-  const beats = answer.lesson === lesson.id ? answer.beats : withoutPicture(answer.beats);
+  const told = answer.beats.map((beat) => ({ ...beat, try: undefined }));
+  const beats = answer.lesson === lesson.id ? told : withoutPicture(told);
   enterAside();
-  telling.tell(beats, beats.some((beat) => beat.show) ? aside : telling.picture());
+  telling.tell(beats, beats.some((beat) => beat.show) ? aside.picture : telling.picture());
 }
 
 function showQuestion(question) {
@@ -272,6 +280,7 @@ function handleKey(event) {
     el.question.blur();
     return;
   }
+  if (event.target === el.trial && event.key.startsWith("Arrow")) return;
   const isTyping = event.target === el.question || event.metaKey || event.ctrlKey || event.altKey;
   if (isTyping || document.body.classList.contains("waiting")) return;
   // On a button the space bar presses that button.
@@ -337,7 +346,7 @@ function goBackTo(place) {
   markStep(place.step);
   aside = place.aside;
   labelNext();
-  telling.showStill(place.told.beats, place.told.picture);
+  telling.showStill(place.told.beats, place.told.picture, { change: place.told.change });
 }
 
 // First of all: when its scene breaks, nothing on the page shall react any more.

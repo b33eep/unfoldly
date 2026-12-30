@@ -20,7 +20,7 @@ It ends with one line of JSON:
 | `question` | what the reader typed or said. Spoken questions can contain words that were heard wrongly |
 | `lesson`, `title` | which lesson they are in: the one you opened, or one of its chapters |
 | `step`, `sentence` | the step they are at, and the text they had before them: of the step, of a prepared question or of your last answer |
-| `show` | the controls of the picture they see |
+| `show` | the controls of the picture they see. When the last sentence lets them try something, this is what they have set |
 | `parts`, `controls` | what can be pointed out, and what can be changed, with the meaning of each value |
 | `closed: true` | the page was closed. Do not wait again. `open` has ended too, there is nothing to clean up. Chapters that are being made still go into the file, see `chapters.md` |
 
@@ -49,7 +49,7 @@ unfoldly send --beats '[{"text":"Then both sides are equally long.","show":{"vie
 - **The answer goes to the lesson of the question you took last.** So answer each one before you wait for the next.
 - **What an answer changes in the picture holds for that answer.** As soon as one sentence has a `show`, the first one needs it too, with every control: otherwise the answer begins with the
   picture of the lesson, not with the one the reader sees. Within an answer it works as in the lesson: `show` and `focus` stay until another sentence changes them, and `"focus":null` ends pointing out.
-  Without any `show` the reader keeps the picture they see.
+  Without any `show` the reader keeps the picture they see. A `try` belongs into a lesson only, an answer has none.
 - The reader knows only what the lesson has said up to `step`. If the answer needs a word from later on, explain it in the same sentence.
 - Nothing you know about the reader goes into an answer or into a search: others may be looking at the page. When their question names something of their own, answer it as a general case: "With old radiators …".
 - Use only the `parts` and `controls` that came with the question.

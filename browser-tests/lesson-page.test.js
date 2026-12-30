@@ -11,16 +11,18 @@ const PHONE = { viewport: { width: 390, height: 780, hasTouch: true, isMobile: t
 let lesson;
 let english;
 let deep;
+let trial;
 let offline;
 let silence;
 before(async () => {
-  [lesson, english, deep] = await Promise.all([
+  [lesson, english, deep, trial] = await Promise.all([
     prepareLesson("de"), prepareLesson("en"), prepareLesson("en", new URL("../test/fixtures/deep-lesson/en.mjs", import.meta.url)),
+    prepareLesson("en", new URL("../test/fixtures/trial-lesson/en.mjs", import.meta.url)),
   ]);
   offline = pathToFileURL(lesson.file).href;
   silence = await lesson.silence();
 });
-after(() => Promise.all([lesson?.remove(), english?.remove(), deep?.remove()]));
+after(() => Promise.all([lesson?.remove(), english?.remove(), deep?.remove(), trial?.remove()]));
 
 const isTalking = () => globalThis.unfoldly.state().at > 0;
 const isListening = () => globalThis.unfoldly.state().listening;
@@ -121,6 +123,79 @@ describe("the page of a lesson", { concurrency: 6, timeout: 90000 }, () => {
     const third = await state();
     assert.deepEqual([third.voice, third.paused, third.saying], ["eve", false, first.saying], "also when switched during a pause");
   }));
+
+  test("a sentence hands a control of the picture to the reader, until they go on", () => browserPage(pathToFileURL(trial.file).href, async ({ page, state, until, shoot }) => {
+    const isOffered = () => page.$eval("#trial", (slider) => slider.checkVisibility({ visibilityProperty: true }));
+    await until(isTalking);
+    assert.equal(await isOffered(), false, "not before its sentence");
+    const heightBefore = await page.$eval("#stage", (stage) => stage.clientHeight);
+    await until(isLastSentence);
+    assert.equal(await isOffered(), true);
+    assert.equal(await page.$eval("#stage", (stage) => stage.clientHeight), heightBefore, "the picture keeps its size");
+    assert.deepEqual(await page.$eval("#trial", ({ value, min, max }) => [value, min, max]), ["1", "1", "4"], "it begins as the picture is");
+    await until(isDone);
+
+    await page.focus("#trial");
+    await page.keyboard.press("ArrowRight");
+    assert.deepEqual([(await state()).sim.size, (await state()).step], [1.5, 0], "an arrow key moves it and not the lesson");
+    const { x, y, width, height } = await (await page.$("#trial")).boundingBox();
+    await page.mouse.click(x + width - 2, y + height / 2);
+    assert.deepEqual((await state()).sim, { size: 4, named: 1 });
+    await rest(800);
+    await shoot("trial");
+
+    await page.evaluate(() => { location.hash = "#chapter-inner"; });
+    await until(() => globalThis.unfoldly.state().lesson === "inner");
+    await page.goBack();
+    await until(() => globalThis.unfoldly.state().lesson === "trial");
+    assert.deepEqual([(await state()).sim.size, await page.$eval("#trial", (slider) => slider.value)], [4, "4"], "after a chapter it is as the reader left it");
+
+    await page.click("#next");
+    assert.deepEqual([(await state()).sim, await isOffered()], [{ size: 2, named: 0 }, false], "the picture is the one of the lesson again");
+  }));
+
+  test("in a chapter on a phone a finger moves the control, and everything fits below the picture", () => browserPage(`${pathToFileURL(trial.file).href}#chapter-inner`, async ({ page, state, until, shoot }) => {
+    await until(isDone);
+    const { x, y, width, height } = await (await page.$("#trial")).boundingBox();
+    assert.ok(height >= 44, "high enough for a finger");
+    await page.touchscreen.touchStart(x + 12, y + height / 2);
+    await page.touchscreen.touchMove(x + width / 2, y + height / 2);
+    await page.touchscreen.touchEnd();
+    assert.deepEqual([(await state()).lesson, (await state()).sim.size], ["inner", 2.5]);
+    await rest(800);
+    await shoot("narrow-trial");
+    const outside = await page.$$eval("#picture, #text, #trial, #next", (all) => all.filter((part) => {
+      const { left, top, right, bottom } = part.getBoundingClientRect();
+      return left < 0 || top < 0 || right > innerWidth || bottom > innerHeight;
+    }).map(({ id }) => id));
+    assert.deepEqual(outside, []);
+  }, PHONE));
+
+  test("a question carries what the reader has set, and an answer changes the picture only if it says so", async () => {
+    const { address, ended, command } = await trial.openSession();
+    await browserPage(address, async ({ page, state, until }) => {
+      await page.waitForSelector("#ask:not([hidden])");
+      await until(isDone);
+      await page.$eval("#trial", (slider) => { slider.value = 3; slider.dispatchEvent(new Event("input")); });
+      const waiting = command("wait");
+      await page.type("#question", "Why here?");
+      await page.keyboard.press("Enter");
+      const asked = JSON.parse(await waiting);
+      assert.deepEqual([asked.show, asked.sentence], [{ size: 3, named: 1 }, "This is a small block with a name. Make it larger: when does it touch its name?"]);
+
+      await command("send", "--say", "It is as high as that.");
+      await until(() => globalThis.unfoldly.state().saying === "It is as high as that.");
+      assert.deepEqual((await state()).sim, { size: 3, named: 1 });
+      await command("send", "--beats", '[{"text":"Without a name it never does.","show":{"named":0},"try":{"control":"size","from":1,"to":4}}]');
+      await until(() => globalThis.unfoldly.state().saying === "Without a name it never does.");
+      assert.deepEqual((await state()).sim, { size: 1, named: 0 }, "such an answer begins with the picture of the lesson");
+      assert.ok(await page.$eval("#trial", (slider) => slider.hidden), "an answer hands over nothing");
+      await page.click("#next");
+      const { inAside, step, done, sim } = await state();
+      assert.deepEqual([inAside, step, done, sim.size, await page.$eval("#trial", (slider) => [slider.hidden, slider.value])], [false, 0, true, 3, [false, "3"]], "back in the topic they go on trying where they were");
+    });
+    await ended;
+  });
 
   test("a prepared question changes the picture for its own answer only", () => browserPage(offline, async ({ page, state, until, shoot }) => {
     await page.click("#progress button:nth-child(6)");

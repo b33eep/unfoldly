@@ -53,6 +53,9 @@ frame and puts the picture into the state the controls ask for. `seconds` is the
 The picture has to follow from the controls alone. It can be opened at any step, in any order, and has to show the same state then. What goes on
 moving (turning, flowing) may stand at any point of its movement, and every point has to be right, also after an hour.
 
+**A control the reader can move** (`try` in the lesson, see `story.md`) needs a right picture at every value from one end to the other, not only at the ones the sentences use. Calculate what depends on it from the control, by the
+rule the topic really has, and give that rule a source. Let it follow the hand: `ease(name, control, 12)`. The thing it moves and the thing that answers the question both have to be in the picture and large, on a phone too, and nothing else moves with it.
+
 **World and camera.** x runs to the right, y up, z towards the reader. The view is parallel, so things do not get smaller with distance. A camera at
 `[0, 3, 15]` with target `[0, 0, 0]` looks from the front, slightly from above. Take this one: from the side (`[-2, 3, 15]`) the ground, a shelf and a row of
 labels stand askew. To show a thing from its side, turn the thing. Keep everything within `width / 2` and `height / 2` of the target,
@@ -140,6 +143,8 @@ Open `overview.dark.png`, `overview.light.png`, `overview.phone.png` and `senten
 13. Is every thing named, or known to everybody? Does each name make sense to somebody who has not read the text?
 14. Do ground, shelves and rows of labels lie level?
 15. On the phone: is everything there, also at the left and right edge, and can every name be read?
+
+16. Something the reader can try: is the picture right at both ends (`….try-from.dark.png`, `….try-to.dark.png` among the sentences; the end it begins with is the picture of the sentence itself), and does it answer the question somewhere between them?
 
 A picture that stands still cannot show whether a movement is right. Work out directions on paper: which way does it turn, where does the current
 flow, which pole pulls which? One "no" means: change the scene and check again.

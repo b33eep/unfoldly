@@ -13,13 +13,13 @@ export async function problemsOfScene(draw, { frame = { visibleHeight: 8, width:
   const folder = await mkdtemp(join(tmpdir(), "unfoldly-scene-"));
   after(() => rm(folder, { recursive: true, force: true }));
   const lesson = await brokenCopy(`(copy) => Object.assign(copy, {
-    scene: "./scene.mjs", start: { view: 0 }, words: {}, parts: { thing: "The thing" }, controls: { view: "0 far, 1 near" },
+    scene: "./scene.mjs", start: { view: 0, size: 1 }, words: {}, parts: { thing: "The thing" }, controls: { view: "0 far, 1 near", size: "how large, 1 to 3" },
     steps: ${JSON.stringify(steps)}, asides: [],
     abbreviations: {}, invented: [], names: [], pictureSource: undefined, note: "", title: "A thing", sources: [{ title: "A book", url: "https://example.org" }],
   })`, { folder });
   await writeFile(join(dirname(lesson), "scene.mjs"), `import * as THREE from "three";
     import { defineScene } from "unfoldly/scene";
-    export const controls = ["view"];
+    export const controls = ["view", "size"];
     export const frame = ${JSON.stringify(frame)};
     const cube = () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial());
     const meshesIn = (group) => { const meshes = []; group.traverse((piece) => { if (piece.isMesh) meshes.push(piece); }); return meshes; };

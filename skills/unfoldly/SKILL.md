@@ -125,7 +125,7 @@ Read `${CLAUDE_SKILL_DIR}/references/story.md` and `${CLAUDE_SKILL_DIR}/referenc
 
 1. Decide what the **one picture** shows and what each step adds to it. Write that down as a list before any code, one line for each step: its one idea,
    what is new to see, and what leaves the picture for it. If a step adds nothing to see, it is not a step. If its idea needs an "and", it is two: leave one out, or give it to a
-   prepared question.
+   prepared question. Mark a step in which the reader should try something themselves only when trying shows more than watching: `story.md` says when. Mostly there is none.
 2. Write the lesson file, and let it be spoken at once (`listen`, see below). That needs no picture, and rewording is cheap now.
 3. Draw the scene. Begin with everything in its place at once, then hide for each step what comes later and what has already left.
 

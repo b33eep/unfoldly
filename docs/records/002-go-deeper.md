@@ -2,7 +2,7 @@
 
 ## Status
 
-In Progress
+Done
 
 ## Problem
 
@@ -168,15 +168,25 @@ Built after Story 1.
 
 ### Story 8: The reader can try it out
 
-**Status:** Pending
+**Status:** Done
 
 Built last, so that it works in chapters too.
 
-- [ ] A sentence can hand one control of the picture to the reader, with a question. The picture follows at once, by mouse, finger and keyboard, on a phone too, and offline. Going on in the lesson puts the picture back.
-- [ ] A question asked meanwhile carries what the reader has set.
-- [ ] `check` names a control the scene does not have, a missing question, more than one in a step, and one that changes nothing in the picture.
-- [ ] The instructions say when it helps the understanding and when to leave it out.
-- [ ] In dry runs a topic where trying shows the answer gets one, and a topic where it does not gets none.
+- [x] A sentence can hand one control of the picture to the reader, with a question. The picture follows at once, by mouse, finger and keyboard, on a phone too, and offline. Going on in the lesson puts the picture back.
+- [x] A question asked meanwhile carries what the reader has set.
+- [x] `check` names a control the scene does not have, a missing question, more than one in a step, and one that changes nothing in the picture.
+- [x] The instructions say when it helps the understanding and when to leave it out.
+- [x] In dry runs a topic where trying shows the answer gets one, and a topic where it does not gets none.
+
+**Implementation Notes:**
+- A sentence has `try: { control, from, to, step }`. The question is the sentence itself, so it is spoken and there is one text. Considered: a field of its own for the question.
+- Only the last sentence of a step hands over, and only when another step follows, which begins with the answer. So nobody talks on while the reader tries, and whoever has not found it is told. Not in a prepared question, which gives its answer itself, and not in an answer from the session, which nobody has checked.
+- It is the slider of the browser, below the text. It keeps its room from the beginning of the step, so that the picture does not jump. Mouse, finger and arrow keys come with it.
+- What the reader changes lies over the picture of the lesson and is gone when they go on. After a question or a chapter they go on trying where they were.
+- `check` draws the picture at both ends and at two places between them. It names a control without effect, what is cut off or not explained at an end, and a picture that does not begin within the range. It asks the author each time whether trying shows more than watching.
+- The example of the instructions has no control to try, so that nobody copies one out of habit.
+- **Five dry runs** up to the text of the lesson, by agents that were not told about trying: a seesaw and the most economical speed of an aircraft got one, the blue sky, a zip and rain got none, each with the reason from the instructions.
+- **Two dry runs with a real session:** "Wie kann ein kleines Kind einen Erwachsenen auf der Wippe hochheben?" opened after 3:04 minutes with "Schieb ihn selbst: Ab wo hebt ihn das Kind hoch?", and the board tips at a quarter of the way. A question while trying was answered after 8 seconds, about the place the reader had chosen. "Why does a mirror swap left and right but not up and down?" opened after 3:36 minutes and has none. About 18,000 and 20,000 tokens written.
 
 ## Open for the owner
 
