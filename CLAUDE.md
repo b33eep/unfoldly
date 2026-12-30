@@ -33,6 +33,7 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | `src/start.js` | What the plugin calls: finds a new Node, installs what is missing, runs `src/cli.js` |
 | `src/system.js` | Everything that differs between macOS, Windows and Linux |
 | `.github/workflows` | Builds, hears and checks a lesson on all three systems. Runs for every pull request |
+| `CHANGELOG.md`, `scripts/release-notes.js` | What each version changes, and how a tag becomes a release. "A release" in `CONTRIBUTING.md` says how |
 | `skills/unfoldly` | The command `/unfoldly`: its instructions, and a small complete lesson as an example |
 | `src/live` | Local server and connection between page and session |
 | `languages/<code>` | Everything that depends on a language |

@@ -50,7 +50,7 @@ Type this in Claude Code (2.1.275 or later), then start a new session:
 /plugin install unfoldly --marketplace b33eep/unfoldly
 ```
 
-To get a newer version, run `claude plugin update unfoldly@unfoldly` in a terminal. To remove it, run `claude plugin uninstall unfoldly@unfoldly`, then delete `~/.cache/unfoldly` and
+To get a newer version, run `claude plugin update unfoldly@unfoldly` in a terminal. The [changelog](CHANGELOG.md) says what is new. To remove it, run `claude plugin uninstall unfoldly@unfoldly`, then delete `~/.cache/unfoldly` and
 the one folder of the voice named in the table below.
 
 ## What is downloaded

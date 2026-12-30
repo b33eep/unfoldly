@@ -33,8 +33,24 @@ To try the command `/unfoldly` with your changes, start `claude --plugin-dir <th
 - It has to run on macOS, Windows and Linux. A command that only one system has needs an alternative for the others.
 - `vendor/visualize` is never edited here.
 - Whatever is new and made by somebody else is named in `NOTICE`, with its license.
-- What users should get needs a higher `version` in `.claude-plugin/plugin.json`. Without it `claude plugin update` finds nothing new.
+- A change leaves the version and `CHANGELOG.md` alone, and its pull request says what it changes for users. A [release](#a-release) writes both.
 - Commit messages follow `type(scope): what it does`, such as `fix(player): keep the pause after a question`.
+
+## A release
+
+`claude plugin update` compares version numbers, so users get a change only with a higher version. A release is a pull request of its own, once everything for it is merged:
+
+1. Choose the version by [Semantic Versioning](https://semver.org/) and write it into `.claude-plugin/plugin.json`. `npm version <version> --no-git-tag-version` writes it into the two files of npm.
+2. Add its section on top of `CHANGELOG.md`, with the day: what changes for users, one or two sentences each, under `Added`, `Changed` or `Fixed`, with the pull request it came with. What users do not notice stays out.
+3. `npm run proof`, then the pull request `chore(release): unfoldly X.Y.Z`.
+4. Once it is merged, tag that commit on `main`:
+
+   ```bash
+   git switch main && git pull
+   git tag vX.Y.Z && git push origin vX.Y.Z
+   ```
+
+   The tag starts `.github/workflows/release.yml`. It compares the tag with the version, and publishes a release on GitHub with the section of the changelog as its notes.
 
 ## A new language
 
