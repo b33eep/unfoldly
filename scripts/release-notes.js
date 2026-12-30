@@ -18,5 +18,7 @@ const section = sections.find((text) => text.startsWith(`## [${version}] - `));
 const notes = section?.split("\n").slice(1).join("\n").trim();
 if (!notes) throw new Error(`CHANGELOG.md says nothing about ${version}.`);
 
+// GitHub shows each line break of the notes, so an entry becomes one line.
+const inOneLine = notes.replace(/\r?\n +(?![ *-])/g, " ");
 // Notes are not shown beside the files, so a link to one needs its whole address.
-console.log(notes.replace(/\]\((?!https?:|#)([^)]+)\)/g, `](${REPOSITORY}/blob/${tag}/$1)`));
+console.log(inOneLine.replace(/\]\((?!https?:|#)([^)]+)\)/g, `](${REPOSITORY}/blob/${tag}/$1)`));
