@@ -1,5 +1,5 @@
-// Shows a lesson: one picture, a few sentences, "next" and a field to ask in.
-import { controls, frame, mount } from "lesson-scene";
+// Shows a lesson and its chapters, one at a time: one picture, a few sentences, "next" and a field to ask in.
+import { scenes } from "lesson-scenes";
 import { startConversation } from "./conversation.js";
 import { ICON } from "./icons.js";
 import { fillSourcesPanel } from "./sources-panel.js";
@@ -7,23 +7,27 @@ import { createTelling } from "./telling.js";
 
 const VOICE_MEMORY = "unfoldly-voice";
 
-const lesson = JSON.parse(document.getElementById("lesson").textContent);
-const { texts } = lesson;
+const overview = JSON.parse(document.getElementById("lesson").textContent);
+const { texts, voices, credits, chapters } = overview;
 const el = Object.fromEntries(
-  ["picture", "stage", "text", "ask", "question", "suggestions", "next", "progress", "again", "pause", "sound", "voice", "mic", "more", "panel", "intro", "start"]
+  ["picture", "stage", "text", "ask", "question", "suggestions", "next", "progress", "again", "pause", "sound", "voice", "mic", "more", "panel", "intro", "title", "start"]
     .map((id) => [id, document.getElementById(id)]),
 );
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
 
 const light = matchMedia("(prefers-color-scheme: light)");
 const theme = () => (light.matches ? "light" : "dark");
-const scene = mount(el.picture, { theme: theme(), words: lesson.words });
 
+let lesson; // The one that is open: the overview or a chapter.
+let scene;
+let askedIn = null; // The lesson that was open when the reader asked last.
+let leftOverviewAt = null; // Where the reader was when they opened a chapter.
 let step = 0;
 let aside = null; // While something beside the lesson is shown: the picture the lesson was left with.
-let voice = rememberedVoice() ?? lesson.voices[0];
+let voice = rememberedVoice() ?? voices[0];
 
-const telling = createTelling({ text: el.text, scene, picture: { ...lesson.start }, voice, onStatus: followStatus });
+const telling = createTelling({ text: el.text, setFocus: (parts) => scene.setFocus(parts), voice, onStatus: followStatus });
+const isChapter = () => lesson !== overview;
 const isLast = () => step === lesson.steps.length - 1;
 
 function showStatus(status) {
@@ -49,6 +53,7 @@ function pictureBefore(index) {
 const FILLED = 0.97;
 
 function fitPicture() {
+  const { frame } = scenes[lesson.scene];
   const { clientWidth, clientHeight } = el.stage;
   if (!clientHeight) return;
   const visibleWidth = (frame.visibleHeight * clientWidth) / clientHeight;
@@ -94,18 +99,36 @@ function showStill({ step: index = lesson.steps.length - 1, aside: number, sente
 
 function labelNext() {
   if (aside) el.next.textContent = texts.backToTopic;
-  else el.next.textContent = isLast() ? texts.fromTheStart : texts.next;
+  else if (!isLast()) el.next.textContent = texts.next;
+  else el.next.textContent = isChapter() ? texts.backToOverview : texts.fromTheStart;
 }
 
 function goOn() {
   if (aside) showStep(step);
-  else showStep(isLast() ? 0 : step + 1);
+  else if (!isLast()) showStep(step + 1);
+  else if (isChapter()) location.hash = "";
+  else showStep(0);
+}
+
+/** The address of a chapter in this page, so that the way back in the browser leads out of it. Without the prefix it could name a button. */
+const addressOf = ({ id }) => new URL(`#chapter-${encodeURIComponent(id)}`, location);
+
+function linksToChapters() {
+  if (isChapter() || !chapters.length) return [];
+  const heading = document.createElement("p");
+  heading.textContent = texts.deeper;
+  return [heading, ...chapters.map((chapter) => {
+    const link = document.createElement("a");
+    link.href = addressOf(chapter);
+    link.textContent = chapter.question;
+    return link;
+  })];
 }
 
 function showSuggestions() {
   if (!isLast() && !aside) return;
   const open = lesson.asides.filter((prepared) => !prepared.told);
-  el.suggestions.replaceChildren(...open.map((prepared) => {
+  const questions = open.map((prepared) => {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = prepared.question;
@@ -114,7 +137,8 @@ function showSuggestions() {
       tellAside(prepared.beats);
     };
     return button;
-  }));
+  });
+  el.suggestions.replaceChildren(...questions, ...linksToChapters());
 }
 
 function enterAside() {
@@ -128,13 +152,17 @@ function tellAside(beats) {
   telling.tell(beats, aside);
 }
 
-/** An answer without a picture of its own talks about the one the reader sees. */
-function tellAnswer(beats) {
+const withoutPicture = (beats) => beats.map((beat) => ({ ...beat, show: undefined, focus: undefined }));
+
+/** An answer without a picture of its own talks about the one the reader sees. What it changes there means another lesson if the reader has left the one they asked in. */
+function tellAnswer(answer) {
+  const beats = askedIn && askedIn !== lesson ? withoutPicture(answer) : answer;
   enterAside();
   telling.tell(beats, beats.some((beat) => beat.show) ? aside : telling.picture());
 }
 
 function showQuestion(question) {
+  askedIn = lesson;
   enterAside();
   return telling.show(question);
 }
@@ -145,7 +173,7 @@ function setSound(on) {
   el.sound.setAttribute("aria-label", on ? texts.soundOff : texts.soundOn);
 }
 
-const otherVoice = () => lesson.voices[(lesson.voices.indexOf(voice) + 1) % lesson.voices.length];
+const otherVoice = () => voices[(voices.indexOf(voice) + 1) % voices.length];
 
 function labelVoice() {
   const names = { current: voice.name, other: otherVoice().name };
@@ -163,7 +191,7 @@ function switchVoice() {
 
 function rememberedVoice() {
   try {
-    return lesson.voices.find(({ id }) => id === localStorage.getItem(VOICE_MEMORY));
+    return voices.find(({ id }) => id === localStorage.getItem(VOICE_MEMORY));
   } catch {
     return undefined;
   }
@@ -175,7 +203,7 @@ function togglePanel(open = el.panel.hidden) {
 }
 
 function fillProgress() {
-  el.progress.append(...lesson.steps.map((_, i) => {
+  el.progress.replaceChildren(...lesson.steps.map((_, i) => {
     const mark = document.createElement("button");
     mark.type = "button";
     mark.setAttribute("aria-label", fill(texts.step, { number: i + 1 }));
@@ -236,6 +264,55 @@ function begin() {
   showStep(0);
 }
 
+/** Ends the scene that is open and puts an empty canvas in its place. A browser keeps few pictures of this kind alive at once. */
+function endScene() {
+  const used = el.picture;
+  el.picture = used.cloneNode();
+  used.replaceWith(el.picture);
+  used.__studioStage?.dispose();
+  used.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
+}
+
+/** Puts a lesson on the page. Nothing of it is told yet. */
+function openLesson(next) {
+  if (scene) endScene();
+  lesson = next;
+  scene = scenes[lesson.scene].mount(el.picture, { theme: theme(), words: lesson.words });
+  document.title = lesson.title;
+  el.title.textContent = lesson.title;
+  fillProgress();
+  fillSourcesPanel(el.panel, { ...lesson, credits });
+  telling.clear(lesson.start);
+  markStep(0);
+  fitPicture();
+}
+
+const lessonAtAddress = () => chapters.find((chapter) => addressOf(chapter).hash === location.hash) ?? overview;
+
+/** Opens the lesson the address names, and the overview where the reader has left it. */
+function followAddress() {
+  const next = lessonAtAddress();
+  if (next === lesson) return;
+  conversation.callOff();
+  if (!isChapter()) leftOverviewAt = telling.told() && { step, aside, told: telling.told() };
+  openLesson(next);
+  if (document.body.classList.contains("waiting")) return;
+  if (isChapter() || !leftOverviewAt) showStep(0);
+  else goBackTo(leftOverviewAt);
+  // The words have taken their room only now. Before the first frame the picture still gets its size at once.
+  fitPicture();
+}
+
+function goBackTo(place) {
+  markStep(place.step);
+  aside = place.aside;
+  labelNext();
+  telling.showStill(place.told.beats, place.told.picture);
+}
+
+// First of all: when its scene breaks, nothing on the page shall react any more.
+openLesson(lessonAtAddress());
+
 el.start.onclick = begin;
 el.next.onclick = goOn;
 el.sound.onclick = () => setSound(telling.isMuted());
@@ -247,22 +324,21 @@ el.more.onclick = () => togglePanel();
 document.addEventListener("keydown", handleKey);
 light.addEventListener("change", () => scene.setTheme(theme()));
 new ResizeObserver(fitPicture).observe(el.stage);
+addEventListener("hashchange", followAddress);
 
-fillProgress();
-fillSourcesPanel(el.panel, lesson);
 setSound(true);
 labelVoice();
-fitPicture();
 draw(performance.now());
 el.start.focus({ focusVisible: false });
 
 // For the check of a lesson, for the browser tests, and for anybody who looks into the page.
 globalThis.unfoldly = {
-  scene,
-  controls,
+  get scene() { return scene; },
+  get controls() { return scenes[lesson.scene].controls; },
   showStill,
   state: () => ({
     ...telling.state(),
+    lesson: lesson.id,
     step,
     sim: telling.picture(),
     inAside: Boolean(aside),

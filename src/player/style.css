@@ -27,10 +27,12 @@ button { cursor: pointer; }
 #mic.listening { color: var(--accent); box-shadow: 0 0 0 calc(2px + var(--level) * 8px) color-mix(in srgb, var(--accent) 28%, transparent); }
 #mic:disabled { opacity: 0.4; cursor: default; }
 #question::placeholder { color: var(--quiet); opacity: 1; }
-#suggestions { display: grid; gap: 0.1rem; }
+/* On a small screen a long list scrolls, so that the picture keeps its room. */
+#suggestions { display: grid; gap: 0.1rem; max-height: 34vh; overflow: auto; margin: 0 -0.3rem; padding: 0 0.3rem; }
 #suggestions:empty { display: none; }
-#suggestions button { color: var(--quiet); padding: 0.35rem 0; text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 0.3em; }
-#suggestions button:hover { color: var(--ink); }
+#suggestions button, #suggestions a { color: var(--quiet); padding: 0.35rem 0; text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 0.3em; }
+#suggestions button:hover, #suggestions a:hover { color: var(--ink); }
+#suggestions p { margin: 0.5rem 0 0; color: var(--quiet); font-size: 0.9rem; }
 #next { margin-left: auto; padding: 0.5rem 0.25rem; font-weight: 600; color: var(--quiet); transition: color 0.35s; white-space: nowrap; }
 #next.ready { color: var(--accent); }
 #progress { display: flex; gap: 0.3rem; padding: 0 1.5rem 0.75rem; }

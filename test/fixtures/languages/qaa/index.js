@@ -16,6 +16,8 @@ export default {
     next: "Txen",
     fromTheStart: "Tratsehtmorf",
     backToTopic: "Cipototkcab",
+    backToOverview: "Weivrevotkcab",
+    deeper: "Repeed",
     steps: "Spets",
     step: "Pets {number}",
     repeat: "Taeper",

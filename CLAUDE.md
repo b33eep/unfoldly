@@ -25,7 +25,7 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 
 | Folder | What is in it |
 |---|---|
-| `src/build` | Turns a lesson into one HTML file |
+| `src/build` | Turns a lesson and its chapters into one HTML file |
 | `src/player` | The page: telling, asking, microphone |
 | `src/speech` | Voice and hearing, both on this machine |
 | `src/check` | Says whether a lesson is good enough to show |
@@ -57,7 +57,7 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | 1 Ask for detail and get it at once | Done |
 | 7 The lesson knows its reader and the purpose | Done |
 | 2 Nothing is cut off on a phone | Done |
-| 3 One page holds several lessons | Pending |
+| 3 One page holds several lessons | Done |
 | 4 The check knows chapters | Pending |
 | 5 A chapter arrives while the page is open | Pending |
 | 6 The command makes chapters | Pending |

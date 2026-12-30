@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -40,6 +40,29 @@ for (const [code, title] of [["de", "Wie eine KI mit einer Ontologie arbeitet"],
     assert.doesNotMatch(html, /<(?:script|link|img)[^>]+(?:src|href)="(?!data:)/, "nothing is loaded from elsewhere");
   }));
 }
+
+test("a lesson and its chapters build into one file, each with its own pictures, voices and sources", () => withEmptyHome(async (home) => {
+  const page = await buildLesson(new URL("./fixtures/deep-lesson/en.mjs", import.meta.url), { outFolder: home, voice: silentVoice });
+
+  assert.deepEqual(await readdir(home), ["deep.en.html"]);
+  const html = await readFile(page, "utf8");
+  const overview = embeddedLesson(html);
+  assert.equal(overview.title, "Why a stick can lift a stone");
+  assert.deepEqual(overview.chapters.map(({ id, question, title }) => [id, question, title]), [
+    ["block", "What does the block do?", "What the block does"],
+    ["ontology", "How does an AI find an answer?", "How an AI works with an ontology"],
+  ], "in the order of the steps they go deeper into");
+  const [block, ontology] = overview.chapters;
+  assert.deepEqual([overview, block, ontology].map(({ steps, asides }) => [steps.length, asides.length]), [[2, 1], [2, 1], [6, 2]]);
+  assert.deepEqual([overview, block, ontology].map(({ scene }) => scene), [0, 1, 2]);
+  for (const { steps, asides } of [overview, block, ontology]) {
+    const sentences = [...steps.flat(), ...asides.flatMap(({ beats }) => beats)];
+    for (const { id } of overview.voices) assert.ok(sentences.every(({ audio }) => audio[id].endsWith(id)), `every sentence speaks with ${id}`);
+  }
+  assert.deepEqual([block.steps[1][0].text, block.asides[0].beats[0].text, block.words.block], ["The stick turns on it.", "No.", "Turning point"]);
+  assert.equal(block.sources[0].title, "A book about blocks");
+  assert.doesNotMatch(html, /<(?:script|link|img)[^>]+(?:src|href)="(?!data:)/, "nothing is loaded from elsewhere");
+}));
 
 test("both languages tell the same story with the same pictures", async () => {
   const [german, english] = await Promise.all(["de.mjs", "en.mjs"].map(async (path) => (await import(lessonFile(path))).default));

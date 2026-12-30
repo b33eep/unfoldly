@@ -1,4 +1,4 @@
-// Opens the ontology lesson in Chrome, through the same commands a session uses.
+// Opens a lesson in Chrome, usually the one about ontologies, through the same commands a session uses.
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
@@ -48,9 +48,9 @@ function toMicrophoneWav(wav) {
   return out;
 }
 
-export async function prepareLesson(language) {
+export async function prepareLesson(language, source = join(ROOT, "lessons", "ontology", `${language}.mjs`)) {
   const folder = await mkdtemp(join(tmpdir(), "unfoldly-browser-"));
-  const file = await buildLesson(join(ROOT, "lessons", "ontology", `${language}.mjs`), { outFolder: folder });
+  const file = await buildLesson(source, { outFolder: folder });
   await mkdir(SHOTS, { recursive: true });
 
   const lesson = {

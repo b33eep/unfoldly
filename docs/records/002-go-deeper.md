@@ -78,11 +78,21 @@ Option 3. Depth comes at once as a fuller answer, and as a chapter where the pic
 
 ### Story 3: One page holds several lessons
 
-**Status:** Pending
+**Status:** Done
 
-- [ ] A lesson with two chapters builds into one file with all scenes, voices and sources, and works offline.
-- [ ] The chapters stand at the end of the overview. Opening one, going through it and coming back leads to the place it was opened from, also on a phone.
-- [ ] A lesson without chapters builds and behaves as before.
+- [x] A lesson with two chapters builds into one file with all scenes, voices and sources, and works offline.
+- [x] The chapters stand at the end of the overview. Opening one, going through it and coming back leads to the place it was opened from, also on a phone.
+- [x] A lesson without chapters builds and behaves as before.
+
+**Implementation Notes:**
+- A chapter opens in the same page without loading it again. Considered: loading again with the address of the chapter. A page opened as a file could then not speak until the next click, and the place, the voice and the sound would be lost.
+- The address names the chapter (`#chapter-<id>`), so the way back in the browser leads out of one at any moment. At its end the button "Next" says "Back to the overview". There is no new button.
+- Coming back shows the step, the answer or the prepared question as the reader left it, without speaking.
+- The page draws one scene at a time and ends the one before: a phone keeps few of them alive.
+- Chapters stand under a small heading in the order of the steps they go deeper into. An opened one gets no mark, because a display of progress is out of scope.
+- An answer that comes after the reader has opened another lesson is told there at once, without its picture.
+- The camera is in its place before the first frame. Otherwise the picture of a chapter began too large and shrank.
+- A long list below the text scrolls on a small screen, so that the picture keeps its room.
 
 ### Story 4: The check knows chapters
 

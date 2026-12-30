@@ -5,16 +5,21 @@ import { browserPage, prepareLesson, rest } from "./browser-page.js";
 
 const SPOKEN_QUESTION = "Was passiert, wenn alle Pumpen ausfallen?";
 
+const PHONE = { viewport: { width: 390, height: 780, hasTouch: true, isMobile: true } };
+
 let lesson;
 let english;
+let deep;
 let offline;
 let silence;
 before(async () => {
-  [lesson, english] = await Promise.all([prepareLesson("de"), prepareLesson("en")]);
+  [lesson, english, deep] = await Promise.all([
+    prepareLesson("de"), prepareLesson("en"), prepareLesson("en", new URL("../test/fixtures/deep-lesson/en.mjs", import.meta.url)),
+  ]);
   offline = pathToFileURL(lesson.file).href;
   silence = await lesson.silence();
 });
-after(() => Promise.all([lesson?.remove(), english?.remove()]));
+after(() => Promise.all([lesson?.remove(), english?.remove(), deep?.remove()]));
 
 const isTalking = () => globalThis.unfoldly.state().at > 0;
 const isListening = () => globalThis.unfoldly.state().listening;
@@ -131,6 +136,112 @@ describe("the page of a lesson", { concurrency: 6, timeout: 90000 }, () => {
     await page.click("#next");
     assert.deepEqual([(await state()).inAside, (await state()).sim.wrong], [false, 0]);
   }));
+
+  test("a chapter is a lesson of its own, and leads back to the place it was opened from", () => browserPage(pathToFileURL(deep.file).href, async ({ page, state, until, shoot }) => {
+    const nameOfNext = () => page.$eval("#next", (button) => button.textContent);
+    const shownText = () => page.$eval("#text", (text) => text.textContent.trim());
+    const partsInPicture = () => page.evaluate(() => globalThis.unfoldly.scene.getRegisteredIds());
+    const linksInSources = () => page.$$eval("#panel a", (links) => links.map((link) => link.textContent));
+    const chapters = () => page.$$eval("#suggestions a", (links) => links.map((link) => link.textContent));
+
+    await page.click("#progress button:nth-child(2)");
+    await until(isDone);
+    assert.deepEqual(await chapters(), ["What does the block do?", "How does an AI find an answer?"]);
+    await page.click("#suggestions button");
+    await until(isDone);
+    const left = { ...(await state()), text: await shownText() };
+    await shoot("chapters");
+
+    await page.click("#suggestions a:nth-of-type(1)");
+    await until(() => globalThis.unfoldly.state().lesson === "block" && globalThis.unfoldly.state().at > 0, 5000);
+    const opened = await state();
+    assert.deepEqual([opened.lesson, opened.step, opened.saying, opened.inAside], ["block", 0, "This is the block.", false]);
+    assert.deepEqual([await partsInPicture(), await linksInSources(), await page.title()], [["block"], ["A book about blocks"], "What the block does"]);
+    assert.equal(await page.$$eval("#progress button", (marks) => marks.length), 2);
+    await page.click("#next");
+    await until(isDone);
+    assert.equal((await state()).sim.near, 1);
+    await shoot("chapter-end");
+    assert.equal(await nameOfNext(), "Back to the overview");
+    assert.deepEqual(await chapters(), [], "a chapter leads nowhere but back");
+
+    await page.click("#next");
+    await until(() => globalThis.unfoldly.state().lesson === "deep");
+    const { lesson: id, step, inAside, done, sim } = await state();
+    assert.deepEqual({ id, step, inAside, done, sim, text: await shownText() }, { id: "deep", step: 1, inAside: true, done: true, sim: left.sim, text: left.text });
+    assert.ok((await partsInPicture()).includes("stone"));
+    assert.equal((await chapters()).length, 2, "it can be opened again");
+    await shoot("back-from-a-chapter");
+  }));
+
+  test("on a phone the way back in the browser leads out of a chapter, in the middle of it too", () => browserPage(pathToFileURL(deep.file).href, async ({ page, state, until, shoot }) => {
+    await page.click("#progress button:nth-child(2)");
+    await until(isDone);
+    await page.click("#suggestions a:nth-of-type(2)");
+    await until(() => globalThis.unfoldly.state().lesson === "ontology" && globalThis.unfoldly.state().at > 0, 5000);
+    await page.click("#next");
+    await until(isTalking, 5000);
+    await rest(1000);
+    await shoot("narrow-chapter");
+    assert.deepEqual([(await state()).lesson, (await state()).step], ["ontology", 1]);
+    await page.goBack();
+    await until(() => globalThis.unfoldly.state().lesson === "deep", 5000);
+    const { step, inAside, done, at } = await state();
+    assert.deepEqual([step, inAside, done], [1, false, true]);
+    await rest(400);
+    assert.equal((await state()).at, at, "nobody speaks");
+  }, PHONE));
+
+  test("on a phone the list of chapters fits below the picture", () => browserPage(pathToFileURL(deep.file).href, async ({ page, shoot }) => {
+    await page.evaluate(() => globalThis.unfoldly.showStill({}));
+    await rest(1000);
+    await shoot("narrow-chapters");
+    const outside = await page.$$eval("#picture, #text, #suggestions *, #next", (all) => all.filter((part) => {
+      const { left, top, right, bottom, height } = part.getBoundingClientRect();
+      return height < 16 || left < 0 || top < 0 || right > innerWidth || bottom > innerHeight;
+    }).map(({ id, textContent }) => id || textContent));
+    assert.deepEqual(outside, []);
+  }, PHONE));
+
+  test("the picture of a chapter has its size from the first moment, and so has the overview on the way back", () => browserPage(pathToFileURL(deep.file).href, async ({ page }) => {
+    await page.evaluate(() => globalThis.unfoldly.showStill({}));
+    for (const address of ["#chapter-ontology", ""]) {
+      const [first, settled] = await page.evaluate((hash) => new Promise((resolve) => {
+        const zoom = () => document.getElementById("picture").__studioStage.camera.zoom;
+        addEventListener("hashchange", () => {
+          const atFirst = zoom();
+          setTimeout(() => resolve([atFirst, zoom()]), 1500);
+        }, { once: true });
+        location.hash = hash;
+      }), address);
+      assert.ok(Math.abs(first - settled) < 0.02, `${address || "overview"}: ${first}, later ${settled}`);
+    }
+  }, PHONE));
+
+  test("a page opened with the address of a chapter begins there, and the overview is still to be told", () => browserPage(`${pathToFileURL(deep.file).href}#chapter-block`, async ({ page, state, until }) => {
+    await until(isTalking);
+    assert.deepEqual([(await state()).lesson, (await state()).step], ["block", 0]);
+    await page.click("#progress button:nth-child(2)");
+    await page.click("#next");
+    await until(() => globalThis.unfoldly.state().lesson === "deep");
+    await until(() => globalThis.unfoldly.state().saying === "How can you move a stone that is far too heavy to lift?");
+    assert.equal((await state()).step, 0);
+  }, { beforeStart: async (page) => assert.equal(await page.$eval("h1", (title) => title.textContent), "What the block does") }));
+
+  test("an answer that comes in another lesson is told there and leaves its picture alone", async () => {
+    const { address, ended, command } = await deep.openSession();
+    await browserPage(address, async ({ page, state, until }) => {
+      await page.waitForSelector("#ask:not([hidden])");
+      await page.type("#question", "And with two blocks?");
+      await page.keyboard.press("Enter");
+      await page.evaluate(() => { location.hash = "#chapter-block"; });
+      await until(() => globalThis.unfoldly.state().saying === "This is the block.");
+      await command("send", "--say", "Then nothing turns.", "--show", '{"view":1,"near":1}', "--focus", "stick");
+      await until(() => globalThis.unfoldly.state().saying === "Then nothing turns.");
+      assert.deepEqual((await state()).sim, { near: 0 });
+    });
+    await ended;
+  });
 
   test("a typed question reaches the session, and its answer is told with the picture", async () => {
     const { address, ended, command } = await lesson.openSession();

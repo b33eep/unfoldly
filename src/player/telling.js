@@ -5,9 +5,11 @@ const PAUSE_AFTER_READING_MS = 600;
 /**
  * `status` is one of "idle" (nothing told yet), "telling", "paused", "done" (told to the end)
  * and "shown" (a line that is not told). `onStatus(status)` is called whenever it is set.
+ * `setFocus(parts)` points out parts of the picture, or none.
  */
-export function createTelling({ text, scene, picture, voice, onStatus }) {
+export function createTelling({ text, setFocus, voice, onStatus }) {
   const audio = new Audio();
+  let picture = {};
   let status = "idle";
   let turn = 0; // Everything that is told gets a number. Older tellings stop when it moves on.
   let told = null; // The sentences and the picture they began with, to repeat them.
@@ -64,11 +66,11 @@ export function createTelling({ text, scene, picture, voice, onStatus }) {
       at = i;
       text.querySelectorAll("span").forEach((span, j) => span.classList.toggle("now", j === i));
       picture = { ...picture, ...beat.show };
-      if (beat.focus !== undefined || i === 0) scene.setFocus(beat.focus ?? null);
+      if (beat.focus !== undefined || i === 0) setFocus(beat.focus ?? null);
       await sayBeat(beat, mine);
       if (mine !== turn) return;
     }
-    scene.setFocus(null);
+    setFocus(null);
     setStatus("done");
   }
 
@@ -81,9 +83,19 @@ export function createTelling({ text, scene, picture, voice, onStatus }) {
     const heard = isOver ? beats : beats.slice(0, sentence + 1);
     picture = Object.assign({ ...from }, ...heard.map((beat) => beat.show));
     write(beats.map((beat) => beat.text));
-    scene.setFocus(isOver ? null : heard.findLast((beat) => beat.focus !== undefined)?.focus ?? null);
+    setFocus(isOver ? null : heard.findLast((beat) => beat.focus !== undefined)?.focus ?? null);
     setStatus(isOver ? "done" : "telling");
     if (!isOver) text.querySelectorAll("span")[sentence].classList.add("now");
+  }
+
+  /** Begins with this picture, and nothing told yet. */
+  function clear(from) {
+    turn++;
+    audio.pause();
+    told = null;
+    picture = { ...from };
+    text.replaceChildren();
+    setStatus("idle");
   }
 
   /** Shows a line without telling it. Returns whether it is still the one shown. */
@@ -91,7 +103,7 @@ export function createTelling({ text, scene, picture, voice, onStatus }) {
     const mine = ++turn;
     audio.pause();
     write([line]);
-    scene.setFocus(null);
+    setFocus(null);
     setStatus("shown");
     return () => mine === turn;
   }
@@ -120,6 +132,7 @@ export function createTelling({ text, scene, picture, voice, onStatus }) {
   }
 
   return {
+    clear,
     tell,
     showStill,
     show,
@@ -144,6 +157,8 @@ export function createTelling({ text, scene, picture, voice, onStatus }) {
     setMuted(on) { audio.muted = on; },
     isMuted: () => audio.muted,
     picture: () => picture,
+    /** What was told last, and the picture it began with. */
+    told: () => told,
     /** The sentences the reader has before them, or had before they asked. */
     sentences: () => (told?.beats ?? []).map((beat) => beat.text).join(" "),
     status: () => status,
