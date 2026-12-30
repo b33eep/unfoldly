@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -25,6 +25,7 @@ async function withEmptyHome(run) {
   }
 }
 
+const embeddedTour = (html) => JSON.parse(html.match(/<script id="tour" type="application\/json">(.*?)<\/script>/s)[1]);
 const embeddedLesson = (html) => JSON.parse(html.match(/<script id="lesson" type="application\/json">(.*?)<\/script>/s)[1]);
 
 for (const [code, title] of [["de", "Wie eine KI mit einer Ontologie arbeitet"], ["en", "How an AI works with an ontology"]]) {
@@ -73,6 +74,70 @@ test("a lesson with a flat scene builds into one file that brings its looks alon
   assert.match(scenes, /\.beside \{/, "a new chapter with a flat scene can come to a page that had none");
   assert.doesNotMatch(scenes, /WebGLRenderer/);
   assert.doesNotMatch(html, /<(?:script|link|img)[^>]+(?:src|href)="(?!data:)/, "nothing is loaded from elsewhere");
+}));
+
+test("a tour builds into one file: its chapters in order, their scenes, and every sentence with its voices", () => withEmptyHome(async (home) => {
+  const page = await buildLesson(new URL("./fixtures/tour/en.mjs", import.meta.url), { outFolder: home, voice: silentVoice });
+
+  assert.equal(page, join(home, "spring-water.en.html"));
+  assert.deepEqual(await readdir(home), ["spring-water.en.html"]);
+  const html = await readFile(page, "utf8");
+  const { title, voices, chapters } = embeddedTour(html);
+  assert.equal(title, "Where a spring gets its water");
+  assert.deepEqual(chapters.map(({ id, title: name, scenes }) => [id, name, scenes.map((scene) => scene.id)]), [
+    ["cloud", "Rain falls", ["drops", "ways"]],
+    ["ground", "Down into the ground", ["stone", "clay"]],
+    ["spring", "Out at the spring", ["glass"]],
+  ]);
+  const sentences = chapters.flatMap(({ scenes }) => scenes.flatMap((scene) => scene.sentences));
+  assert.deepEqual([sentences.length, sentences[4].text, sentences.at(-1).text], [10, "One goes down.", "The glass is full."]);
+  for (const { id } of voices) assert.ok(sentences.every(({ audio }) => audio[id].endsWith(id)), `every sentence speaks with ${id}`);
+  assert.equal(chapters[1].sources[0].title, "A book about stones");
+  assert.doesNotMatch(html, /<(?:script|link|img)[^>]+(?:src|href)="(?!data:)/, "nothing is loaded from elsewhere");
+}));
+
+test("a tour whose chapters cannot be told is refused with the reasons, and nothing is written", () => withEmptyHome(async (home) => {
+  const chapter = async (name, scenes) => { await writeFile(join(home, name), `export default ${JSON.stringify({ scenes })};`); return `./${name}`; };
+  const scene = { id: "drops", title: "Drops", scene: "./scenes.mjs#drops", sentences: [{ text: "It rains." }] };
+  const chapters = [
+    { id: "good", title: "Good", file: await chapter("good.mjs", [scene]) },
+    { id: "gone", title: "Gone", file: "./gone.mjs" },
+    { id: "empty", title: "Empty", file: await chapter("empty.mjs", []) },
+    { title: "Nameless", file: await chapter("nameless.mjs", [{ ...scene, title: undefined }, { ...scene, scene: undefined, sentences: [{ text: "It rains." }, {}] }]) },
+    { id: "nowhere" },
+  ];
+  const tour = join(home, "tour.mjs");
+  await writeFile(tour, `export default ${JSON.stringify({ id: "tour", language: "en", title: "Rain", chapters })};`);
+  await assert.rejects(buildLesson(tour, { outFolder: join(home, "out"), voice: silentVoice }), {
+    message: "The tour cannot be told.\n"
+      + '  chapter 2 (gone): There is no file "./gone.mjs".\n'
+      + "  chapter 3 (empty): It has no scenes.\n"
+      + "  chapter 4: It has no id.\n"
+      + "  chapter 4, scene 1: It has no title.\n"
+      + "  chapter 4, scene 2: It has no scene.\n"
+      + "  chapter 4, scene 2: Sentence 2 has no text.\n"
+      + "  chapter 5 (nowhere): It has no title.\n"
+      + "  chapter 5 (nowhere): It names no file.",
+  });
+  assert.ok(!(await readdir(home)).includes("out"));
+}));
+
+test("a scene that is not in its file stops a tour before anything is spoken", () => withEmptyHome(async (home) => {
+  const file = join(home, "tour.mjs");
+  await writeFile(join(home, "scenes.mjs"), "export const drops = {};");
+  await writeFile(join(home, "chapter.mjs"), 'export default { scenes: [{ id: "drops", title: "Drops", scene: "./scenes.mjs#dropz", sentences: [{ text: "It rains." }] }] };');
+  await writeFile(file, 'export default { id: "tour", language: "en", title: "Rain", chapters: [{ id: "rain", title: "Rain", file: "./chapter.mjs" }] };');
+  let hasSpoken = false;
+  await assert.rejects(buildLesson(file, { outFolder: home, voice: async (beats) => { hasSpoken = true; return beats; } }), /No matching export in ".*scenes\.mjs" for import "dropz"/);
+  assert.equal(hasSpoken, false);
+}));
+
+test("a tour without a name of its own or without chapters is refused, also when nothing is wrong with its chapters", () => withEmptyHome(async (home) => {
+  const file = join(home, "tour.mjs");
+  await writeFile(file, 'export default { language: "en", chapters: [] };');
+  await assert.rejects(buildLesson(file, { outFolder: home, voice: () => assert.fail("nothing is spoken before that is right") }), {
+    message: "The tour cannot be told.\n  tour: It has no id.\n  tour: It has no title.\n  tour: It has no chapters.",
+  });
 }));
 
 test("chapters that do not fit their overview are refused with the reasons, and nothing is written", () => withEmptyHome(async (home) => {

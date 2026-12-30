@@ -26,7 +26,8 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | Folder | What is in it |
 |---|---|
 | `src/build` | Turns a lesson and its chapters into one HTML file |
-| `src/player` | The page: telling, asking, microphone |
+| `src/player` | The two pages, `lesson` and `tour`, each with its `.html`, `.css` and `.js`, and what they share: telling, the picture, asking, microphone |
+| `src/tour.js` | A tour: a file that names chapters, each a file with scenes. `buildLesson` takes it like a lesson. An example is in `test/fixtures/tour` |
 | `src/speech` | Voice and hearing, both on this machine |
 | `src/check` | Says whether a lesson is good enough to show |
 | `src/drawing` | What every scene has in common: `unfoldly/scene` for 3D, `unfoldly/flat` for flat ones in HTML and SVG, and `unfoldly/drawing`, the vendored engine with a limit of its own |
@@ -70,7 +71,7 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 |---|---|
 | 1 A trial shows whether a command can make a good tour | Done |
 | 2 A scene can be flat | Done |
-| 3 The tour leads through a topic by itself | Pending |
+| 3 The tour leads through a topic by itself | Done |
 | 4 The reader can ask and try things out in a tour | Pending |
 | 5 The check knows tours and flat scenes | Pending |
 | 6 Chapters arrive while the reader listens | Pending |

@@ -2,11 +2,12 @@
 import { startConversation } from "./conversation.js";
 import { readOverview, runScenesOf } from "./page-data.js";
 import { ICON } from "./icons.js";
+import { connectSoundButtons, preferredVoice } from "./sound-buttons.js";
 import { fillSourcesPanel } from "./sources-panel.js";
+import { createStage } from "./stage.js";
 import { createTelling } from "./telling.js";
 import { createTrial } from "./trial.js";
-
-const VOICE_MEMORY = "unfoldly-voice";
+import { fill } from "./wording.js";
 
 const overview = readOverview(document);
 const { texts, voices, credits } = overview;
@@ -14,22 +15,19 @@ const el = Object.fromEntries(
   ["picture", "stage", "text", "trial", "ask", "question", "suggestions", "next", "progress", "again", "pause", "sound", "voice", "mic", "more", "panel", "intro", "title", "start"]
     .map((id) => [id, document.getElementById(id)]),
 );
-const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
-
-const light = matchMedia("(prefers-color-scheme: light)");
-const theme = () => (light.matches ? "light" : "dark");
 
 let lesson; // The one that is open: the overview or a chapter.
-let scene;
 let { chapters } = overview;
 let arrived = []; // The new chapters the reader has neither opened nor passed by going on in the overview.
 let wayHere = []; // The lessons the reader left to get to the open one, each with the place they left it at.
 let step = 0;
 let aside = null; // While something beside the lesson is shown: the `picture` the lesson was left with, and what it had `told`.
-let voice = rememberedVoice() ?? voices[0];
+const voice = preferredVoice(voices);
 
 const trial = createTrial({ slider: el.trial, onTry: (change) => telling.tryOut(change) });
-const telling = createTelling({ text: el.text, setFocus: (parts) => scene.setFocus(parts), trial, voice, onStatus: followStatus });
+const telling = createTelling({ text: el.text, setFocus: (parts) => stage.setFocus(parts), trial, voice, onStatus: followStatus });
+const stage = createStage({ room: el.stage, picture: el.picture, controlsNow: telling.picture });
+const sound = connectSoundButtons({ soundButton: el.sound, voiceButton: el.voice, voices, voice, texts, telling });
 const isChapter = () => lesson !== overview;
 /** Where a chapter leads back to: the lesson it was opened from. */
 const lessonBefore = () => wayHere.at(-1)?.lesson ?? overview;
@@ -52,25 +50,6 @@ function followStatus(status) {
 /** What there is to see just before a step, when somebody jumps right to it. */
 function pictureBefore(index) {
   return Object.assign({ ...lesson.start }, ...lesson.steps.slice(0, index).flat().map((beat) => beat.show));
-}
-
-// What reaches the end of its frame shall not touch the edge of the page.
-const FILLED = 0.97;
-
-function fitPicture() {
-  const { frame } = lesson.scene;
-  const { clientWidth, clientHeight } = el.stage;
-  if (!clientHeight) return;
-  const visibleWidth = (frame.visibleHeight * clientWidth) / clientHeight;
-  scene.setCamera("hero", FILLED * Math.min(frame.visibleHeight / frame.height, visibleWidth / frame.width));
-  scene.resize();
-}
-
-function draw(last) {
-  requestAnimationFrame((now) => {
-    scene.update((now - last) / 1000, telling.picture());
-    draw(now);
-  });
 }
 
 function markStep(index) {
@@ -205,36 +184,6 @@ function showQuestion(question) {
   return telling.show(question);
 }
 
-function setSound(on) {
-  telling.setMuted(!on);
-  el.sound.innerHTML = on ? ICON.soundOn : ICON.soundOff;
-  el.sound.setAttribute("aria-label", on ? texts.soundOff : texts.soundOn);
-}
-
-const otherVoice = () => voices[(voices.indexOf(voice) + 1) % voices.length];
-
-function labelVoice() {
-  const names = { current: voice.name, other: otherVoice().name };
-  el.voice.innerHTML = ICON[voice.kind];
-  el.voice.setAttribute("aria-label", fill(texts.switchVoice, names));
-  el.voice.title = fill(texts.voiceHint, names);
-}
-
-function switchVoice() {
-  voice = otherVoice();
-  labelVoice();
-  try { localStorage.setItem(VOICE_MEMORY, voice.id); } catch { /* Without storage the choice holds for this page only. */ }
-  telling.setVoice(voice);
-}
-
-function rememberedVoice() {
-  try {
-    return voices.find(({ id }) => id === localStorage.getItem(VOICE_MEMORY));
-  } catch {
-    return undefined;
-  }
-}
-
 function togglePanel(open = el.panel.hidden) {
   el.panel.hidden = !open;
   el.more.setAttribute("aria-expanded", String(open));
@@ -271,8 +220,8 @@ const KEYS = {
   ArrowLeft: () => (aside ? goOn() : goTo(Math.max(0, step - 1))),
   " ": telling.togglePause,
   r: telling.repeat,
-  m: () => setSound(telling.isMuted()),
-  v: switchVoice,
+  m: sound.toggleSound,
+  v: sound.switchVoice,
   s: conversation.talk,
 };
 
@@ -297,7 +246,7 @@ function handleKey(event) {
 function openStage() {
   document.body.classList.remove("waiting");
   el.intro.remove();
-  fitPicture();
+  stage.fit();
 }
 
 function begin() {
@@ -305,37 +254,18 @@ function begin() {
   showStep(0);
 }
 
-/** Puts an empty place for the picture of a scene where the last one was: a canvas for one in 3D, and an element that takes markup for a flat one. */
-function makePlaceFor({ frame }) {
-  const used = el.picture;
-  el.picture = document.createElement(frame.isFlat ? "div" : "canvas");
-  el.picture.id = used.id;
-  // A flat picture has texts and tables of its own, which an "img" would hide from who listens to the page.
-  el.picture.setAttribute("role", frame.isFlat ? "group" : "img");
-  el.picture.setAttribute("aria-label", used.getAttribute("aria-label"));
-  used.replaceWith(el.picture);
-  endPicture(used);
-}
-
-/** A browser keeps few pictures in 3D alive at once. */
-function endPicture(used) {
-  used.__studioStage?.dispose();
-  used.getContext?.("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
-}
-
 /** Puts a lesson on the page. Nothing of it is told yet. */
 function openLesson(next) {
-  makePlaceFor(next.scene);
   lesson = next;
+  stage.show(lesson.scene, lesson.words);
   arrived = arrived.filter((chapter) => chapter !== lesson);
-  scene = lesson.scene.mount(el.picture, { theme: theme(), words: lesson.words });
   document.title = lesson.title;
   el.title.textContent = lesson.title;
   fillProgress();
-  fillSourcesPanel(el.panel, { ...lesson, credits });
+  fillSourcesPanel(el.panel, [{ sources: lesson.sources, note: lesson.note }], credits);
   telling.clear(lesson.start);
   markStep(0);
-  fitPicture();
+  stage.fit();
 }
 
 const lessonAtAddress = () => chapters.find((chapter) => addressOf(chapter).hash === location.hash) ?? overview;
@@ -361,7 +291,7 @@ function followAddress() {
   if (place?.told) goBackTo(place);
   else showStep(0);
   // The words have taken their room only now. Before the first frame the picture still gets its size at once.
-  fitPicture();
+  stage.fit();
 }
 
 function goBackTo(place) {
@@ -376,25 +306,18 @@ openLesson(lessonAtAddress());
 
 el.start.onclick = begin;
 el.next.onclick = goOn;
-el.sound.onclick = () => setSound(telling.isMuted());
 el.pause.onclick = telling.togglePause;
-el.voice.onclick = switchVoice;
 el.again.onclick = telling.repeat;
 el.again.innerHTML = ICON.repeat;
 el.more.onclick = () => togglePanel();
 document.addEventListener("keydown", handleKey);
-light.addEventListener("change", () => scene.setTheme(theme()));
-new ResizeObserver(fitPicture).observe(el.stage);
 addEventListener("hashchange", followAddress);
 
-setSound(true);
-labelVoice();
-draw(performance.now());
 el.start.focus({ focusVisible: false });
 
 // For the check of a lesson, for the browser tests, and for anybody who looks into the page.
 globalThis.unfoldly = {
-  get scene() { return scene; },
+  get scene() { return stage.scene(); },
   get controls() { return lesson.scene.controls; },
   get isFlat() { return Boolean(lesson.scene.frame.isFlat); },
   showStill,
@@ -406,7 +329,7 @@ globalThis.unfoldly = {
     inAside: Boolean(aside),
     paused: telling.status() === "paused",
     done: telling.status() === "done",
-    voice: voice.id,
+    voice: sound.voice().id,
     muted: telling.isMuted(),
     listening: conversation.isListening(),
   }),

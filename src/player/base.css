@@ -1,0 +1,18 @@
+/* What every page of unfoldly looks like. */
+:root { color-scheme: dark; --ground: #030407; --ink: #eef1f5; --quiet: #8d97a5; --line: #2a303a; --accent: #f07a2c; }
+@media (prefers-color-scheme: light) { :root { color-scheme: light; --ground: #e2e1e0; --ink: #1d232c; --quiet: #626b78; --line: #c5c4c1; --accent: #b8500f; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; background: var(--ground); color: var(--ink); font-family: ui-sans-serif, -apple-system, "Helvetica Neue", sans-serif; overflow: hidden; }
+button, input { font: inherit; color: inherit; background: none; border: 0; border-radius: 0.4rem; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+#panel { position: fixed; top: 3.9rem; right: 1.25rem; width: min(22rem, 100% - 2.5rem); max-height: calc(100% - 6rem); overflow: auto; padding: 1.1rem 1.25rem; background: var(--ground); border: 1px solid var(--line); border-radius: 0.6rem; font-size: 0.95rem; line-height: 1.45; }
+#panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+#panel h2 { margin: 1.4rem 0 0.5rem; font-size: 1rem; }
+#panel h2:first-child { margin-top: 0; }
+#panel a { color: inherit; }
+#panel p { margin: 1rem 0 0; }
+#panel small, #panel p { color: var(--quiet); font-size: 0.9rem; }
+#panel small { display: block; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

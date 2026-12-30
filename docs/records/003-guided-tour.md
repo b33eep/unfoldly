@@ -175,15 +175,23 @@ What was wrong with it:
 
 **As a** reader **I want** to start once and then listen **so that** I can follow a large topic without choosing what comes next.
 
-- [ ] After the start it goes through all scenes and chapters to the end without another click.
-- [ ] The list shows chapters and scenes and marks the open one. A click on a chapter, a scene or a sentence starts the voice there, also after a pause.
-- [ ] Both ways can be chosen at the start, each with its length. The short one leaves out what is not marked for it. A chapter it leaves out can be opened, is told as an extra, and then the short way goes on.
-- [ ] Time gone, time in all, and speed are to be seen and right in both ways.
-- [ ] Jumping quickly several times leaves exactly one voice speaking.
-- [ ] Everything can be reached with the keyboard, and the page works on a phone. The list closes there without choosing anything.
+- [x] After the start it goes through all scenes and chapters to the end without another click.
+- [x] The list shows chapters and scenes and marks the open one. A click on a chapter, a scene or a sentence starts the voice there, also after a pause.
+- [x] Both ways can be chosen at the start, each with its length. The short one leaves out what is not marked for it. A chapter it leaves out can be opened, is told as an extra, and then the short way goes on.
+- [x] Time gone, time in all, and speed are to be seen and right in both ways.
+- [x] Jumping quickly several times leaves exactly one voice speaking.
+- [x] Everything can be reached with the keyboard, and the page works on a phone. The list closes there without choosing anything.
 
 **Priority:** High
-**Status:** Pending
+**Implementation Notes:**
+- A tour has a page of its own (`src/player/tour.*`) and shares the telling, the picture, the voice and the sources with that of a lesson. Considered: one player for both. What a click means, what is beside the picture and what comes after the last sentence differ too much.
+- `buildLesson` takes a tour like a lesson and knows it by its `chapters`. A chapter in the tour file has `id`, `title`, `file` and `inShortWay`. A scene names what draws it as `./scenes.mjs#name`, so that one file can hold all pictures of a chapter.
+- An extra goes back to the sentence at which the short way was left. While it is told, its own time stands at the top, and the time and the bar of the short way wait below.
+- A scene that breaks while the tour runs costs its picture and nothing else.
+- The immune system tour of the trial, converted, runs to the end in both ways: 231 and 77 sentences, each once, 24:46 and 8:18 minutes.
+- For later: `open` says that it cannot open a tour yet (Story 4). `check` and `listen` cannot take one yet (Story 5, where `listen` was not named).
+
+**Status:** Done
 
 ### Story 4: The reader can ask and try things out in a tour
 

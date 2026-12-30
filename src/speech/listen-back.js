@@ -3,10 +3,7 @@ import { readFile } from "node:fs/promises";
 import { loadAndRequireFittingChapters } from "../chapters.js";
 import { tellings } from "../lesson.js";
 import { hear, SAMPLE_RATE } from "./hearing.js";
-import { speakToFile } from "./voice.js";
-
-const WAV_HEADER = 44;
-const VOICE_RATE = 24000;
+import { speakToFile, VOICE_RATE, WAV_HEADER } from "./voice.js";
 
 /** The voice writes 24,000 values per second, the hearing model takes 16,000. */
 function toHearingRate(wav) {

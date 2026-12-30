@@ -28,7 +28,11 @@ const reply = (response, status, value) => response.writeHead(status, { "Content
 const eventOf = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 
 /** The lesson as the builder put it into the page. A page built by version 0.1 has no chapters. */
-export const readLesson = (html) => ({ chapters: [], ...JSON.parse(html.match(/<script id="lesson" type="application\/json">(.*?)<\/script>/s)[1]) });
+export function readLesson(html) {
+  const [, lesson] = html.match(/<script id="lesson" type="application\/json">(.*?)<\/script>/s) ?? [];
+  if (!lesson) throw new Error("This is not the page of a lesson. One cannot ask in a tour yet: open its file in the browser.");
+  return { chapters: [], ...JSON.parse(lesson) };
+}
 
 /**
  * Serves a built page. `readPage` reads it again from its file once chapters have been added there. `onGone` is called when no
