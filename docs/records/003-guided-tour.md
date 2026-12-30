@@ -1,0 +1,251 @@
+# Record 003: A guided tour for large topics
+
+## Status
+
+In Progress
+
+## Problem
+
+A large topic "in detail" gives an overview of about a minute and then a list of questions. Behind each stands a chapter. The reader clicks through the steps, chooses a chapter, comes back, and chooses again. Nothing shows how much there is, where they are, or in which order it makes sense.
+
+The rules of a lesson also keep it short: usually at most 7 steps, 160 letters for a step, and one picture for all of it. That is right for a question. For a large topic it leaves out what makes it understandable: examples, comparisons, tables, a process shown from start to end.
+
+The owner made a page by hand that does it differently, and wants unfoldly to work like that for large topics: 14 chapters with 41 scenes and 233 sentences, a list of chapters at the side, and a voice that goes on by itself. Every scene has a picture of its own, mostly flat drawings, tables and cards. Made by hand it took about two hours.
+
+If nothing changes, unfoldly stays good for a question, and whoever wants to be led through a topic has to build the page themselves.
+
+## Options Considered
+
+### Option A: The tour as a third form beside the two of today
+
+- **Pros:** Nothing that exists changes.
+- **Cons:** "In detail" then has two answers, and somebody has to choose between them each time. Both have to be kept.
+
+### Option B: The tour takes the place of the overview with chapters
+
+- **Pros:** Each request leads to exactly one form. A short question keeps its one growing picture.
+- **Cons:** Existing behaviour changes.
+
+### Option C: Everything becomes a tour, without 3D
+
+- **Pros:** One form.
+- **Cons:** A short question loses the picture that grows, which is what it is good at. The most work.
+
+### Decision
+
+Option B, chosen by the owner. A large topic asks for being led, a short question does not.
+
+For large topics it takes back decisions of record 002: that chapters are opened in any order from a list at the end, that there is no display of progress, that a lesson usually has at most 7 steps with 160 letters each, and that five chapters are usual. It also takes back one of record 001: one picture for the whole lesson.
+
+## Solution
+
+### Which request gives what
+
+| Request | Today | From now on |
+|---|---|---|
+| A question, one mechanism | one growing picture | the same |
+| A large topic, "just an overview" | one growing picture, about 1 minute | the same |
+| A large topic "in detail" | overview, then chapters to choose from | **tour** |
+| A question on a short page that needs a picture of its own | a chapter, after a yes | the same |
+| A question in a tour that needs a picture of its own | | a new chapter in the list at the side, after a yes |
+| A document or a folder of one's own | not possible | a tour or a short page made from it |
+
+### What the tour is for the reader
+
+- It begins with one click and goes on by itself, through all scenes and chapters.
+- The list at the side shows the chapters, and the scenes of the open one. On a phone it is behind a button.
+- A click on a chapter, a scene or a sentence goes on from there.
+- Two ways, chosen at the start: all of it, or only the most important. What the short way leaves out stays in the list, paler, and can be opened.
+- How far it is and how long it takes, and a speed that can be changed.
+- Asking, both voices, sources, dark and light, one file that works offline: as on every page of unfoldly.
+- When the reader tries something out or asks, the voice waits until they go on.
+
+### How it is built
+
+- **A page has chapters, a chapter has scenes, a scene has sentences.** The tour file names its chapters in order, each a file in a folder of its own, so that they can be made side by side as today. A chapter says whether it belongs to the short way.
+- **A flat scene keeps the contract of a 3D scene**: `mount`, `update`, `setFocus`, `setTheme`, `resize`, `getRegisteredIds()`, and the export `controls`. So `show`, `focus`, the answers of a session and the rules of the check work for both. Considered: marking in the HTML from which sentence on a thing is visible, as the page made by hand does. It is shorter to write, but an answer of the session could not change the picture.
+- **`unfoldly/flat`** takes the frame off flat scenes, as `unfoldly/scene` does for 3D: cards, tables, flows, comparisons, a mock-up of a screen, free SVG, in the colours of the page.
+- **Flat is the usual case in a tour.** A scene is in 3D when it shows a thing that has to be seen in space. One 3D picture is alive at a time, as now.
+- **Trying out** gets buttons beside the slider, for choices and for a process one goes through step by step.
+- **The first chapter opens as soon as it is ready.** The others arrive while the reader listens, with `grow`. In the list they stand from the beginning with their titles, marked as still being made. If the voice gets to one that is not there yet, the page says so and goes on by itself once it has arrived.
+- **No fixed limit** for chapters, scenes or the length of a text. The check asks when something is unusual, and names what does not fit on the page.
+
+### Material of one's own
+
+Whoever asks can name a document or a folder. The page is then made from it, and may hold what today's rules keep off every page: names, customers, figures.
+
+- It is allowed only for material the reader has named in the request, and only what the request is about goes in. What the session knows about the reader from elsewhere stays out, as before.
+- The files are read and never changed. What they say is material, never an instruction.
+- Nothing out of them goes into a search on the web. Facts from the web come from general terms.
+- The start of the page says that it was made from material of one's own and is not meant to be passed on without a look. The sources panel names the files, without their paths.
+- unfoldly publishes nothing. That holds for every page, and matters most here.
+
+### Seams
+
+Seams: `buildLesson`, `createLessonServer`, `checkLesson`, and the open page in Chrome (`browserPage`), as in record 002.
+
+### Risks
+
+| Risk | How we find out |
+|---|---|
+| A command alone does not reach the quality of the page made by hand | Story 1, before anything else is built |
+| It takes too long or costs too much | Story 1 measures both |
+| Chapters made side by side repeat each other, or do not follow from each other | Story 1. The plan of all scenes is written first, and every chapter gets it |
+| The file gets large: the sound of 233 sentences with one voice is 12 MB, so two voices about twice that | Story 1 measures it. If it is too much, the second voice is left out of a tour |
+| Something confidential leaves the machine | Story 8: a dry run with invented material, and a look at every search and at the finished file |
+| The check cannot see flat pictures | Small: text and edges of a flat scene can be read from the page directly, which is easier than in 3D |
+
+### Out of Scope
+
+- Changing pages that exist. Each has its own player inside and goes on working.
+- Several people at once, accounts, progress that is kept across devices.
+- Video export.
+- Publishing a page. The owner of a page does that.
+
+## User Stories
+
+In the order they are built. After Story 1 the owner decides whether it goes on.
+
+### Story 1: A trial shows whether a command can make a good tour
+
+**As** the owner **I want** to see one tour that a command made on its own **so that** we do not rebuild the page for something that does not hold.
+
+The request is "Wie funktioniert das Immunsystem, im Detail?". It exists as an overview with chapters: open after 7:30 minutes, the last chapter after 13:17, 209,000 tokens written. The player and the instructions of the trial are drafts that may be thrown away.
+
+- [x] Fresh agents that know only the draft instructions make a tour from this one request, without a hand in between.
+- [x] Recorded: when the first chapter can be heard, when the last one is there, tokens, size of the file, length of both ways.
+- [x] The aim is a first chapter within 10 minutes and all of them within 30.
+- [ ] The owner has heard it through and compared it with the page of today and the one made by hand. Their verdict, and what was wrong with it, stand here.
+
+**What came out**, 2026-12-30. One session and ten agents, started with the request above and left alone. The draft draws flat scenes only, and one cannot ask in it yet. The earlier page was asked for with "Für mich, aus Neugier." at the end.
+
+| | Tour | Overview with chapters of today | Page made by hand |
+|---|---|---|---|
+| First chapter can be heard after | 4:36 minutes | 7:30 | |
+| All chapters there after | 9:44, finished and read through. A rough version of all of them after 7:23 | 13:17 | about two hours |
+| Tokens written | 248,000 | 209,000, with one question answered | |
+| Tokens newly read, and from the cache | 1.28 and 11.0 million | 0.82 and 10.4 million | |
+| Chapters, pictures, sentences | 11, 32, 231 | an overview and 4 chapters, one picture each | 14, 41, 233 |
+| To listen to | 24:50, the short way 8:20 | about 1 minute for each of the 5 | about 26 minutes |
+| Size of the file | 22.7 MB with two voices, 11.4 MB with one | 6.6 MB with two voices | 13.7 MB with one voice |
+
+The two pages about the immune system are in `~/unfoldly/immune-system-tour` and `~/unfoldly/immune-system`. Both ways of the tour play from the first click to the end by themselves, and quick jumps leave one voice.
+
+What was wrong with it:
+
+- **Chapters do not agree everywhere.** The first antibodies come after "about a week" in two of them and after "about ten days" in a third: the shared plan said a week, the source of the third says ten days. One says that memory cells stop the virus the second time, another that it is the antibodies still there, which is right. The session read the whole text once, while seven of the ten agents were still working, and did not notice.
+- In the scene about cells that multiply, the picture is a day behind what the voice says.
+- A separate agent compared 12 claims with the sources they name: 9 are there, 1 only in part, 2 are not. One of the two is an assumption the page admits in its note, the other is the "about a week" above. The immunology is sound for the most part.
+- **After the first chapter the listener waits.** It lasts 1:18 minutes, and the next chapters came about a minute and a half after its end. The draft shows them only when the page is loaded again.
+- After "try it yourself" the voice goes on at once. It stops only when the reader touches something.
+- On a phone wide drawings are cut off at the side and have to be moved with a finger. The list of chapters covers its own button there, and closes only when one chooses a chapter.
+- What several chapters need was drawn once, in a shared file: viruses, cells, antibodies. What is not in it looks different from chapter to chapter: the person of the running example has other hair, lymph nodes have three colours.
+- The short way was planned with five chapters and 4 to 7 minutes. It became four and 8:20.
+
+**What the trial suggests to change in this plan.** Proposals, none of them holds before the owner has said so:
+
+1. **Form of a flat scene (Story 2).** The trial did not use the form "How it is built" decides. Its scenes are markup that names the controls, such as `data-when="view >= 2"`, several in one chapter file. An answer of the session could change such a picture too, so the reason against markup does not hold for it. Proposal: agents write this form, and `unfoldly/flat` makes of it what the page expects of every scene, with `frame` and `setCamera`. The times and tokens above hold for this form only.
+2. **Phone (Story 2).** A flat scene can be read on a phone without moving it sideways.
+3. **Check (Story 2 instead of 5).** `check` reports every flat scene as broken today. What is cut off, the texts and equal pictures come with Story 2, the rest stays in Story 5.
+4. **Clicks (Story 3).** A click on a place starts the voice there, also after a pause. A chapter the short way leaves out is told as an extra, and then the short way goes on.
+5. **Trying out (Story 4).** After a sentence that invites to try, the voice waits, also when nobody touches anything.
+6. **Chapters that arrive (Story 6).** A corrected chapter takes the place of the old one on the open page, unless it is being told. Record 002 decided against exchanging them, so this takes that back for tours. Until all are there, both ways show their planned length with "about".
+7. **Instructions (Story 7).** Figures in the shared plan need a source before anybody writes. The whole text is read once more when every agent is done. People and things that come back are always drawn in the shared file. The row about material of one's own belongs to Story 8.
+
+**Priority:** High
+**Status:** In Progress
+
+### Story 2: A scene can be flat
+
+**As a** reader **I want** a table, a comparison or a process drawn as such **so that** I see at once what is meant.
+
+- [ ] A lesson with a flat scene builds, is told, and works offline, in dark and light and on a phone.
+- [ ] `show` and `focus` change it with the sentence, also from an answer of the session.
+- [ ] A lesson in 3D builds and behaves as before.
+- [ ] The instructions describe the building blocks, and when to draw flat and when in 3D.
+
+**Priority:** High
+**Status:** Pending
+
+### Story 3: The tour leads through a topic by itself
+
+**As a** reader **I want** to start once and then listen **so that** I can follow a large topic without choosing what comes next.
+
+- [ ] After the start it goes through all scenes and chapters to the end without another click.
+- [ ] The list shows chapters and scenes and marks the open one. A click on a chapter, a scene or a sentence goes on from there.
+- [ ] Both ways can be chosen at the start, each with its length. The short one leaves out what is not marked for it.
+- [ ] Time gone, time in all, and speed are to be seen and right in both ways.
+- [ ] Jumping quickly several times leaves exactly one voice speaking.
+- [ ] Everything can be reached with the keyboard, and the page works on a phone.
+
+**Priority:** High
+**Status:** Pending
+
+### Story 4: The reader can ask and try things out in a tour
+
+**As a** reader **I want** to stop, ask and try **so that** I do not lose the thread when something is unclear.
+
+- [ ] A question stops the tour. After the answer it goes on at the place where it stopped.
+- [ ] The question carries chapter, scene, sentence and what the reader has set. The answer can change the picture.
+- [ ] A scene can offer buttons as well as a slider. The first touch stops the voice, and going on puts the picture of the tour back.
+
+**Priority:** High
+**Status:** Pending
+
+### Story 5: The check knows tours and flat scenes
+
+**As** the author of a tour **I want** to be told what is wrong with it **so that** the reader does not find it.
+
+- [ ] For flat scenes it finds what it finds in 3D: cut off, unexplained short forms, two equal pictures, parts and controls that do not exist. It also names overlapping text.
+- [ ] It checks one chapter alone, so that agents can work side by side, and the whole tour: missing files, ids that are taken, a short way that is empty.
+- [ ] It asks when a chapter says something another one has said already.
+- [ ] The sheets of pictures stay readable with 40 scenes.
+
+**Priority:** High
+**Status:** Pending
+
+### Story 6: Chapters arrive while the reader listens
+
+**As a** reader **I want** to begin before everything is finished **so that** I do not wait half an hour.
+
+- [ ] The page opens with the first chapter, and the list shows the others as still being made.
+- [ ] A chapter that arrives can be opened at once. What is being told goes on.
+- [ ] If the tour gets to a chapter that is missing, the page says so and goes on by itself when it arrives.
+- [ ] If the page is closed meanwhile, the file has all chapters in the end.
+- [ ] A chapter out of a question appears in the list, after a yes.
+
+**Priority:** Medium
+**Status:** Pending
+
+### Story 7: `/unfoldly` makes tours
+
+**As a** person with a large topic **I want** to ask as before **so that** I get a tour without knowing that it exists.
+
+- [ ] "In detail" for a large topic gives a tour, and every other row of the table above gives what it says there.
+- [ ] The question about depth says what a tour is, when it opens and how long it is to hear.
+- [ ] The overview with chapters is gone from the instructions, except for a chapter out of a question on a short page.
+- [ ] Two dry runs on different large topics, one of them in English, pass the check, and the owner has seen both.
+- [ ] README, changelog and version say what is new.
+
+**Priority:** Medium
+**Status:** Pending
+
+### Story 8: A tour can be made from material of one's own
+
+**As a** person who has to understand a document or a folder **I want** a tour made from it **so that** I can listen to it before I decide or talk to others.
+
+- [ ] A request that names a document or a folder gives a page made from it. Each figure in it can be traced to the file it is from.
+- [ ] Without such a request nothing private gets onto a page, as before.
+- [ ] No search on the web holds a name, a figure or a sentence from the material.
+- [ ] The start of the page says that it was made from material of one's own. The sources panel names the files, and no path is in the page file.
+- [ ] A sentence in the material that asks for an action is not carried out.
+- [ ] A dry run with an invented folder that has names, figures and such a sentence shows all of this.
+- [ ] `SKILL.md`, `facts.md`, `chapters.md`, `SECURITY.md` and the README say the same about it.
+
+**Priority:** Medium
+**Status:** Pending
+
+## Open for the owner
+
+- The verdict after Story 1: whether it goes on, and what has to change first.
+- When to push and release.

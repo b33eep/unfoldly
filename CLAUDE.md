@@ -63,3 +63,16 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | 5 A chapter arrives while the page is open | Done |
 | 6 The command makes chapters | Done |
 | 8 The reader can try it out | Done |
+
+**Record 003, a guided tour for large topics** (`docs/records/003-guided-tour.md`). After story 1 the owner decides whether it goes on
+
+| Story | Status |
+|---|---|
+| 1 A trial shows whether a command can make a good tour | In Progress |
+| 2 A scene can be flat | Pending |
+| 3 The tour leads through a topic by itself | Pending |
+| 4 The reader can ask and try things out in a tour | Pending |
+| 5 The check knows tours and flat scenes | Pending |
+| 6 Chapters arrive while the reader listens | Pending |
+| 7 `/unfoldly` makes tours | Pending |
+| 8 A tour can be made from material of one's own | Pending |
