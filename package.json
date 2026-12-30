@@ -1,6 +1,6 @@
 {
   "name": "unfoldly",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Ask how something works, and watch it explained. One picture that grows sentence by sentence, a voice that tells it, and room for your next question.",
   "license": "MIT",
   "private": true,

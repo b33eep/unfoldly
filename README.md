@@ -21,8 +21,11 @@ It is a plugin for [Claude Code](https://code.claude.com), for curious people of
 
 These are three of the five steps the command made for this question. The page tells them aloud, and the picture changes with each sentence.
 
+- **Go deeper where you want to.** Ask for a large topic "in detail", and the page opens with an overview. Chapters follow while you watch, each with a picture of its own. When you ask something the picture
+  cannot show, Claude offers to make a chapter about it.
+- **Try it yourself** where that shows more than watching: move the block under the lever, and see where it gets easy.
 - **Ask on the page**, by typing or speaking. The answer comes from your Claude session, is spoken, and can change the picture.
-- **Keep the page.** It is one HTML file with its voices inside. It works offline and on a phone. Only asking needs the session.
+- **Keep the page.** It is one HTML file with its voices inside. It works offline and on a phone. Only asking, and chapters that are still being made, need the session.
 - **In your language.** English and German have a voice. For any other language you get the lesson in English.
 
 ## What you need
@@ -47,7 +50,7 @@ Type this in Claude Code (2.1.275 or later), then start a new session:
 /plugin install unfoldly --marketplace b33eep/unfoldly
 ```
 
-To get a newer version, run `claude plugin update unfoldly@unfoldly` in a terminal. To remove it, run `claude plugin uninstall unfoldly@unfoldly`, then delete `~/.cache/unfoldly` and
+To get a newer version, run `claude plugin update unfoldly@unfoldly` in a terminal. The [changelog](CHANGELOG.md) says what is new. To remove it, run `claude plugin uninstall unfoldly@unfoldly`, then delete `~/.cache/unfoldly` and
 the one folder of the voice named in the table below.
 
 ## What is downloaded

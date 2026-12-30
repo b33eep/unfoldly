@@ -5,9 +5,12 @@ const PAUSE_AFTER_READING_MS = 600;
 /**
  * `status` is one of "idle" (nothing told yet), "telling", "paused", "done" (told to the end)
  * and "shown" (a line that is not told). `onStatus(status)` is called whenever it is set.
+ * `setFocus(parts)` points out parts of the picture, or none. `trial` lets the reader change it by themselves.
  */
-export function createTelling({ text, scene, picture, voice, onStatus }) {
+export function createTelling({ text, setFocus, trial, voice, onStatus }) {
   const audio = new Audio();
+  let picture = {}; // As the sentences have it.
+  let tried; // What the reader has changed in it.
   let status = "idle";
   let turn = 0; // Everything that is told gets a number. Older tellings stop when it moves on.
   let told = null; // The sentences and the picture they began with, to repeat them.
@@ -58,32 +61,48 @@ export function createTelling({ text, scene, picture, voice, onStatus }) {
     audio.pause();
     told = { beats, picture: from };
     picture = { ...from };
+    tried = undefined;
     write(beats.map((beat) => beat.text));
     setStatus("telling");
     for (const [i, beat] of beats.entries()) {
       at = i;
       text.querySelectorAll("span").forEach((span, j) => span.classList.toggle("now", j === i));
       picture = { ...picture, ...beat.show };
-      if (beat.focus !== undefined || i === 0) scene.setFocus(beat.focus ?? null);
+      trial.offer(beats, { isAsked: i === beats.length - 1, picture });
+      if (beat.focus !== undefined || i === 0) setFocus(beat.focus ?? null);
       await sayBeat(beat, mine);
       if (mine !== turn) return;
     }
-    scene.setFocus(null);
+    setFocus(null);
     setStatus("done");
   }
 
-  /** Shows the sentences and their picture as they stand once they have been told, or while one of them is being told. */
-  function showStill(beats, from, sentence) {
+  /** Shows the sentences and their picture as they stand once they have been told, or while one `sentence` is being told, with a `change` the reader may make. */
+  function showStill(beats, from, { sentence, change } = {}) {
     turn++;
     audio.pause();
     told = { beats, picture: from };
     const isOver = sentence === undefined;
     const heard = isOver ? beats : beats.slice(0, sentence + 1);
     picture = Object.assign({ ...from }, ...heard.map((beat) => beat.show));
+    tried = change;
+    trial.offer(beats, { isAsked: heard.length === beats.length, picture: { ...picture, ...tried } });
     write(beats.map((beat) => beat.text));
-    scene.setFocus(isOver ? null : heard.findLast((beat) => beat.focus !== undefined)?.focus ?? null);
+    setFocus(isOver ? null : heard.findLast((beat) => beat.focus !== undefined)?.focus ?? null);
     setStatus(isOver ? "done" : "telling");
     if (!isOver) text.querySelectorAll("span")[sentence].classList.add("now");
+  }
+
+  /** Begins with this picture, and nothing told yet. */
+  function clear(from) {
+    turn++;
+    audio.pause();
+    told = null;
+    picture = { ...from };
+    tried = undefined;
+    trial.withdraw();
+    text.replaceChildren();
+    setStatus("idle");
   }
 
   /** Shows a line without telling it. Returns whether it is still the one shown. */
@@ -91,7 +110,8 @@ export function createTelling({ text, scene, picture, voice, onStatus }) {
     const mine = ++turn;
     audio.pause();
     write([line]);
-    scene.setFocus(null);
+    trial.withdraw();
+    setFocus(null);
     setStatus("shown");
     return () => mine === turn;
   }
@@ -120,6 +140,7 @@ export function createTelling({ text, scene, picture, voice, onStatus }) {
   }
 
   return {
+    clear,
     tell,
     showStill,
     show,
@@ -143,7 +164,14 @@ export function createTelling({ text, scene, picture, voice, onStatus }) {
     /** Muted, the track runs on. That keeps text and picture at the same pace. */
     setMuted(on) { audio.muted = on; },
     isMuted: () => audio.muted,
-    picture: () => picture,
+    /** What the reader sees. */
+    picture: () => ({ ...picture, ...tried }),
+    /** The same without what the reader has changed in it. */
+    pictureAsTold: () => picture,
+    /** Changes the picture until something else is told. */
+    tryOut(change) { tried = change; },
+    /** What was told last, the picture it began with, and the `change` the reader has made in it, if any. */
+    told: () => told && { ...told, change: tried },
     /** The sentences the reader has before them, or had before they asked. */
     sentences: () => (told?.beats ?? []).map((beat) => beat.text).join(" "),
     status: () => status,

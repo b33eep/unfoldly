@@ -15,5 +15,5 @@ export function fillSourcesPanel(panel, { sources, note, credits }) {
     paragraph.textContent = text;
     return paragraph;
   });
-  panel.append(list, ...paragraphs);
+  panel.replaceChildren(list, ...paragraphs);
 }

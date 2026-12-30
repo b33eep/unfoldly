@@ -4,9 +4,10 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { after, before, describe, test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkLesson } from "../src/check/check-lesson.js";
 import { brokenCopy } from "../test/fixtures/broken-copy.js";
+import { problemsOfScene } from "./small-scene.js";
 
 const CLI = fileURLToPath(new URL("../src/cli.js", import.meta.url));
 const lessonFile = (language) => fileURLToPath(new URL(`../lessons/ontology/${language}.mjs`, import.meta.url));
@@ -62,6 +63,13 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 180000 },
     assert.deepEqual(await problemsOf((lesson) => { delete lesson.words.waiting; }), [
       "step 6, picture: Cannot read properties of undefined (reading 'replace')",
     ], "with the step it breaks in");
+  });
+
+  test("a scene that breaks while it is loaded is one problem", async () => {
+    const lesson = await brokenCopy((copy) => { copy.scene = "./scene.mjs"; }, { folder });
+    await writeFile(join(dirname(lesson), "scene.mjs"), 'export const frame = {}, controls = [], mount = () => {}; throw new Error("No data.");');
+    const { problems } = await checkLesson(lesson, { outFolder: await mkdtemp(join(folder, "out-")) });
+    assert.deepEqual(problems, [{ place: "scene", message: "No data." }]);
   });
 
   test("a scene that does not build is a problem of the lesson, and the command ends", async () => {
@@ -145,6 +153,84 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 180000 },
     });
   }
 
+  test("a picture that does not fit into the page is named for each size", async () => {
+    const withFrame = async (change) => {
+      const lesson = await brokenCopy((copy) => { copy.scene = "./scene.mjs"; }, { folder });
+      await writeFile(join(dirname(lesson), "scene.mjs"), `import * as ontology from ${JSON.stringify(fileURLToPath(new URL("../lessons/ontology/scene.mjs", import.meta.url)))};
+        export const { controls, mount } = ontology;
+        export const frame = { ...ontology.frame, ${change} };`);
+      const { problems } = await checkLesson(lesson, { outFolder: await mkdtemp(join(folder, "out-")) });
+      return problems.map(({ place, message }) => `${place}: ${message}`);
+    };
+    const [tooNarrow, tooLow] = await Promise.all([withFrame("width: 9"), withFrame("height: 6.2")]);
+    const WHAT_TO_DO = "Make the frame of the scene larger, move things inwards, or let them fade out.";
+    assert.deepEqual(tooNarrow, [`step 1, picture: It is cut off on a phone, at the left and right edges, also in step 2, step 3, step 4, step 5, step 6, aside 1, aside 2. ${WHAT_TO_DO}`]);
+    // The first picture has nothing at the top yet.
+    assert.deepEqual(tooLow, [
+      `step 1, picture: It is cut off in a wide window, at the bottom edge. ${WHAT_TO_DO}`,
+      `step 2, picture: It is cut off in a wide window, at the top and bottom edges, also in step 3, step 4, step 5, step 6, aside 1, aside 2. ${WHAT_TO_DO}`,
+    ]);
+  });
+
+  // On a phone this frame fills the page from side to side, and in a wide window there is room beside it.
+  const PHONE_WIDE = { visibleHeight: 8, width: 14, height: 8 };
+  const showIn = (views) => [[{ text: "This is a thing." }], views.map((view) => ({ text: "Here is more.", show: { view } }))];
+  const cutOnAPhone = (place, edges) => `${place}: It is cut off on a phone, at the ${edges}. Make the frame of the scene larger, move things inwards, or let them fade out.`;
+
+  test("what ends hard at the edge is cut off, also when it is dark and there for one sentence, and what fades out is not", async () => {
+    assert.deepEqual(await problemsOfScene(`({ parts }) => {
+      const plate = (color) => new THREE.Mesh(new THREE.BoxGeometry(17, 1, 1), new THREE.MeshBasicMaterial({ color }));
+      const inDark = plate(0xd8d6d2), inLight = plate(0x101418);
+      const fading = new THREE.Mesh(new THREE.PlaneGeometry(15, 1, 2, 1), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true }));
+      const colours = Array.from({ length: 6 }, (_, i) => [1, 0.6, 0.4, i % 3 === 1 ? 1 : 0]).flat();
+      fading.geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 4));
+      const inFrame = new THREE.Mesh(new THREE.BoxGeometry(14, 1, 1), new THREE.MeshStandardMaterial());
+      inFrame.position.y = -2;
+      parts.thing.add(inFrame, inDark, inLight, fading);
+      return ({ view }) => { inDark.visible = view === 1; inLight.visible = view === 2; fading.visible = view === 3; };
+    }`, { frame: PHONE_WIDE, steps: showIn([1, 2, 3]) }), [cutOnAPhone("step 2, sentence 1", "left and right edges, also in step 2, sentence 2")]);
+  });
+
+  test("a name that lies beside the page is named, though nothing touches the edge", async () => {
+    assert.deepEqual(await problemsOfScene(`({ parts, label }) => {
+      const name = label("thing", "Name", { at: [8.2, 0, 0] });
+      parts.thing.add(cube());
+      return ({ view }) => name.show(view === 1);
+    }`, { frame: PHONE_WIDE }), [cutOnAPhone("step 2, picture", "right edge")]);
+  });
+
+  const letTry = (text, trial) => [[{ text: "This is a thing." }], [{ text: "Here is more.", show: { view: 1 } }, { text, try: { control: "size", from: 1, to: 3, ...trial } }], [{ text: "That is it.", show: { view: 2 } }]];
+
+  test("what the reader can try has to change the picture", async () => {
+    const scene = (whatFollows) => `({ parts }) => {
+      const thing = cube();
+      parts.thing.add(thing);
+      return ({ view, size }) => { thing.position.x = view; ${whatFollows} };
+    }`;
+    assert.deepEqual(await problemsOfScene(scene(""), { steps: letTry("How large is it?") }), ['step 2, sentence 2: Whatever the reader sets "size" to, the picture stays the same.']);
+    assert.deepEqual(await problemsOfScene(scene("thing.rotation.x = size * 2 * Math.PI;"), { steps: letTry("How large is it?") }), [], "it may look the same at both ends and in the middle");
+  });
+
+  test("the picture is looked at from one end of the control to the other, also for what is written there and where it is cut off", async () => {
+    assert.deepEqual(await problemsOfScene(`({ parts, label }) => {
+      const thing = cube();
+      parts.thing.add(thing);
+      const name = label("thing", "GPU", { at: [0, 2, 0] });
+      return ({ view, size }) => { thing.position.x = view; thing.scale.x = size > 1.9 && size < 2.15 ? 20 : 1; name.show(size === 3); };
+    }`, { frame: PHONE_WIDE, steps: letTry("How large is it?") }), [
+      'step 2, picture: "GPU" is not explained. Say what it means when it first appears, and put those words under abbreviations.',
+      cutOnAPhone("step 2, sentence 2 with size at 1.94 and 2.06", "left and right edges"),
+    ]);
+  });
+
+  test("a lesson with something to try passes, and there are pictures of what the reader can make of it", async () => {
+    const out = await mkdtemp(join(folder, "out-"));
+    const { failed, printed } = await check(fileURLToPath(new URL("../test/fixtures/trial-lesson/en.mjs", import.meta.url)), "--out", out);
+    assert.equal(failed, false, printed);
+    const files = (await readdir(join(out, "trial.en.pictures"))).filter((file) => file.startsWith("step-1.sentence-2"));
+    assert.deepEqual(files.sort(), ["step-1.sentence-2.dark.png", ...[1, 3, 5, 7].map((i) => `step-1.sentence-2.try-${i}.dark.png`)]);
+  });
+
   test("a scene that breaks in one sentence leaves the pictures of the others", async () => {
     const lesson = await brokenCopy((copy) => { copy.scene = "./scene.mjs"; copy.steps[1][0].show = { view: 99 }; copy.steps[1][1].show = { view: 1 }; }, { folder });
     await writeFile(join(dirname(lesson), "scene.mjs"), `import * as ontology from ${JSON.stringify(fileURLToPath(new URL("../lessons/ontology/scene.mjs", import.meta.url)))};
@@ -174,6 +260,40 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 180000 },
     const [first, second] = await Promise.all([1, 2].map((i) => readFile(join(pictures, `step-2.sentence-${i}.dark.png`))));
     assert.notDeepEqual(first, second, "another sentence is bright");
     assert.ok(showsScene(await readFile(join(pictures, "sentences.dark.png"))), "the sheet shows them");
+  });
+
+  test("a lesson with chapters passes, and the pictures of each one are in a folder of its own", async () => {
+    const out = await mkdtemp(join(folder, "out-"));
+    const { failed, printed } = await check(fileURLToPath(new URL("../test/fixtures/deep-lesson/en.mjs", import.meta.url)), "--out", out);
+    assert.equal(failed, false, printed);
+    for (const name of ["deep", "ontology", "block"]) {
+      assert.ok(printed.includes(join(out, `${name}.en.pictures`)), `it says where the pictures of ${name} are`);
+      assert.ok((await readdir(join(out, `${name}.en.pictures`))).includes("step-2.dark.png"), `${name} has pictures`);
+    }
+  });
+
+  test("a chapter whose scene does not build leaves the pictures of the overview", async () => {
+    const chapter = await brokenCopy((lesson) => { lesson.id = "broken"; lesson.scene = "./scene.mjs"; }, { folder });
+    await writeFile(join(dirname(chapter), "scene.mjs"), "export const frame = {;");
+    const overview = await brokenCopy(`(lesson) => { lesson.deeper = [{ question: "How does this part work?", step: 1, lesson: ${JSON.stringify(pathToFileURL(chapter).href)} }]; }`, { folder });
+    const { problems, pictures } = await checkLesson(overview, { outFolder: await mkdtemp(join(folder, "out-")) });
+    assert.deepEqual(problems.map(({ place }) => place), ["chapter 1 (broken), scene"]);
+    assert.ok(pictures.some((file) => file.endsWith(join("ontology.en.pictures", "overview.phone.png"))));
+  });
+
+  test("the pictures of a long lesson are spread over several sheets, none of them taller than one can look at", async () => {
+    const long = await brokenCopy((lesson) => { lesson.steps.push(...lesson.steps.slice(0, 3), ...lesson.steps.slice(0, 3)); }, { folder });
+    const out = await mkdtemp(join(folder, "out-"));
+    const { pictures } = await checkLesson(long, { outFolder: out });
+    const sheets = pictures.filter((file) => /^(overview|sentences)/.test(basename(file)));
+    assert.deepEqual(sheets.map((file) => basename(file)), [
+      "overview.dark.png", "overview.dark-2.png", "overview.light.png", "overview.light-2.png", "overview.phone.png", "overview.phone-2.png",
+      "sentences.dark.png", "sentences.dark-2.png", "sentences.dark-3.png",
+    ]);
+    for (const sheet of sheets) {
+      const file = await readFile(sheet);
+      assert.ok(file.readUInt32BE(PNG_HEIGHT_OFFSET) <= 1.35 * file.readUInt32BE(PNG_WIDTH_OFFSET), `${basename(sheet)} is not too tall`);
+    }
   });
 
   test("a broken copy fails on each point", async () => {

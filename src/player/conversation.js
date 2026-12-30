@@ -7,7 +7,7 @@ const SLOW_AFTER_MS = 1500;
 /**
  * `lesson` is what a conversation needs from the player:
  * `whereabouts()` for the session, `showQuestion(question)` returning whether it is still shown,
- * `showNotice(text)`, `tellAnswer(beats)`, and `interrupt()` returning how to go on afterwards.
+ * `showNotice(text)`, `tellAnswer({ beats, lesson })`, `countChapters()`, `addChapters()` returning whether that worked, and `interrupt()` returning how to go on afterwards.
  */
 export function startConversation({ form, field, button, texts, lesson }) {
   let attempt = null; // An AbortController while the reader speaks a question, until it is sent or called off.
@@ -105,13 +105,17 @@ export function startConversation({ form, field, button, texts, lesson }) {
   function connect() {
     // A page opened as a file has no session behind it.
     if (!location.protocol.startsWith("http")) return;
-    const channel = new EventSource("events");
+    const channel = new EventSource(`events?chapters=${lesson.countChapters()}`);
     channel.onopen = () => { form.hidden = false; };
     channel.addEventListener("answer", (event) => {
-      const { beats } = JSON.parse(event.data);
-      if (attempt) { heldAnswer = beats; return; }
+      const answer = JSON.parse(event.data);
+      if (attempt) { heldAnswer = answer; return; }
       hint(texts.invite);
-      lesson.tellAnswer(beats);
+      lesson.tellAnswer(answer);
+    });
+    channel.addEventListener("grown", async () => {
+      const isTaken = await lesson.addChapters();
+      await fetch("taken", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isTaken }) });
     });
   }
 

@@ -60,7 +60,7 @@ Local server on 127.0.0.1, random page path and separate agent key, `Host` check
 ### What a good lesson does
 
 - It opens with a concrete question from everyday life, and the end answers it.
-- It goes from what the reader knows to what is new, 4 to 7 steps, 2 to 3 short sentences each. A short insight or a deep dive has its own length, see `skills/unfoldly/SKILL.md`.
+- It goes from what the reader knows to what is new, 4 to 7 steps, 2 to 3 short sentences each. A short insight has its own length, see `skills/unfoldly/SKILL.md`; what goes deeper is in record 002.
 - One picture for the whole lesson. It grows. No step shows the same picture as the one before.
 - **Every abbreviation in picture or text is explained when it first appears, or left out.** Both questions the first reader asked were about unexplained codes.
 - The picture shows the thing itself where there is one, and boxes with links only where the subject is relations.

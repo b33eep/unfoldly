@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildLesson } from "../src/build/build-lesson.js";
+import { brokenCopy } from "./fixtures/broken-copy.js";
 
 const lessonFile = (path) => new URL(`../lessons/ontology/${path}`, import.meta.url);
 const silentVoice = async (beats, { voices }) =>
@@ -40,6 +41,51 @@ for (const [code, title] of [["de", "Wie eine KI mit einer Ontologie arbeitet"],
     assert.doesNotMatch(html, /<(?:script|link|img)[^>]+(?:src|href)="(?!data:)/, "nothing is loaded from elsewhere");
   }));
 }
+
+test("a lesson and its chapters build into one file, each with its own pictures, voices and sources", () => withEmptyHome(async (home) => {
+  const page = await buildLesson(new URL("./fixtures/deep-lesson/en.mjs", import.meta.url), { outFolder: home, voice: silentVoice });
+
+  assert.deepEqual(await readdir(home), ["deep.en.html"]);
+  const html = await readFile(page, "utf8");
+  const overview = embeddedLesson(html);
+  assert.equal(overview.title, "Why a stick can lift a stone");
+  assert.deepEqual(overview.chapters.map(({ id, question, title }) => [id, question, title]), [
+    ["block", "What does the block do?", "What the block does"],
+    ["ontology", "How does a program find an answer?", "How an AI works with an ontology"],
+  ], "in the order of the steps they go deeper into");
+  const [block, ontology] = overview.chapters;
+  assert.deepEqual([overview, block, ontology].map(({ steps, asides }) => [steps.length, asides.length]), [[2, 1], [2, 1], [6, 2]]);
+  assert.deepEqual([overview, block, ontology].map(({ scene }) => scene), [0, 1, 2]);
+  for (const { steps, asides } of [overview, block, ontology]) {
+    const sentences = [...steps.flat(), ...asides.flatMap(({ beats }) => beats)];
+    for (const { id } of overview.voices) assert.ok(sentences.every(({ audio }) => audio[id].endsWith(id)), `every sentence speaks with ${id}`);
+  }
+  assert.deepEqual([block.steps[1][0].text, block.asides[0].beats[0].text, block.words.block], ["The stick turns on it.", "No.", "Turning point"]);
+  assert.equal(block.sources[0].title, "A book about blocks");
+  assert.doesNotMatch(html, /<(?:script|link|img)[^>]+(?:src|href)="(?!data:)/, "nothing is loaded from elsewhere");
+}));
+
+test("chapters that do not fit their overview are refused with the reasons, and nothing is written", () => withEmptyHome(async (home) => {
+  const chapter = new URL("./fixtures/deep-lesson/block/en.mjs", import.meta.url).href;
+  const lesson = await brokenCopy(`(copy) => { copy.deeper = [
+    { question: "How does this part work?", step: 1, lesson: "${chapter}" },
+    { question: "And this one?", step: 9, lesson: "${chapter}" },
+    { question: "And that one?", step: 2, lesson: "./missing.mjs" },
+  ]; }`, { folder: home });
+  await assert.rejects(buildLesson(lesson, { outFolder: join(home, "out"), voice: silentVoice }), {
+    message: "The chapters do not fit the lesson.\n"
+      + "  chapter 2 (block): Its step has to be a number from 1 to 6, the step of the overview it goes deeper into.\n"
+      + "  chapter 2 (block): Its id is taken by chapter 1.\n"
+      + '  chapter 3: There is no file "./missing.mjs".',
+  });
+  assert.ok(!(await readdir(home)).includes("out"));
+}));
+
+test("a lesson can be built with nothing of its chapters but the questions that lead to them", () => withEmptyHome(async (home) => {
+  const page = await buildLesson(new URL("./fixtures/deep-lesson/en.mjs", import.meta.url), { outFolder: home, voice: silentVoice, onlyListsChapters: true });
+  const { chapters } = embeddedLesson(await readFile(page, "utf8"));
+  assert.deepEqual(chapters, [{ id: 1, question: "What does the block do?" }, { id: 2, question: "How does a program find an answer?" }]);
+}));
 
 test("both languages tell the same story with the same pictures", async () => {
   const [german, english] = await Promise.all(["de.mjs", "en.mjs"].map(async (path) => (await import(lessonFile(path))).default));

@@ -1,6 +1,7 @@
 // Speaks a lesson and listens to it. A voice that drops a number or misreads an abbreviation shows here.
 import { readFile } from "node:fs/promises";
-import { loadLesson, tellings } from "../lesson.js";
+import { loadAndRequireFittingChapters } from "../chapters.js";
+import { tellings } from "../lesson.js";
 import { hear, SAMPLE_RATE } from "./hearing.js";
 import { speakToFile } from "./voice.js";
 
@@ -29,9 +30,11 @@ const GLUED_AMOUNT = /(?<=\p{L})(?=[$€£]\d)/gu;
  */
 const asSpoken = (text, { toSpeech }) => toSpeech(text.replace(GLUED_AMOUNT, " ")).toLowerCase().normalize("NFC").replaceAll("ß", "ss").replace(/[^\p{L}\p{N}\p{S}%‰/§]/gu, "");
 
+/** Listens to a lesson and its chapters. */
 export async function listenBack(lessonFile) {
-  const { lesson, language } = await loadLesson(lessonFile);
-  const beats = tellings(lesson).flat();
+  const lessons = await loadAndRequireFittingChapters(lessonFile);
+  const [{ language }] = lessons;
+  const beats = lessons.flatMap(({ lesson }) => tellings(lesson)).flat();
   const recordings = beats.flatMap(({ text, spoken = text }) => language.voices.map(({ id }) => ({ voice: id, written: spoken })));
   const differences = [];
   for (const { voice, written } of recordings) {

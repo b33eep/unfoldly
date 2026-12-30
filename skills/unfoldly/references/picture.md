@@ -7,11 +7,15 @@
   For an idea without a body, find the everyday thing it acts on: inflation is coins beside a loaf of bread, not an arrow going up.
 - **Cut it open** where what matters is inside.
 - **Exaggerate the one thing the step is about** and leave out what the text does not mention.
-- **Few things, and large.** About five things at once. What a sentence speaks of is at least a fifth of the picture wide, unless it is a part of something larger. When a new thing comes, hide one
-  that is no longer needed, or come closer. A first picture that is mostly empty is as bad as a last one that is full.
+- **Few things, and large.** About five things at once. What a sentence speaks of is at least a fifth of the picture wide, unless it is a part of something larger. A first picture that is mostly empty is as bad as a last one that is full.
+- **When it gets full, something leaves.** Plan that before you draw. What stays: the thing the opening question asks about, and what the next steps build on. What leaves: first what has been
+  explained and no later step needs. Then the inside of a thing once it has been told: from there on the thing is one plain body with its name. It goes with the first
+  sentence of a step, before the new thing comes, and a few words say what has become of it: "All that is now one block: the adder." What comes back later stands where it stood. Coming closer makes room, too. When something has to go in almost
+  every step, the lesson has more than one topic: take steps away.
 - **Show a change, not only its end.** When two things go up together, the reader has to see them low first, with a sentence of its own. When the question is why
   something has changed, show the cause as it was before, too, with its source, or say that the earlier value is not known.
-- **What runs on beyond the picture fades out** on every side: a beam, a cone, a street. A straight edge looks like a mistake.
+- **What runs on beyond the picture fades out** on every side: a beam, a cone, a street. A straight edge looks like a mistake. The fading ends inside the `frame`, or a phone cuts it off.
+- **A shadow must not look like a part.** Inside an opened housing, or across a plate behind everything, it does. Switch it off on the meshes, not on the group a block returns: `plate.traverse((thing) => { thing.receiveShadow = false; })`.
 - **Round bodies need an edge or rings.** Seen from the side without perspective, a cone is a triangle and a ball a disc.
 - **People are drawn as plainly as things.** Big eyes and a smile make a picture book, which puts off everybody over ten. Seen from behind or from the side, a person needs no face.
 - **Colour has a meaning, and keeps it.** Two or three colours for what the lesson talks about, grey for the rest.
@@ -30,16 +34,16 @@ A scene imports `three`, `unfoldly/drawing` (the blocks) and `unfoldly/scene` (w
 | Export | What it is |
 |---|---|
 | `controls` | a list of the names a lesson can change, such as `["view", "speed"]`. `view` is the usual name for "how far the picture has grown" |
-| `frame` | `{ visibleHeight, width, height }` in world units: how much is visible at zoom 1, and the size of what is drawn around the target of the camera. The page zooms so that `width` times `height` always fits, on a phone too |
+| `frame` | `{ visibleHeight, width, height }` in world units: how much is visible at zoom 1, and the size of what is drawn around the target of the camera. The page zooms so that `width` times `height` always fits, on a phone too. What lies outside is cut off there: `check` names what ends hard at an edge of the page or lies beyond it, in a wide window and on a phone. It looks at one moment of each sentence, so work out yourself where a moving thing gets to. A sentence that is cut off on a phone leaves its picture, such as `step-2.sentence-1.phone.png` |
 | `mount` | `defineScene({ frame, camera, parts }, draw)` |
 
 `draw({ parts, words, label, arrow, show, ease, turn, closer })` builds everything once and returns `(controls, seconds, theme) => { … }`, which is called for every
-frame and puts the picture into the state the controls ask for. `theme` is `"dark"` or `"light"`: a transparent surface needs two to three times the opacity in light. Begin with 0.1 to 0.2 in dark, and with half of that for `THREE.DoubleSide`, where the back counts as well.
+frame and puts the picture into the state the controls ask for. `seconds` is the time since the frame before, which the blocks take in `update`. `theme` is `"dark"` or `"light"`: a transparent surface needs two to three times the opacity in light. Begin with 0.1 to 0.2 in dark, and with half of that for `THREE.DoubleSide`, where the back counts as well.
 
 | Tool | What it does |
 |---|---|
 | `parts.wheel` | the group of a part. Add everything that belongs to it, also its label. Do not move or turn this group itself, or the label goes along: put what moves into a group of its own inside. The names and their colours for pointing out come from `parts: { wheel: "orange" }`: `orange`, `cobalt`, `ember`, `teal`, `gold` |
-| `label("wheel", words.wheel, { at, to, width, letters, ink })` | writes a text with its middle `at` that place. With `to` a thin line leads from it to that point: use it whenever a label cannot stand right beside its thing. It returns `write(text)`, `place(at, to)` (without `to` the line keeps its end; for a name that has a line only sometimes write two) and `show(on)`. When its thing moves or changes its size, call `place` for every frame. A letter is about 0.56 of its height wide, and long texts shrink to `width` |
+| `label("wheel", words.wheel, { at, to, width, letters, ink })` | writes a text with its middle `at` that place. With `to` a thin line leads from it to that point: use it whenever a label cannot stand right beside its thing. `ink` is a colour such as `0xffffff`, for a text that stands on a thing: without it the text follows the theme. It returns `write(text)`, `place(at, to)` (without `to` the line keeps its end; for a name that has a line only sometimes write two) and `show(on)`. When its thing moves or changes its size, call `place` for every frame. A letter is about 0.56 of its height wide, and long texts shrink to `width` |
 | `arrow("pull", { color, beads, speed })` | an arrow whose beads run by themselves. `set({ from, to, lift, width })` lays it, for every frame: its tip ends at `to`, `lift` bends it upwards, and with `width: 0` it is gone. Shorter than about 10 times its width it shrinks as a whole, so leave at least 1 unit of room for it. Take it whenever a direction matters: a line without a head does not show one, least of all in a still picture |
 | `show("wheel", view >= 2)` | shows or hides a whole part. A single object: `object.visible = …`. Never hide with `opacity: 0` |
 | `ease("speed", target, 5)` | moves a value towards the target over about a second, so that the reader sees the change. Every name is used once for each frame |
@@ -48,6 +52,9 @@ frame and puts the picture into the state the controls ask for. `theme` is `"dar
 
 The picture has to follow from the controls alone. It can be opened at any step, in any order, and has to show the same state then. What goes on
 moving (turning, flowing) may stand at any point of its movement, and every point has to be right, also after an hour.
+
+**A control the reader can move** (`try` in the lesson, see `story.md`) needs a right picture at every value from one end to the other, not only at the ones the sentences use. Calculate what depends on it from the control, by the
+rule the topic really has, and give that rule a source. Let it follow the hand: `ease(name, control, 12)`. The thing it moves and the thing that answers the question both have to be in the picture and large, on a phone too, and nothing else moves with it.
 
 **World and camera.** x runs to the right, y up, z towards the reader. The view is parallel, so things do not get smaller with distance. A camera at
 `[0, 3, 15]` with target `[0, 0, 0]` looks from the front, slightly from above. Take this one: from the side (`[-2, 3, 15]`) the ground, a shelf and a row of
@@ -117,7 +124,7 @@ wire when both ends are hidden in something.
 
 ## Look at every picture
 
-Open `overview.dark.png`, `overview.light.png`, `overview.phone.png` and `sentences.dark.png`, then the single pictures with small labels, and answer each question with yes:
+Open `overview.dark.png`, `overview.light.png`, `overview.phone.png` and `sentences.dark.png`, and those that continue them, such as `sentences.dark-2.png`, then the single pictures with small labels, and answer each question with yes:
 
 1. Would somebody recognise the thing without the text?
 2. Is everything inside the picture, nothing cut off at an edge, and does it fill the space, also in the first step?
@@ -136,6 +143,8 @@ Open `overview.dark.png`, `overview.light.png`, `overview.phone.png` and `senten
 13. Is every thing named, or known to everybody? Does each name make sense to somebody who has not read the text?
 14. Do ground, shelves and rows of labels lie level?
 15. On the phone: is everything there, also at the left and right edge, and can every name be read?
+
+16. Something the reader can try: is the picture right wherever they can set it (`….try-1.dark.png` and those after it, from one end to the other, among the sentences), and does it answer the question somewhere on the way?
 
 A picture that stands still cannot show whether a movement is right. Work out directions on paper: which way does it turn, where does the current
 flow, which pole pulls which? One "no" means: change the scene and check again.
