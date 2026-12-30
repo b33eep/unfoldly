@@ -10,7 +10,7 @@ import { brokenCopy } from "../test/fixtures/broken-copy.js";
 import { problemsOfScene } from "./small-scene.js";
 
 const CLI = fileURLToPath(new URL("../src/cli.js", import.meta.url));
-const lessonFile = (language) => fileURLToPath(new URL(`../lessons/ontology/${language}.mjs`, import.meta.url));
+const lessonFile = (language) => fileURLToPath(new URL(`../test/lessons/ontology/${language}.mjs`, import.meta.url));
 
 let folder;
 before(async () => { folder = await mkdtemp(join(tmpdir(), "unfoldly-check-")); });
@@ -83,7 +83,7 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 180000 },
 
   test("a scene that breaks only in the light theme leaves the other pictures and problems", async () => {
     const lesson = await brokenCopy((copy) => { copy.scene = "./scene.mjs"; copy.sources = []; }, { folder });
-    await writeFile(join(dirname(lesson), "scene.mjs"), `import * as ontology from ${JSON.stringify(fileURLToPath(new URL("../lessons/ontology/scene.mjs", import.meta.url)))};
+    await writeFile(join(dirname(lesson), "scene.mjs"), `import * as ontology from ${JSON.stringify(fileURLToPath(new URL("../test/lessons/ontology/scene.mjs", import.meta.url)))};
       export const { frame, controls } = ontology;
       export function mount(canvas, context) {
         if (context.theme === "light") throw new Error("No light here.");
@@ -100,7 +100,7 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 180000 },
   });
 
   test("a number that counts up is read once it stands still, and a bare text can be thrown", async () => {
-    const scene = (update) => `import * as ontology from ${JSON.stringify(fileURLToPath(new URL("../lessons/ontology/scene.mjs", import.meta.url)))};
+    const scene = (update) => `import * as ontology from ${JSON.stringify(fileURLToPath(new URL("../test/lessons/ontology/scene.mjs", import.meta.url)))};
       export const { frame, controls } = ontology;
       export function mount(canvas, context) {
         const scene = ontology.mount(canvas, context);
@@ -156,7 +156,7 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 180000 },
   test("a picture that does not fit into the page is named for each size", async () => {
     const withFrame = async (change) => {
       const lesson = await brokenCopy((copy) => { copy.scene = "./scene.mjs"; }, { folder });
-      await writeFile(join(dirname(lesson), "scene.mjs"), `import * as ontology from ${JSON.stringify(fileURLToPath(new URL("../lessons/ontology/scene.mjs", import.meta.url)))};
+      await writeFile(join(dirname(lesson), "scene.mjs"), `import * as ontology from ${JSON.stringify(fileURLToPath(new URL("../test/lessons/ontology/scene.mjs", import.meta.url)))};
         export const { controls, mount } = ontology;
         export const frame = { ...ontology.frame, ${change} };`);
       const { problems } = await checkLesson(lesson, { outFolder: await mkdtemp(join(folder, "out-")) });
@@ -233,7 +233,7 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 180000 },
 
   test("a scene that breaks in one sentence leaves the pictures of the others", async () => {
     const lesson = await brokenCopy((copy) => { copy.scene = "./scene.mjs"; copy.steps[1][0].show = { view: 99 }; copy.steps[1][1].show = { view: 1 }; }, { folder });
-    await writeFile(join(dirname(lesson), "scene.mjs"), `import * as ontology from ${JSON.stringify(fileURLToPath(new URL("../lessons/ontology/scene.mjs", import.meta.url)))};
+    await writeFile(join(dirname(lesson), "scene.mjs"), `import * as ontology from ${JSON.stringify(fileURLToPath(new URL("../test/lessons/ontology/scene.mjs", import.meta.url)))};
       export const { frame, controls } = ontology;
       export function mount(canvas, context) {
         const scene = ontology.mount(canvas, context);

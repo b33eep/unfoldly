@@ -195,7 +195,7 @@ test("what is invented needs no source, but the page has to say that it is inven
 
 for (const language of ["de", "en"]) {
   test(`the ontology lesson passes: ${language}`, async () => {
-    const { problems } = await checkLesson(new URL(`../lessons/ontology/${language}.mjs`, import.meta.url), { look: chromeSees([]) });
+    const { problems } = await checkLesson(new URL(`./lessons/ontology/${language}.mjs`, import.meta.url), { look: chromeSees([]) });
     assert.deepEqual(problems, []);
   });
 }
@@ -313,7 +313,7 @@ test("the lesson is compared with what Chrome saw of its scene", async () => {
     const look = async () => ({ errors: [], images: [], pictures: [], textsInPictures: [], ...seen });
     return (await checkLesson(await brokenCopy(() => {}, { folder }), { look })).problems.map(({ place, message }) => `${place}: ${message}`);
   };
-  const { default: lesson } = await import("../lessons/ontology/en.mjs");
+  const { default: lesson } = await import("./lessons/ontology/en.mjs");
   const scene = { parts: Object.keys(lesson.parts), controls: Object.keys(lesson.controls) };
   assert.deepEqual(await problemsWith({ scene }), []);
   assert.deepEqual(await problemsWith({ scene: { ...scene, controls: ["view", "links", "press", "norule"] } }), ['controls: The scene has no control "wrong".']);

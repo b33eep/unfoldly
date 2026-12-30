@@ -62,7 +62,7 @@ To try the command `/unfoldly` with your changes, start `claude --plugin-dir <th
    is the example for a language that needs a lot of this.
 5. Write `claims.js`: how your language writes amounts in words, and the short forms everybody knows. The check of a lesson uses it.
 6. Add tests like `test/german-speech.test.js`, with numbers, years, decimals, units and abbreviations.
-7. Write a lesson in the language, for example `lessons/ontology/fr.mjs`, and run `node src/start.js listen` on it until every sentence comes back as it was written.
+7. Write a lesson in the language, for example `test/lessons/ontology/fr.mjs`, and run `node src/start.js listen` on it until every sentence comes back as it was written.
    The hearing model knows 25 European languages. For others this last step does not work yet.
 
 A language that lacks a part is refused with the names of what is missing.
