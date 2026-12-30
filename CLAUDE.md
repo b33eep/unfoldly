@@ -75,5 +75,5 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | 4 The reader can ask and try things out in a tour | Done |
 | 5 The check knows tours and flat scenes | Done |
 | 6 Chapters arrive while the reader listens | Done |
-| 7 `/unfoldly` makes tours | In Progress: built, the owner looks at two tours it made |
+| 7 `/unfoldly` makes tours | Done |
 | 8 A tour can be made from material of one's own | Pending |

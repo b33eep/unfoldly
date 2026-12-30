@@ -267,7 +267,7 @@ What was wrong with it:
 - [x] The question about depth says what a tour is, when it opens and how long it is to hear.
 - [x] The overview with chapters is gone from the instructions, except for a chapter out of a question on a short page.
 - [x] The instructions ask for a source for every figure in the shared plan, for one file with everything that comes back, and for reading the whole text when every agent is done.
-- [ ] Two dry runs on different large topics, one of them in English, pass the check, and the owner has seen both.
+- [x] Two dry runs on different large topics, one of them in English, pass the check, and the owner has seen both.
 - [x] README, changelog and version say what is new.
 
 **What came out**, 2026-12-30. Two real sessions, started with one request each and left alone, while a scripted listener heard the page and asked.
@@ -297,7 +297,9 @@ A separate agent read each and compared 12 claims with their sources: 19 of 24 a
 - A remark on the page that something is wrong changes no file. The session says in the chat what it would correct.
 - Considered: the canal of the trial as the example. Chosen: a small tour about a lighthouse, because the flat example is a lock already.
 
-**Status:** In Progress, the owner looks at both tours
+**The owner's verdict**, 2026-12-30: it goes on with Story 8, without changes to this one.
+
+**Status:** Done
 
 ### Story 8: A tour can be made from material of one's own
 
