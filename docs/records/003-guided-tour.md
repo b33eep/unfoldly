@@ -263,15 +263,41 @@ What was wrong with it:
 
 **As a** person with a large topic **I want** to ask as before **so that** I get a tour without knowing that it exists.
 
-- [ ] "In detail" for a large topic gives a tour, and every other row of the table above gives what it says there, except the one about material of one's own (Story 8).
-- [ ] The question about depth says what a tour is, when it opens and how long it is to hear.
-- [ ] The overview with chapters is gone from the instructions, except for a chapter out of a question on a short page.
-- [ ] The instructions ask for a source for every figure in the shared plan, for one file with everything that comes back, and for reading the whole text when every agent is done.
+- [x] "In detail" for a large topic gives a tour, and every other row of the table above gives what it says there, except the one about material of one's own (Story 8).
+- [x] The question about depth says what a tour is, when it opens and how long it is to hear.
+- [x] The overview with chapters is gone from the instructions, except for a chapter out of a question on a short page.
+- [x] The instructions ask for a source for every figure in the shared plan, for one file with everything that comes back, and for reading the whole text when every agent is done.
 - [ ] Two dry runs on different large topics, one of them in English, pass the check, and the owner has seen both.
-- [ ] README, changelog and version say what is new.
+- [x] README, changelog and version say what is new.
+
+**What came out**, 2026-12-30. Two real sessions, started with one request each and left alone, while a scripted listener heard the page and asked.
+
+| | "How does the power grid work, in detail? For me, out of curiosity." | "Wie entsteht unser Wetter, im Detail? Für mich, aus Neugier." |
+|---|---|---|
+| First chapter can be heard after | 5:00 minutes | 6:43 |
+| Silence after it, until the second came | 2:44 | 1:37 |
+| All planned chapters there after | 10:51 | 16:13 but one, the last after 21:02 |
+| Read through and corrected after | 11:34 | about 23 minutes, with the chapter out of a question |
+| Chapters, sentences | 11, 205 | 13, 273 |
+| To listen to | 21:54, the short way 8:06 | 28:59, the short way 10:27 |
+| Tokens written | 260,000 | 398,000 |
+| Size of the file, two voices | 20.3 MB | 27.4 MB |
+| A question on the page | answered after 20 seconds, with the chapter that will show it | answered after 16 seconds with an offer. After the yes the new chapter was there within 7:30 |
+
+Both pass the check, and both ways of both play to their end, each sentence once. They are in `~/unfoldly/power-grid-tour` and `~/unfoldly/weather-tour`, as the command left them.
+
+A separate agent read each and compared 12 claims with their sources: 19 of 24 are there, 4 in part, 1 source could not be opened. It also found what the session had missed when it read the whole text: in the first a wrong moment of the strongest current in a generator, in the second an answer at the end ("the rain came from the Atlantic") that its own source limits for the summer, and in both a few sentences that contradict each other or say too much.
 
 **Priority:** Medium
-**Status:** Pending
+**Implementation Notes:**
+- `tour.md` is for the session: the plan, the agents, bringing the chapters in, reading all of it. `tour-chapter.md` is for whoever makes a chapter. `chapters.md` is only about a chapter of a short page now.
+- Because of what the two runs showed: the agents start before the session makes the first chapter, which lasts about two minutes. A fresh agent that has made no chapter reads the finished text beside the session. That rule came after both runs, so no whole run has used it yet.
+- One command runs alone before the agents start. On a new machine ten of them would otherwise install the packages at the same time, in the same folder.
+- A chapter that cannot be made stays in the tour file for as long as the page is open, because the server refuses a file that lacks one.
+- A remark on the page that something is wrong changes no file. The session says in the chat what it would correct.
+- Considered: the canal of the trial as the example. Chosen: a small tour about a lighthouse, because the flat example is a lock already.
+
+**Status:** In Progress, the owner looks at both tours
 
 ### Story 8: A tour can be made from material of one's own
 

@@ -15,6 +15,8 @@ export const { mount, frame, controls } = defineFlatScene({
 });
 ```
 
+In a chapter of a tour one file holds all its flat scenes, each with a name of its own: `export const lockFills = defineFlatScene({ … })`. See `tour-chapter.md`.
+
 **The picture follows from the controls alone.** All of it is there from the beginning, and the controls say what is to be seen:
 
 | In the markup | What it does |

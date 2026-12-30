@@ -3,6 +3,21 @@
 What each version changes for the people who use it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the numbers follow
 [Semantic Versioning](https://semver.org/). How a release is made stands in [CONTRIBUTING.md](CONTRIBUTING.md#a-release).
 
+## [0.3.0] - 2026-12-30
+
+### Added
+
+- **A guided tour for a large topic.** Ask for one "in detail", start the page once and listen: a voice leads through all chapters by itself, with a picture of its own for each scene. A list shows where you are and takes you anywhere. You choose between
+  all of it and only the most important, see how long it takes, and set the speed.
+- **It opens with the first chapter.** The others arrive while you listen, and corrected ones take the place of the old.
+- **Ask and try things out in a tour.** It stops for your question or your hand on a slider or a button, and goes on where it stopped.
+- **Flat pictures** where they show more than 3D: a table, a comparison, a curve, something cut open from the side.
+- For authors: `check` and `listen` take a tour or, with `--chapter`, one of its chapters. `check` also names texts that lie on each other or are too small for a phone, and asks about sentences that repeat what another chapter has said.
+
+### Changed
+
+- A large topic "in detail" is no longer an overview with chapters to choose from. Pages you have already keep what they are. A question on a short page can still become a chapter, after your yes.
+
 ## [0.2.0] - 2026-12-30
 
 ### Added

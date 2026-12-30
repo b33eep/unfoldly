@@ -21,8 +21,9 @@ It is a plugin for [Claude Code](https://code.claude.com), for curious people of
 
 These are three of the five steps the command made for this question. The page tells them aloud, and the picture changes with each sentence.
 
-- **Go deeper where you want to.** Ask for a large topic "in detail", and the page opens with an overview. Chapters follow while you watch, each with a picture of its own. When you ask something the picture
-  cannot show, Claude offers to make a chapter about it.
+- **Be led through a large topic.** Ask for one "in detail", and you get a guided tour: start it once, and the voice goes through all chapters by itself, with a new picture for each scene. It opens with the first chapter, and
+  the others arrive while you listen. Short on time? Take only the most important chapters.
+- **Go deeper where you want to.** When you ask something the pictures cannot show, Claude offers to make a chapter about it.
 - **Try it yourself** where that shows more than watching: move the block under the lever, and see where it gets easy.
 - **Ask on the page**, by typing or speaking. The answer comes from your Claude session, is spoken, and can change the picture.
 - **Keep the page.** It is one HTML file with its voices inside. It works offline and on a phone. Only asking, and chapters that are still being made, need the session.
@@ -36,7 +37,7 @@ These are three of the five steps the command made for this question. The page t
 | [Node.js](https://nodejs.org) 24 or later | If your usual Node is older and you use nvm, a newer one beside it is found |
 | [Google Chrome](https://www.google.com/chrome/) | The command looks at every picture in it before it shows you the page. The finished page opens in your usual browser |
 | On Windows: [Git for Windows](https://git-scm.com/downloads/win) | Claude runs the commands of the plugin in the Git Bash that comes with it. Install it once with the usual settings, there is nothing to set up |
-| [ffmpeg](https://ffmpeg.org), optional | Makes a page about five times smaller, 2 MB instead of 12 |
+| [ffmpeg](https://ffmpeg.org), optional | Makes a page about five times smaller: a short one 2 MB instead of 12, a guided tour about 25 MB instead of more than 100. Install it if you want tours |
 
 It is developed on macOS. Every change is tried on Windows and Linux as well, from the first download to an answer on the open page. Windows on ARM is not supported: the voice program does not exist for it.
 Your browser has to draw in 3D (WebGL), as it does on any usual computer. A virtual machine without a graphics card may not: there checking a lesson takes minutes instead of
@@ -88,8 +89,8 @@ abbreviations are spoken. [CONTRIBUTING.md](CONTRIBUTING.md#a-new-language) goes
 
 ## Draw a scene of your own
 
-A lesson is two files: a scene that draws the picture, and the sentences that change it. [`skills/unfoldly/example`](skills/unfoldly/example) is a small complete one, and
-[`skills/unfoldly/example/flat`](skills/unfoldly/example/flat) one with a flat picture in HTML and SVG. Copy one of them, change it, and look at it:
+A lesson is two files: a scene that draws the picture, and the sentences that change it. [`skills/unfoldly/example`](skills/unfoldly/example) is a small complete one,
+[`skills/unfoldly/example/flat`](skills/unfoldly/example/flat) one with a flat picture in HTML and SVG, and [`skills/unfoldly/example/tour`](skills/unfoldly/example/tour) a tour with three chapters. Copy one of them, change it, and look at it:
 
 ```bash
 node src/start.js check my-lesson/en.mjs --out my-lesson
@@ -98,7 +99,7 @@ node src/start.js open my-lesson/<id>.en.html
 ```
 
 `check` names what is wrong and writes a picture of every step and every sentence. [`picture.md`](skills/unfoldly/references/picture.md) describes the building blocks, and
-[`story.md`](skills/unfoldly/references/story.md) what goes into a lesson file.
+[`story.md`](skills/unfoldly/references/story.md) what goes into a lesson file. For a tour it is [`tour.md`](skills/unfoldly/references/tour.md).
 
 ## License
 

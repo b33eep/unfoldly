@@ -2,7 +2,7 @@
 
 ## What makes a good one
 
-- **One picture for the whole lesson.** It grows. Nothing jumps to another place, and no two steps look the same.
+- **One picture for the whole lesson**, in a tour one for each scene. It grows. Nothing jumps to another place, and no two steps look the same.
 - **Show the thing itself** where there is one: the motor, the wing, the loaf of bread. Boxes with links are for subjects that are relations.
   For an idea without a body, find the everyday thing it acts on: inflation is coins beside a loaf of bread, not an arrow going up.
 - **Cut it open** where what matters is inside.
@@ -29,7 +29,7 @@
 
 ## Flat or in 3D
 
-Decide this before you draw, for the whole lesson: a scene is one or the other.
+Decide this before you draw, for the whole lesson, in a tour for each scene: it is one or the other. In a tour flat is the usual case.
 
 | Take | When | Such as |
 |---|---|---|

@@ -2,7 +2,7 @@
 
 Ask how something works, and watch it explained. A Claude Code plugin: one command turns a topic into a calm page with one growing picture, a voice and a place to ask.
 
-- **Plan and decisions:** `docs/records/001-unfoldly.md` for the first version, `docs/records/002-go-deeper.md` for detail, chapters and trying things out. Read both before any work.
+- **Plan and decisions:** `docs/records/001-unfoldly.md` for the first version, `docs/records/002-go-deeper.md` for detail, chapters and trying things out, `docs/records/003-guided-tour.md` for tours. Read them before any work.
 - **Tech Stack:** JavaScript (ES modules, Node 24), HTML, CSS, Three.js, esbuild
 - **Language of the repository:** English. Lessons are in the language of the reader.
 - **Before every command:** use Node 24 (`.nvmrc`), for example `nvm use`.
@@ -27,7 +27,7 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 |---|---|
 | `src/build` | Turns a lesson and its chapters into one HTML file |
 | `src/player` | The two pages, `lesson` and `tour`, each with its `.html`, `.css` and `.js`, and what they share: telling, the picture, asking, microphone |
-| `src/tour.js` | A tour: a file that names chapters, each a file with scenes. `buildLesson` takes it like a lesson. An example is in `test/fixtures/tour` |
+| `src/tour.js` | A tour: a file that names chapters, each a file with scenes. `buildLesson` takes it like a lesson. The smallest is in `test/fixtures/tour`, one with everything a real one has in `skills/unfoldly/example/tour` |
 | `src/speech` | Voice and hearing, both on this machine |
 | `src/check` | Says whether a lesson is good enough to show |
 | `src/drawing` | What every scene has in common: `unfoldly/scene` for 3D, `unfoldly/flat` for flat ones in HTML and SVG, and `unfoldly/drawing`, the vendored engine with a limit of its own |
@@ -35,7 +35,7 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | `src/system.js` | Everything that differs between macOS, Windows and Linux |
 | `.github/workflows` | Builds, hears and checks a lesson on all three systems. Runs for every pull request |
 | `CHANGELOG.md`, `scripts/release-notes.js` | What each version changes, and how a tag becomes a release. "A release" in `CONTRIBUTING.md` says how |
-| `skills/unfoldly` | The command `/unfoldly`: its instructions, and two small complete lessons as examples, one in 3D and one flat |
+| `skills/unfoldly` | The command `/unfoldly`: its instructions, and three small complete examples: a lesson in 3D, one that is flat, and a tour |
 | `src/live` | Local server and connection between page and session |
 | `languages/<code>` | Everything that depends on a language |
 | `test/lessons/<name>` | The lesson the tests and `npm run proof` use, in every language with a voice. A scene and one lesson file per language. A scene in 3D imports `three` and `unfoldly/drawing`, gets its words from the lesson, and exports `mount`, `frame` and `controls`, a list of the names a lesson can change |
@@ -75,5 +75,5 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | 4 The reader can ask and try things out in a tour | Done |
 | 5 The check knows tours and flat scenes | Done |
 | 6 Chapters arrive while the reader listens | Done |
-| 7 `/unfoldly` makes tours | Pending |
+| 7 `/unfoldly` makes tours | In Progress: built, the owner looks at two tours it made |
 | 8 A tour can be made from material of one's own | Pending |

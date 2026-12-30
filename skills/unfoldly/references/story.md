@@ -1,5 +1,7 @@
 # The story
 
+For a page with one picture. How a tour is told stands in `tour-chapter.md`.
+
 ## What holds for every lesson
 
 - **It opens with a concrete question from everyday life, and the end answers that question** in the same words. Which question suits the kind of
@@ -25,6 +27,7 @@
 - Say the thing itself before its name: "The stick can now turn on the block. That is a lever."
 - Short forms are often spoken wrongly, above all in German ("PC", "KI-Speicher"). Use the word ("Computer"), or give the sentence its `spoken`.
 - Between a number and its unit goes a space that does not break ("120\u00a0°C"), or the two end up on different lines. Not after an ordinal ("im 40. Jahr"): the voice would misread it.
+- Money is in the currency of the reader's country when the request shows it, otherwise in euros for a German page and in dollars for an English one.
 - A comparison helps once. Drop it when the picture shows the thing itself.
 
 ## Prepared questions
@@ -32,7 +35,7 @@
 `asides` hold two or three questions a reader will have at the end: "What if …?", "Why not …?", for an exam the
 questions an exam asks. Each has two or three sentences and changes the
 picture. Give every control in the `show` of its first sentence: a reader who has asked something before can open it from
-any step. What it changes is gone when the reader goes back. Take one that shows the idea from its other side, best with a control the steps have not used yet, and the "why" the lesson left out: after
+any step. A number in the question itself has to be said with its source in one of its sentences. What it changes is gone when the reader goes back. Take one that shows the idea from its other side, best with a control the steps have not used yet, and the "why" the lesson left out: after
 "what is inflation?" people ask why prices rise.
 
 ## Let them try it, where trying shows more than watching
@@ -73,7 +76,8 @@ export default {
   steps: [[{ text, spoken, show, focus, source }]],
   asides: [{ question, beats: [{ text, show, focus }] }],
   sources: [], invented: [], names: [], note: "",
-  deeper: [{ question, step, lesson }],      // only in an overview with chapters, see chapters.md
+  pictureSource: "",                         // only when the picture has numbers that no sentence says with its source
+  deeper: [{ question, step, lesson }],      // only when it has chapters, see chapters.md
 };
 ```
 

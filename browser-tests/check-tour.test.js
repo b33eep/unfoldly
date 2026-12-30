@@ -46,6 +46,12 @@ describe("the check looks at a tour", { concurrency: 2, timeout: 180000 }, () =>
     assert.notDeepEqual(far, near);
   });
 
+  test("the tour of the instructions passes", async () => {
+    const example = fileURLToPath(new URL("../skills/unfoldly/example/tour/en.mjs", import.meta.url));
+    const { failed, printed, complaint } = await check(example, "--out", await emptyFolder());
+    assert.equal(failed, false, printed + complaint);
+  });
+
   test("the scene that is broken is named, and the others are looked at", async () => {
     const tour = await tourCopy((_, { cloud }) => {
       const [drops] = cloud.scenes;
