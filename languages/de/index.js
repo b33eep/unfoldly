@@ -34,6 +34,7 @@ export default {
     chapters: "Kapitel",
     closeChapters: "Liste schliessen",
     leftOut: "Im kurzen Weg ausgelassen",
+    goOn: "Weiterhören",
     extra: "Einschub",
     back: "Zurück",
     time: "{gone} von {all}",

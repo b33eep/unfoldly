@@ -19,12 +19,14 @@
     <button id="more" type="button" aria-label="{{sources}}" title="{{sources}}" aria-expanded="false">⋯</button>
   </header>
   <div id="stage"><div id="picture" aria-label="{{picture}}"></div></div>
+  <div id="trying"><input id="trial" type="range" hidden><div id="choices" role="group" hidden></div></div>
   <section id="words"><p id="text"></p></section>
   <div id="course"><div id="progress" aria-hidden="true"></div><span id="time"></span></div>
   <footer>
     <button id="back" type="button" aria-label="{{back}}" title="{{back}}"></button>
     <button id="pause" type="button" title="{{pauseHint}}"></button>
     <button id="next" type="button" aria-label="{{next}}" title="{{next}}"></button>
+    <form id="ask" hidden><input id="question" autocomplete="off" maxlength="500" placeholder="{{invite}}" aria-label="{{question}}"><button id="mic" type="button"></button></form>
     <button id="speed" type="button" title="{{speed}}"></button>
     <button id="sound" type="button" title="{{soundHint}}"></button>
     <button id="voice" type="button"></button>

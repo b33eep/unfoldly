@@ -34,6 +34,7 @@ export default {
     chapters: "Chapters",
     closeChapters: "Close the list",
     leftOut: "Left out on the short way",
+    goOn: "Go on",
     extra: "Extra",
     back: "Back",
     time: "{gone} of {all}",

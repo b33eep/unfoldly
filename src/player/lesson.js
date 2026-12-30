@@ -1,4 +1,5 @@
 // Shows a lesson and its chapters, one at a time: one picture, a few sentences, "next" and a field to ask in.
+import { prepareAnswer } from "./answer.js";
 import { startConversation } from "./conversation.js";
 import { readOverview, runScenesOf } from "./page-data.js";
 import { ICON } from "./icons.js";
@@ -166,17 +167,10 @@ function tellAside(beats) {
   telling.tell(beats, aside.picture);
 }
 
-const withoutPicture = (beats) => beats.map((beat) => ({ ...beat, show: undefined, focus: undefined }));
-
-/**
- * An answer without a picture of its own talks about the one the reader sees. What it changes there means another lesson if the reader has left the one it belongs to.
- * It hands nothing over to try, because nobody has checked that.
- */
 function tellAnswer(answer) {
-  const told = answer.beats.map((beat) => ({ ...beat, try: undefined }));
-  const beats = answer.lesson === lesson.id ? told : withoutPicture(told);
   enterAside();
-  telling.tell(beats, beats.some((beat) => beat.show) ? aside.picture : telling.picture());
+  const { beats, from } = prepareAnswer(answer, { isHere: answer.lesson === lesson.id, picture: aside.picture, seen: telling.picture() });
+  telling.tell(beats, from);
 }
 
 function showQuestion(question) {

@@ -7,23 +7,8 @@ main { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto auto
 #text span { opacity: 0.38; transition: opacity 0.35s; }
 #text span.now { opacity: 1; }
 #text.done span { opacity: 1; }
-/* High enough for a finger, with a thin line in its middle. */
-#trial { display: block; width: 100%; height: 2.75rem; margin: 0.25rem 0 0; appearance: none; cursor: pointer; background: linear-gradient(var(--quiet), var(--quiet)) center / 100% 2px no-repeat; }
-#trial.coming { visibility: hidden; }
-#trial::-webkit-slider-thumb { appearance: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--accent); }
-#trial::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border: 0; border-radius: 50%; background: var(--accent); }
 #foot { display: flex; align-items: center; gap: 1.25rem; min-height: 2.75rem; margin-top: 0.75rem; }
 #ask { flex: 1 1 14rem; min-width: 11rem; }
-#ask { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
-#ask:focus-within { border-color: var(--accent); }
-#question { flex: 1; min-width: 0; padding: 0.5rem 0; }
-#question:focus { outline: 0; }
-#mic { --level: 0; width: 2.5rem; height: 2.5rem; display: grid; place-items: center; color: var(--quiet); border-radius: 50%; }
-#mic:hover { color: var(--ink); }
-#mic svg { width: 1.3rem; height: 1.3rem; }
-#mic.listening { color: var(--accent); box-shadow: 0 0 0 calc(2px + var(--level) * 8px) color-mix(in srgb, var(--accent) 28%, transparent); }
-#mic:disabled { opacity: 0.4; cursor: default; }
-#question::placeholder { color: var(--quiet); opacity: 1; }
 /* On a small screen a long list scrolls, so that the picture keeps its room. */
 #suggestions { display: grid; gap: 0.1rem; max-height: 34vh; overflow: auto; margin: 0 -0.3rem; padding: 0 0.3rem; }
 #suggestions:empty { display: none; }

@@ -189,7 +189,7 @@ What was wrong with it:
 - An extra goes back to the sentence at which the short way was left. While it is told, its own time stands at the top, and the time and the bar of the short way wait below.
 - A scene that breaks while the tour runs costs its picture and nothing else.
 - The immune system tour of the trial, converted, runs to the end in both ways: 231 and 77 sentences, each once, 24:46 and 8:18 minutes.
-- For later: `open` says that it cannot open a tour yet (Story 4). `check` and `listen` cannot take one yet (Story 5, where `listen` was not named).
+- For later: `check` and `listen` cannot take one yet (Story 5, where `listen` was not named).
 
 **Status:** Done
 
@@ -197,12 +197,20 @@ What was wrong with it:
 
 **As a** reader **I want** to stop, ask and try **so that** I do not lose the thread when something is unclear.
 
-- [ ] A question stops the tour. After the answer it goes on at the place where it stopped.
-- [ ] The question carries chapter, scene, sentence and what the reader has set. The answer can change the picture.
-- [ ] A scene can offer buttons as well as a slider. After a sentence that invites to try, the voice waits until the reader goes on, also when they touch nothing. A touch at any other moment stops it. Going on puts the picture of the tour back.
+- [x] A question stops the tour. After the answer it goes on at the place where it stopped.
+- [x] The question carries chapter, scene, sentence and what the reader has set. The answer can change the picture.
+- [x] A scene can offer buttons as well as a slider. After a sentence that invites to try, the voice waits until the reader goes on, also when they touch nothing. A touch at any other moment stops it. Going on puts the picture of the tour back.
 
 **Priority:** High
-**Status:** Pending
+**Implementation Notes:**
+- Every sentence of a scene can have a `try`: the slider as in a lesson, or buttons with `{ control, choices: [{ value, label }] }`. What it offers comes with its sentence, as decided in record 002, and stays until the scene ends or another sentence offers something else. So there is one thing to try at a time. A lesson has no buttons, `check` turns them away there.
+- While the tour waits for the reader, its play button says "Go on". It waits after an answer too.
+- It goes on in the middle of the sentence where it stopped, after a question, an extra or a touch. With another voice chosen meanwhile the sentence begins again. Who was trying something comes back to that, with what they had set.
+- The tour stops at the first letter of a question. Otherwise it would have moved on from what the question is about.
+- A question from a tour has `chapter` and `scene` in place of `lesson` and `step`, and `sentence` is the one that was told. The instructions for answering (`answering.md`) get this with Story 7.
+- `open` takes a tour. After `grow` an open tour shows new chapters only once it is loaded again (Story 6).
+
+**Status:** Done
 
 ### Story 5: The check knows tours and flat scenes
 

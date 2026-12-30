@@ -28,6 +28,7 @@ export default {
     chapters: "Sretpahc",
     closeChapters: "Sretpahcesolc",
     leftOut: "Tuotfel",
+    goOn: "Noog",
     extra: "Artxe",
     back: "Kcab",
     time: "{gone} fo {all}",

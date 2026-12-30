@@ -72,7 +72,7 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | 1 A trial shows whether a command can make a good tour | Done |
 | 2 A scene can be flat | Done |
 | 3 The tour leads through a topic by itself | Done |
-| 4 The reader can ask and try things out in a tour | Pending |
+| 4 The reader can ask and try things out in a tour | Done |
 | 5 The check knows tours and flat scenes | Pending |
 | 6 Chapters arrive while the reader listens | Pending |
 | 7 `/unfoldly` makes tours | Pending |

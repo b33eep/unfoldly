@@ -7,7 +7,8 @@ const SLOW_AFTER_MS = 1500;
 /**
  * `lesson` is what a conversation needs from the player:
  * `whereabouts()` for the session, `showQuestion(question)` returning whether it is still shown,
- * `showNotice(text)`, `tellAnswer({ beats, lesson })`, `countChapters()`, `addChapters()` returning whether that worked, and `interrupt()` returning how to go on afterwards.
+ * `showNotice(text)`, `tellAnswer(answer)` with its `beats` and where its question was asked, `countChapters()`, `interrupt()` returning how to go on afterwards,
+ * and `addChapters()` returning whether that worked. A page that has no `addChapters` leaves the new ones to the next time it is loaded.
  */
 export function startConversation({ form, field, button, texts, lesson }) {
   let attempt = null; // An AbortController while the reader speaks a question, until it is sent or called off.
@@ -113,7 +114,7 @@ export function startConversation({ form, field, button, texts, lesson }) {
       hint(texts.invite);
       lesson.tellAnswer(answer);
     });
-    channel.addEventListener("grown", async () => {
+    if (lesson.addChapters) channel.addEventListener("grown", async () => {
       const isTaken = await lesson.addChapters();
       await fetch("taken", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isTaken }) });
     });

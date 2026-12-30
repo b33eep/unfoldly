@@ -1,5 +1,5 @@
 body { display: grid; grid-template-columns: 18rem minmax(0, 1fr); }
-main { height: 100dvh; min-width: 0; display: grid; grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1fr); }
+main { height: 100dvh; min-width: 0; display: grid; grid-template: auto minmax(0, 1fr) auto auto auto auto / minmax(0, 1fr); }
 
 #contents { height: 100dvh; overflow-y: auto; border-right: 1px solid var(--line); padding: 1.1rem 0; }
 #topic { display: flex; align-items: start; gap: 0.5rem; padding: 0 1.1rem 0.9rem; }
@@ -25,12 +25,17 @@ header div { flex: 1; min-width: 0; }
 #stage { position: relative; min-height: 0; }
 #picture { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
+#trying { width: min(46rem, 100% - 3rem); margin: 0 auto; }
+#choices { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.25rem 0; }
+#choices button { min-height: 2.5rem; padding: 0.3rem 1rem; border: 1px solid var(--quiet); }
+#choices button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
 /* A scene can have more sentences than there is room for. The one that is told stays in view. */
 #words { --fade: 0.9rem; position: relative; height: 8rem; overflow-y: auto; padding: var(--fade) 1.5rem; mask: linear-gradient(transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent); scrollbar-width: thin; scroll-behavior: smooth; }
 #text { width: min(46rem, 100%); margin: 0 auto; font-size: 1.2rem; line-height: 1.5; }
 #text span { color: var(--quiet); border-radius: 0.2rem; transition: color 0.35s; }
 #text span[role] { cursor: pointer; }
-#text span[role]:hover, #text span.now { color: var(--ink); }
+#text span[role]:hover, #text span.now, #text.done span { color: var(--ink); }
 
 #course { display: flex; align-items: center; gap: 1rem; padding: 0 1.5rem; }
 #time { color: var(--quiet); font-size: 0.95rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -39,12 +44,14 @@ header div { flex: 1; min-width: 0; }
 #progress i { display: block; height: 3px; background: linear-gradient(90deg, var(--accent) var(--past), var(--line) var(--past)); }
 
 footer { display: flex; align-items: center; gap: 0.25rem; padding: 0 1.2rem 0.8rem; color: var(--quiet); }
-footer button { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; }
-footer button:hover, #more:hover { color: var(--ink); }
-footer button:disabled { opacity: 0.4; cursor: default; }
-footer svg, #close-contents svg { width: 1.4rem; height: 1.4rem; }
+footer > button { flex: none; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; }
+footer > button:hover, #more:hover { color: var(--ink); }
+footer > button:disabled { opacity: 0.4; cursor: default; }
+footer > button svg, #close-contents svg { width: 1.4rem; height: 1.4rem; }
 #pause { color: var(--accent); }
+#pause.asks { display: flex; align-items: center; gap: 0.3rem; width: auto; padding-right: 0.6rem; font-weight: 600; white-space: nowrap; }
 #pause svg { width: 1.8rem; height: 1.8rem; }
+#ask { flex: 1 1 10rem; max-width: 30rem; margin: 0 1rem; color: var(--ink); }
 #speed { width: auto; min-width: 3.4rem; margin-left: auto; font-variant-numeric: tabular-nums; }
 
 #intro { position: fixed; inset: 0; overflow: auto; display: grid; place-content: safe center; justify-items: start; padding: 2rem; background: var(--ground); }
@@ -72,6 +79,10 @@ footer svg, #close-contents svg { width: 1.4rem; height: 1.4rem; }
   #words { --fade: 0.6rem; height: 7.4rem; padding-inline: 1rem; }
   #text { font-size: 1.1rem; }
   #course { padding: 0 1rem; }
-  footer { padding: 0 0.5rem 0.4rem; }
+  #trying { width: calc(100% - 2rem); }
+  footer { flex-wrap: wrap; padding: 0 0.5rem 0.4rem; }
+  /* The words on the button need their room. The list leads everywhere too. */
+  footer:has(.asks) :is(#back, #next) { display: none; }
+  #ask { order: -1; flex-basis: 100%; margin: 0 0.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { #words { scroll-behavior: auto; } }

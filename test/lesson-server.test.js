@@ -56,6 +56,28 @@ test("a question asked in a chapter carries what that chapter has, and its answe
   assert.equal((await events.read()).value, 'event: answer\ndata: {"beats":[{"text":"Because."}],"lesson":"valves"}\n\n');
 }, { html: GROWN_PAGE }));
 
+test("a question asked in a tour carries its chapter, scene and sentence with what the reader has set, and its answer says where it belongs", () => withServer(async ({ origin, page, agent }) => {
+  await ask({ origin, page }, { question: "Why?", chapter: "ground", scene: "stone", sentence: "Water flows around it.", show: { near: 2 } });
+  assert.deepEqual(await (await fetch(`${origin}/wait`, { headers: agent })).json(), {
+    question: "Why?", chapter: "ground", scene: "stone", title: "Between the stones", sentence: "Water flows around it.", show: { near: 2 },
+    parts: { stone: "A stone" }, controls: { near: "1 is near" },
+  });
+
+  const events = (await fetch(`${page}events`)).body.pipeThrough(new TextDecoderStream()).getReader();
+  await events.read();
+  await fetch(`${origin}/send`, { method: "POST", headers: agent, body: '{"beats":[{"text":"Because."}]}' });
+  assert.equal((await events.read()).value, 'event: answer\ndata: {"beats":[{"text":"Because."}],"chapter":"ground","scene":"stone"}\n\n');
+
+  const lost = await ask({ origin, page }, { question: "Why?", chapter: "ground", scene: "lava" });
+  assert.equal(lost.status, 400);
+}, { html: `<script id="tour" type="application/json">${JSON.stringify({
+  id: "spring", title: "A spring", language: "en",
+  chapters: [
+    { id: "cloud", title: "Rain", scenes: [{ id: "drops", title: "Drops", parts: {}, controls: {} }] },
+    { id: "ground", title: "The ground", scenes: [{ id: "stone", title: "Between the stones", parts: { stone: "A stone" }, controls: { near: "1 is near" } }] },
+  ],
+})}</script>` }));
+
 const sayTaken = ({ origin, page }, isTaken) => fetch(`${page}taken`, { method: "POST", headers: { Origin: origin }, body: JSON.stringify({ isTaken }) });
 
 test("the session learns when the page could not take a chapter, and the page before is served again", () => withServer(async ({ origin, page, agent }) => {

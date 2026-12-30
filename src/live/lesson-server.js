@@ -27,11 +27,25 @@ const reply = (response, status, value) => response.writeHead(status, { "Content
 
 const eventOf = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 
-/** The lesson as the builder put it into the page. A page built by version 0.1 has no chapters. */
+/** The lesson or the tour as the builder put it into the page, and which of them it is. A page built by version 0.1 has no chapters. */
 export function readLesson(html) {
-  const [, lesson] = html.match(/<script id="lesson" type="application\/json">(.*?)<\/script>/s) ?? [];
-  if (!lesson) throw new Error("This is not the page of a lesson. One cannot ask in a tour yet: open its file in the browser.");
-  return { chapters: [], ...JSON.parse(lesson) };
+  const [, kind, told] = html.match(/<script id="(lesson|tour)" type="application\/json">(.*?)<\/script>/s) ?? [];
+  if (!told) throw new Error("This is not a page of unfoldly.");
+  return { chapters: [], ...JSON.parse(told), isTour: kind === "tour" };
+}
+
+/**
+ * Where a question was asked: the `place`, as its answer names it, and what the session has to know about the picture there. Throws when a tour has no such scene.
+ * A question from a lesson that is not known belongs to the overview.
+ */
+function requirePlaceAsked(overview, { lesson, step, chapter, scene }) {
+  if (overview.isTour) {
+    const found = overview.chapters.find(({ id }) => id === chapter)?.scenes.find(({ id }) => id === scene);
+    if (!found) throw new Error("There is no such scene.");
+    return { place: { chapter, scene }, title: found.title, parts: found.parts, controls: found.controls };
+  }
+  const { id, title, parts, controls } = overview.chapters.find((one) => one.id === lesson) ?? overview;
+  return { place: { lesson: id }, step, title, parts, controls };
 }
 
 /**
@@ -43,7 +57,7 @@ export function createLessonServer(builtPage, { readPage, onGone = () => {}, hea
   const key = randomBytes(24).toString("base64url");
   let html = builtPage;
   let overview = readLesson(html);
-  let askedIn = overview.id; // The lesson the session has its last question from. Its answer is about the picture there.
+  let askedIn = overview.isTour ? {} : { lesson: overview.id }; // Where the session has its last question from. Its answer is about the picture there.
   const pages = new Set();
   const questions = [];
   const waiting = new Set();
@@ -55,10 +69,10 @@ export function createLessonServer(builtPage, { readPage, onGone = () => {}, hea
   const deliverQuestions = () => {
     while (questions.length && waiting.size) {
       const [response] = waiting;
-      const question = questions.shift();
+      const { place, ...question } = questions.shift();
       waiting.delete(response);
-      askedIn = question.lesson;
-      reply(response, 200, question);
+      askedIn = place;
+      reply(response, 200, { ...question, ...place });
     }
   };
   const tellPages = (event, data) => {
@@ -99,10 +113,9 @@ export function createLessonServer(builtPage, { readPage, onGone = () => {}, hea
       reply(response, 200, { ok: true });
     },
     "POST ask": async (request, response) => {
-      const { question, lesson, step, sentence, show } = await readJson(request, MAX_ASK);
+      const { question, sentence, show, ...asked } = await readJson(request, MAX_ASK);
       if (typeof question !== "string" || question.length > MAX_QUESTION_LETTERS) throw new Error("Not a question.");
-      const { id, title, parts, controls } = overview.chapters.find((chapter) => chapter.id === lesson) ?? overview;
-      questions.push({ question, step, sentence, show, lesson: id, title, parts, controls });
+      questions.push({ question, sentence, show, ...requirePlaceAsked(overview, asked) });
       deliverQuestions();
       reply(response, 200, { ok: true });
     },
@@ -123,7 +136,7 @@ export function createLessonServer(builtPage, { readPage, onGone = () => {}, hea
     "POST /send": async (request, response) => {
       const { beats } = await readJson(request, MAX_ANSWER);
       if (!pages.size) { reply(response, 409, { error: "No page is open." }); return; }
-      tellPages("answer", { beats, lesson: askedIn });
+      tellPages("answer", { beats, ...askedIn });
       reply(response, 200, { ok: true });
     },
     "POST /grow": async (_, response) => {
