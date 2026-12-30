@@ -5,6 +5,7 @@ export default {
       title: "Between the stones",
       scene: "../../deep-lesson/block/scene.mjs",
       start: { near: 0 },
+      controls: { near: "1 shows the stone from close by" },
       words: { block: "Stone" },
       sentences: [{ text: "Here is a stone." }, { text: "Water flows around it.", show: { near: 1 } }],
     },

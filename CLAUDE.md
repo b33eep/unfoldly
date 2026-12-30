@@ -18,8 +18,8 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | `npm run test:browser` | Opens the lesson in Chrome with real voices, pictures land in `shots/` |
 | `npm run proof` | Everything: linter, tests, building and listening to the lessons, browser tests. About four minutes. The browser checks need a machine that is not busy: when several run into a time limit, look at the load and run them again |
 | `node src/cli.js` | Lists `build`, `grow`, `listen`, `check`, `open`, `wait` and `send` |
-| `node src/cli.js check <lesson>` | Names what keeps a lesson from being shown, asks what only its author can judge, and leaves pictures of every step (dark, light, on a phone) and of every sentence. 10 to 20 seconds for the lesson and for each of its chapters, needs Chrome |
-| `node src/cli.js listen <lesson>` | Speaks every sentence, those of its chapters too, and names those the voice says wrong |
+| `node src/cli.js check <lesson>` | Names what keeps a lesson from being shown, asks what only its author can judge, and leaves pictures of every step (dark, light, on a phone) and of every sentence. 10 to 20 seconds for the lesson and for each of its chapters, needs Chrome. A tour is checked the same way, `--chapter <id>` checks one of its chapters alone |
+| `node src/cli.js listen <lesson>` | Speaks every sentence, those of its chapters too, and names those the voice says wrong. A tour or, with `--chapter <id>`, one of its chapters too |
 
 ## Where things are
 
@@ -73,7 +73,7 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | 2 A scene can be flat | Done |
 | 3 The tour leads through a topic by itself | Done |
 | 4 The reader can ask and try things out in a tour | Done |
-| 5 The check knows tours and flat scenes | Pending |
+| 5 The check knows tours and flat scenes | Done |
 | 6 Chapters arrive while the reader listens | Pending |
 | 7 `/unfoldly` makes tours | Pending |
 | 8 A tour can be made from material of one's own | Pending |

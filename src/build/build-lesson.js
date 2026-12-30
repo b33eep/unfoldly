@@ -47,7 +47,11 @@ export async function buildLesson(lessonFile, { outFolder, voice = voiceBeats, l
 }
 
 async function buildTour(tourFile, { outFolder, voice, languages }) {
-  const { tour, language } = await loadAndRequireTellableTour(tourFile, { languages });
+  return buildTourPage(await loadAndRequireTellableTour(tourFile, { languages }), { outFolder, voice });
+}
+
+/** Builds a tour that is loaded and can be told, or a part of one, into its page. */
+export async function buildTourPage({ tour, language }, { outFolder, voice }) {
   const scenes = tour.chapters.flatMap((chapter) => chapter.scenes);
 
   async function tell() {

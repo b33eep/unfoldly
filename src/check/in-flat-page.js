@@ -1,7 +1,7 @@
 // How the check looks at a flat picture, inside the page. in-3d-page.js has functions with the same names for one in 3D.
 // Chrome gets each function as text, so none of them can use another.
 
-/** Shows a step or an aside standing still. Returns the edges at which something is cut off, and the texts with letters below `leastLetters` pixels. */
+/** Shows a step, an aside or a scene standing still. Returns the edges at which something is cut off, the texts with letters below `leastLetters` pixels, and the pairs of texts that lie on each other. */
 export function showStillAndFindFaults(place, frames, ms, leastLetters) {
   const TOLERANCE = 2; // Pixels. The end of a line may stand on the edge.
   globalThis.unfoldly.showStill(place);
@@ -36,12 +36,54 @@ export function showStillAndFindFaults(place, frames, ms, leastLetters) {
     .map((element) => ({ text: element.textContent.replace(/\s+/g, " ").trim(), letters: Number.parseFloat(getComputedStyle(element).fontSize) * scaleOf(element) }))
     .filter(({ letters }) => letters < leastLetters)
     .map(({ text, letters }) => ({ text, letters: Math.floor(letters) }));
-  return { edges: [...edges], small };
+
+  // Above and below the letters a line has room, where another may begin.
+  const ROOM_ABOVE = 0.22, ROOM_BELOW = 0.2, TOUCHING = 1;
+  const isInline = (element) => (element.matches("tspan") ? !element.matches("[x], [y], [dy]") : getComputedStyle(element).display.startsWith("inline"));
+  /** The corners of the letters in a box around a line, in order. A slanted line keeps its slant. */
+  const cornersOf = ({ left, right, top, bottom }, matrix = new DOMMatrix()) => {
+    const upper = top + (bottom - top) * ROOM_ABOVE, lower = bottom - (bottom - top) * ROOM_BELOW;
+    return [[left, upper], [right, upper], [right, lower], [left, lower]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(matrix));
+  };
+  const linesOf = (element) => {
+    const matrix = element.getScreenCTM?.();
+    if (matrix && (Math.abs(matrix.b) > 0.01 || matrix.a < 0)) {
+      // Lines with a place of their own are measured by themselves. While they are away, the box is only that of the first one.
+      const others = [...element.querySelectorAll("tspan")].filter((line) => !isInline(line)).map(({ style }) => ({ style, display: style.display }));
+      others.forEach(({ style }) => { style.display = "none"; });
+      const { x, y, width, height } = element.getBBox();
+      others.forEach(({ style, display }) => { style.display = display; });
+      return [cornersOf({ left: x, right: x + width, top: y, bottom: y + height }, matrix)];
+    }
+    const range = document.createRange();
+    return [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE && node.data.trim()).flatMap((node) => {
+      range.selectNodeContents(node);
+      return [...range.getClientRects()].map((box) => cornersOf(box));
+    });
+  };
+  const lines = seen.filter((element) => hasOwnText(element) && element.checkVisibility({ opacityProperty: true, visibilityProperty: true })).flatMap((element) => {
+    let block = element;
+    while (isInline(block)) block = block.parentElement;
+    return linesOf(element).map((corners) => ({ block, text: block.textContent.replace(/\s+/g, " ").trim(), corners }));
+  });
+  /** How far two boxes reach into each other, seen along the sides of the first. Where a gap can be seen between them it is negative. */
+  const depthAlong = (one, other) => Math.min(...[[0, 1], [1, 2]].map(([from, to]) => {
+    const x = one[to].x - one[from].x, y = one[to].y - one[from].y, length = Math.hypot(x, y);
+    const [first, second] = [one, other].map((corners) => corners.map((corner) => (corner.x * x + corner.y * y) / length));
+    return Math.min(Math.max(...first), Math.max(...second)) - Math.max(Math.min(...first), Math.min(...second));
+  }));
+  const areOnEachOther = ({ corners: one }, { corners: other }) => Math.min(depthAlong(one, other), depthAlong(other, one)) > TOUCHING;
+  // Somebody draws a text over itself to give it an edge.
+  const isSameTwice = (one, other) => one.text === other.text && one.corners.every(({ x, y }, i) => Math.hypot(x - other.corners[i].x, y - other.corners[i].y) < TOLERANCE);
+  const pairs = lines.flatMap((one, i) => lines.slice(i + 1).filter((other) => other.block !== one.block && !isSameTwice(one, other) && areOnEachOther(one, other)).map((other) => [one.text, other.text]));
+  const overlapping = [...new Set(pairs.map((pair) => JSON.stringify(pair)))].map((pair) => JSON.parse(pair));
+  return { edges: [...edges], small, overlapping };
 }
 
-/** Draws the picture alone: beside a text its size would depend on the length of that text. What it looks like only a photo of it can say. */
+/** Draws the picture alone: beside a text its size would depend on the length of that text. What it looks like only a photo of it can say, so nothing may hide it. */
 export function drawPicture(controls, frames, ms) {
   document.getElementById("intro")?.remove();
+  document.body.classList.remove("waiting");
   globalThis.unfoldly.scene.update((frames * ms) / 1000, controls);
 }
 

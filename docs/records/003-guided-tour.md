@@ -216,13 +216,23 @@ What was wrong with it:
 
 **As** the author of a tour **I want** to be told what is wrong with it **so that** the reader does not find it.
 
-- [ ] For flat scenes it finds everything it finds in 3D, beyond what came with Story 2: also unexplained short forms, and parts and controls that do not exist. It also names overlapping text.
-- [ ] It checks one chapter alone, so that agents can work side by side, and the whole tour: missing files, ids that are taken, a short way that is empty.
-- [ ] It asks when a chapter says something another one has said already.
-- [ ] The sheets of pictures stay readable with 40 scenes.
+- [x] For flat scenes it finds everything it finds in 3D, beyond what came with Story 2: also unexplained short forms, and parts and controls that do not exist. It also names overlapping text.
+- [x] It checks one chapter alone, so that agents can work side by side, and the whole tour: missing files, ids that are taken, a short way that is empty.
+- [x] It asks when a chapter says something another one has said already.
+- [x] The sheets of pictures stay readable with 40 scenes.
 
 **Priority:** High
-**Status:** Pending
+**Implementation Notes:**
+- `check <tour>` looks at all of it, `check <tour> --chapter <id>` at one chapter, whatever the others are like. `listen` takes both, too. A chapter is named with its tour, because its own file knows neither its language nor its id.
+- Each scene is looked at on a page of its own. So one that breaks costs no other, and flat or in 3D is decided for each scene.
+- Every chapter explains its own short forms, as the chapters of a lesson do: a reader can begin with it, and the short way leaves others out. So a chapter checked alone gets the same answer as in the whole tour.
+- What repeats is found by the rare words two sentences share. Tried on the tour of the trial it asks about 4 of 231 sentences, two of them told twice without need. What is said again in other words, or does not fit, it cannot see: the check of a whole tour says so and asks to read the text once. The "about a week" and "about ten days" of the trial are of that kind.
+- Without a source a chapter is a question, a tour is a problem. Unusual are more than 15 chapters, 5 scenes in a chapter or 10 sentences in a scene.
+- It also names a sentence with more lines than a phone shows at once, and asks about a chapter title that is cut short there.
+- Texts that lie on each other are found in flat pictures only. In 3D nothing says where a text ends.
+- Every chapter has its own sheets, and the whole tour has some with the end of every scene, so that somebody sees whether the chapters look alike. The 32 scenes of the trial take half a minute, one chapter about 3 seconds.
+
+**Status:** Done
 
 ### Story 6: Chapters arrive while the reader listens
 

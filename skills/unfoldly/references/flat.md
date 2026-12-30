@@ -64,5 +64,5 @@ can move (`try` in the lesson) needs a right picture at every value.
 
 `card`, `box` and `note` take a colour as well: `card red`. Several blocks below each other share the height, and a drawing gets nearly half of it.
 
-**The page makes the picture larger or smaller as a whole until it fits.** The more there is, the smaller everything gets, on a phone first. `check` names the smallest text that cannot be read there, with the number of others, and what is cut off. Then leave something out: that is nearly always better than smaller.
+**The page makes the picture larger or smaller as a whole until it fits.** The more there is, the smaller everything gets, on a phone first. `check` names the smallest text that cannot be read there, with the number of others, what is cut off, and texts that lie on each other. Then leave something out: that is nearly always better than smaller.
 Every text in the picture comes from `words`, as in 3D, apart from numbers and signs.

@@ -14,6 +14,7 @@ export const smallNumberWords = wholeWords("two|three|four|five|six|seven|eight|
 export const familiarShortForms = [
   ...unitsInFull, "US", "USA", "UK", "EU", "TV", "OK", "BC", "AD", "BCE", "CE", "AM", "PM", "pm",
   "Mr", "Mrs", "Ms", "Dr", "Jr", "Sr", "St", "Mt", "vs", "st", "nd", "rd", "th",
+  "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun",
 ];
 
 /** Short words that often follow a number, so that nobody takes them for a unit. */

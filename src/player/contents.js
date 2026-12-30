@@ -19,9 +19,9 @@ function numbered(number) {
 
 /** `page` is what the open list covers. `onChoose(scene)` is called with the scene to go to, for a chapter with its first one. */
 export function createContents({ nav, list, openButton, closeButton, page, scenes, texts, onChoose }) {
-  const chapters = [...Map.groupBy(scenes, ({ chapter }) => chapter)].map(([chapter, own], i) => {
+  const chapters = [...Map.groupBy(scenes, ({ chapter }) => chapter)].map(([chapter, own]) => {
     const item = document.createElement("li");
-    const button = buttonWith(numbered(i + 1), chapter.title);
+    const button = buttonWith(numbered(chapter.number), chapter.title);
     button.onclick = () => choose(own[0]);
     const inside = document.createElement("ol");
     const entries = own.map((scene) => {

@@ -315,10 +315,10 @@ test("the lesson is compared with what Chrome saw of its scene", async () => {
   };
   const { default: lesson } = await import("./lessons/ontology/en.mjs");
   const scene = { parts: Object.keys(lesson.parts), controls: Object.keys(lesson.controls) };
-  assert.deepEqual(await problemsWith({ scene }), []);
-  assert.deepEqual(await problemsWith({ scene: { ...scene, controls: ["view", "links", "press", "norule"] } }), ['controls: The scene has no control "wrong".']);
-  assert.deepEqual(await problemsWith({ scene: { ...scene, controls: lesson.controls } }), ["scene: A lesson needs a list of names, but the export controls is something else."]);
-  assert.deepEqual(await problemsWith({ scene, images: ["a", undefined, "b", undefined, "a"] }), ["step 5: The picture is the same as in step 1."]);
+  assert.deepEqual(await problemsWith({ scenes: [scene] }), []);
+  assert.deepEqual(await problemsWith({ scenes: [{ ...scene, controls: ["view", "links", "press", "norule"] }] }), ['controls: The scene has no control "wrong".']);
+  assert.deepEqual(await problemsWith({ scenes: [{ ...scene, controls: lesson.controls }] }), ["scene: A lesson needs a list of names, but the export controls is something else."]);
+  assert.deepEqual(await problemsWith({ scenes: [scene], images: ["a", undefined, "b", undefined, "a"] }), ["step 5: The picture is the same as in step 1."]);
 });
 
 test("a picture that is cut off is named with its size and its own edges, and one cause only once", async () => {

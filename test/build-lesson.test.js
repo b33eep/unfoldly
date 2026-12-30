@@ -103,7 +103,7 @@ test("a tour whose chapters cannot be told is refused with the reasons, and noth
     { id: "good", title: "Good", file: await chapter("good.mjs", [scene]) },
     { id: "gone", title: "Gone", file: "./gone.mjs" },
     { id: "empty", title: "Empty", file: await chapter("empty.mjs", []) },
-    { title: "Nameless", file: await chapter("nameless.mjs", [{ ...scene, title: undefined }, { ...scene, scene: undefined, sentences: [{ text: "It rains." }, {}] }]) },
+    { title: "Nameless", file: await chapter("nameless.mjs", [{ ...scene, title: undefined }, { ...scene, id: "more", scene: undefined, sentences: [{ text: "It rains." }, {}] }]) },
     { id: "nowhere" },
   ];
   const tour = join(home, "tour.mjs");

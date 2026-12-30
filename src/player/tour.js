@@ -90,10 +90,24 @@ function goTo({ scene, ...position }) {
   aside = null;
   // The words are worth hearing without their picture too.
   try { show(scene); } catch (error) { reportError(error); }
-  el.where.textContent = `${chapters.indexOf(scene.chapter) + 1}. ${scene.chapter.title}`;
+  nameScene(scene);
+  telling.tell(scene.beats, scene.start, position);
+}
+
+function nameScene(scene) {
+  el.where.textContent = `${scene.chapter.number}. ${scene.chapter.title}`;
   el.title.textContent = scene.title;
   contents.markPlace(scene);
-  telling.tell(scene.beats, scene.start, position);
+}
+
+/** Shows the first scene the way it stands once it has been told, or at one of its sentences, with what the reader may `change` there. The check puts each scene on a page of its own. */
+function showStill({ sentence, change }) {
+  if (document.body.classList.contains("waiting")) openWay(ways.whole);
+  const [scene] = scenes;
+  nameScene(scene);
+  telling.showStill(scene.beats, scene.start, { sentence, change });
+  keepInView(el.text.children[sentence ?? 0]);
+  stage.fit();
 }
 
 /** Back from a question to where it was asked. */
@@ -192,11 +206,16 @@ function handleKey(event) {
 }
 
 function begin(way) {
+  openWay(way);
+  goTo({ scene: way[0], sentence: 0 });
+}
+
+/** Everything of the page is there now, and nothing is told yet. */
+function openWay(way) {
   document.body.classList.remove("waiting");
   el.intro.remove();
   route = createRoute(scenes, way);
   contents.markWay(way);
-  goTo({ scene: way[0], sentence: 0 });
   showProgress({
     bar: el.progress, time: el.time, extra: el.extra, way, texts,
     now: () => ({ route, place: placeNow(), voice: sound.voice(), speed }),
@@ -235,6 +254,9 @@ el.start.focus({ focusVisible: false });
 // For the check of a tour, for the browser tests, and for anybody who looks into the page.
 globalThis.unfoldly = {
   get scene() { return stage.scene(); },
+  get controls() { return shown.drawing.controls; },
+  get isFlat() { return Boolean(shown.drawing.frame.isFlat); },
+  showStill,
   state: () => ({
     ...telling.state(),
     chapter: route.scene().chapter.id,

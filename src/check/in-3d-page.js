@@ -4,7 +4,7 @@
 /**
  * Shows a step or an aside standing still. `place` says which, and at which sentence. Returns the edges at which the picture is cut off:
  * where something ends hard at the edge, or stands beyond it. Both in one, because the picture can be read only in the task that has drawn it.
- * How large the letters of its texts are cannot be read from it.
+ * How large the letters of its texts are and whether two of them overlap cannot be read from it.
  */
 export function showStillAndFindFaults(place, frames, ms) {
   // Without a graphics card the ground of the picture differs from the one of the page by up to 20.
@@ -67,7 +67,7 @@ export function showStillAndFindFaults(place, frames, ms) {
     top: endsHard(width, height, (i, depth) => [i, depth]),
     bottom: endsHard(width, height, (i, depth) => [i, height - 1 - depth]),
   };
-  return { edges: Object.keys(hard).filter((edge) => hard[edge] || beyond[edge] > FEW_PIXELS), small: [] };
+  return { edges: Object.keys(hard).filter((edge) => hard[edge] || beyond[edge] > FEW_PIXELS), small: [], overlapping: [] };
 }
 
 /** Draws the picture alone: beside a text its size would depend on the length of that text. */

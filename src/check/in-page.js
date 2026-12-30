@@ -33,3 +33,10 @@ export function describeScene() {
   const { scene, controls, isFlat } = globalThis.unfoldly;
   return { parts: scene.getRegisteredIds(), controls, isFlat };
 }
+
+/** What does not fit around the picture of a tour: whether the sentence that is told has more lines than there is room for, and whether the title of the chapter is cut short. */
+export function findTextsWithoutRoom() {
+  const words = document.getElementById("words"), title = document.getElementById("where");
+  const told = words.querySelector(".now");
+  return { isTooLong: Boolean(told) && told.offsetHeight > words.clientHeight, isTitleCut: title.scrollWidth > title.clientWidth };
+}
