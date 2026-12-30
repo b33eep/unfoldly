@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { buildLesson } from "../src/build/build-lesson.js";
 import { brokenCopy } from "./fixtures/broken-copy.js";
 
-const lessonFile = (path) => new URL(`../lessons/ontology/${path}`, import.meta.url);
+const lessonFile = (path) => new URL(`./lessons/ontology/${path}`, import.meta.url);
 const silentVoice = async (beats, { voices }) =>
   beats.map((beat) => ({ ...beat, audio: Object.fromEntries(voices.map(({ id }) => [id, `data:audio/wav;base64,${id}`])) }));
 

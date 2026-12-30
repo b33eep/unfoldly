@@ -37,7 +37,7 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | `skills/unfoldly` | The command `/unfoldly`: its instructions, and a small complete lesson as an example |
 | `src/live` | Local server and connection between page and session |
 | `languages/<code>` | Everything that depends on a language |
-| `lessons/<name>` | A scene and one lesson file per language. A scene imports `three` and `unfoldly/drawing`, gets its words from the lesson, and exports `mount`, `frame` and `controls`, a list of the names a lesson can change |
+| `test/lessons/<name>` | The lesson the tests and `npm run proof` use, in every language with a voice. A scene and one lesson file per language. A scene imports `three` and `unfoldly/drawing`, gets its words from the lesson, and exports `mount`, `frame` and `controls`, a list of the names a lesson can change |
 | `vendor/visualize` | The drawing engine, never edited here |
 
 ## Current Status

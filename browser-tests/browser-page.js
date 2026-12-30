@@ -48,7 +48,7 @@ function toMicrophoneWav(wav) {
   return out;
 }
 
-export async function prepareLesson(language, source = join(ROOT, "lessons", "ontology", `${language}.mjs`)) {
+export async function prepareLesson(language, source = join(ROOT, "test", "lessons", "ontology", `${language}.mjs`)) {
   const folder = await mkdtemp(join(tmpdir(), "unfoldly-browser-"));
   const file = await buildLesson(source, { outFolder: folder });
   await mkdir(SHOTS, { recursive: true });

@@ -2,7 +2,7 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const ontology = (path) => new URL(`../../lessons/ontology/${path}`, import.meta.url).href;
+const ontology = (path) => new URL(`../lessons/ontology/${path}`, import.meta.url).href;
 
 /** Writes a copy of the ontology lesson that `change` has altered, and returns its file. */
 export async function brokenCopy(change, { language = "en", folder } = {}) {
