@@ -121,7 +121,7 @@ wire when both ends are hidden in something.
 
 ## Look at every picture
 
-Open `overview.dark.png`, `overview.light.png`, `overview.phone.png` and `sentences.dark.png`, then the single pictures with small labels, and answer each question with yes:
+Open `overview.dark.png`, `overview.light.png`, `overview.phone.png` and `sentences.dark.png`, and those that continue them, such as `sentences.dark-2.png`, then the single pictures with small labels, and answer each question with yes:
 
 1. Would somebody recognise the thing without the text?
 2. Is everything inside the picture, nothing cut off at an edge, and does it fill the space, also in the first step?

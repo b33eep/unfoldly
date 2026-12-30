@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { loadWithChapters, tellings } from "../lesson.js";
+import { chaptersInOrder, loadLesson, loadWithChapters, tellings } from "../lesson.js";
 import { voiceBeats } from "../speech/voice.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -59,9 +59,12 @@ async function voiceLessons(lessons, voice, language) {
   });
 }
 
-/** Builds a lesson and its chapters into one HTML file that works offline, and returns the path of that file. */
-export async function buildLesson(lessonFile, { outFolder, voice = voiceBeats, languages }) {
-  const lessons = await loadWithChapters(lessonFile, { languages });
+/**
+ * Builds a lesson and its chapters into one HTML file that works offline, and returns the path of that file. With `onlyListsChapters`
+ * it holds the questions that lead to the chapters, and not the chapters themselves.
+ */
+export async function buildLesson(lessonFile, { outFolder, voice = voiceBeats, languages, onlyListsChapters = false }) {
+  const lessons = onlyListsChapters ? [await loadLesson(lessonFile, { languages })] : await loadWithChapters(lessonFile, { languages });
   const [{ lesson, language }] = lessons;
 
   const [voiced, player, page, style] = await Promise.all([
@@ -71,7 +74,8 @@ export async function buildLesson(lessonFile, { outFolder, voice = voiceBeats, l
     readFile(join(PLAYER, "style.css"), "utf8"),
   ]);
   const { texts, voices, credits } = language;
-  const [overview, ...chapters] = voiced.map((told, i) => ({ ...told, scene: i, deeper: undefined }));
+  const [overview, ...built] = voiced.map((told, i) => ({ ...told, scene: i, deeper: undefined }));
+  const chapters = onlyListsChapters ? chaptersInOrder(lesson).map(({ question }, i) => ({ id: i + 1, question })) : built;
 
   const blocks = { STYLE: style, PLAYER: player, LESSON: safeJson({ ...overview, texts, voices, credits, chapters }) };
   const words = { ...texts, language: language.code, title: lesson.title };

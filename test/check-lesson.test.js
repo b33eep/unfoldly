@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { after, before, test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { checkLesson } from "../src/check/check-lesson.js";
 import { brokenCopy } from "./fixtures/broken-copy.js";
 
@@ -378,4 +379,84 @@ test("a lesson nobody can read says where", async () => {
     lesson.steps[0][0].focus = "machine";
     delete lesson.steps[1][1].text;
   }), ["title: There is none.", "step 1, sentence 1: focus has to be a list of parts.", "step 2, sentence 2: It has no text."]);
+});
+
+/** Writes these chapters and returns the change that makes a lesson lead to them. Each is a copy of a lesson that `change` has altered, or a path as it stands. */
+async function writeAndLinkChapters(chapters) {
+  const deeper = await Promise.all(chapters.map(async ({ change, language, path, ...entry }) => ({
+    question: "How does this part work?", step: 1, lesson: path ?? pathToFileURL(await brokenCopy(change, { folder, language })).href, ...entry,
+  })));
+  return `(lesson) => { lesson.deeper = ${JSON.stringify(deeper)}; }`;
+}
+const withId = (id) => `(lesson) => { lesson.id = ${JSON.stringify(id)}; }`;
+
+test("every chapter is checked like a lesson, and its problems and questions are named with it", async () => {
+  const { problems, questions } = await check(await writeAndLinkChapters([
+    { change: withId("fine") },
+    { change: (lesson) => { lesson.id = "broken"; lesson.sources = []; lesson.steps[1][0].focus = ["valve"]; lesson.steps.push([{ text: "On." }], [{ text: "And on." }]); } },
+  ]));
+  assert.deepEqual(problems, [
+    'chapter 2 (broken), step 2, sentence 1: focus names "valve", which is not one of the parts.',
+    "chapter 2 (broken), sources: There are none.",
+  ]);
+  assert.ok(questions.some((question) => question.startsWith("chapter 2 (broken), steps: There are 8")));
+});
+
+test("a chapter that cannot be opened from the overview is named with the reason", async () => {
+  const problemsOfChapters = async (chapters) => problemsOf(await writeAndLinkChapters(chapters));
+
+  assert.deepEqual(await problemsOfChapters([{ path: "./attention/en.mjs" }, { change: withId("fine") }]), ['chapter 1: There is no file "./attention/en.mjs".']);
+  for (const path of ["", 3]) assert.deepEqual(await problemsOfChapters([{ path }]), ["chapter 1: It names no lesson file."]);
+  assert.deepEqual(await problemsOfChapters([{ change: (lesson) => { lesson.language = "tlh"; } }]), ['chapter 1: It cannot be read: There is no language "tlh". There are: de, en.']);
+  assert.deepEqual(await problemsOfChapters([{ change: withId("fine"), language: "de" }]), ['chapter 1 (fine): It is in "de", and the overview in "en".']);
+  assert.deepEqual(await problemsOfChapters([{ path: "./missing.mjs" }, { change: (lesson) => { delete lesson.id; } }]), ['chapter 1: There is no file "./missing.mjs".', "chapter 2, id: There is none."]);
+  for (const step of [0, 7, 1.5, "2", undefined]) {
+    assert.deepEqual(await problemsOfChapters([{ change: withId("fine"), step }]), ["chapter 1 (fine): Its step has to be a number from 1 to 6, the step of the overview it goes deeper into."]);
+  }
+  for (const question of [" ", 3, undefined]) {
+    assert.deepEqual(await problemsOfChapters([{ change: withId("fine"), question }]), ["chapter 1 (fine): It has no question that leads to it."]);
+  }
+  assert.deepEqual(await problemsOfChapters([{ change: (lesson) => { lesson.id = "deep"; lesson.deeper = [{ question: "And deeper?", step: 1, lesson: "./x.mjs" }]; } }]), [
+    "chapter 1 (deep): It has chapters itself. Only the overview can have some.",
+  ]);
+});
+
+test("a chapter with an id that is taken is named, and does not replace the pictures of the other lesson", async () => {
+  const checked = async (ids) => {
+    const folders = [];
+    const look = (_, { picturesFolder }) => { folders.push(basename(picturesFolder)); return chromeSees([])(); };
+    const { problems } = await checkLesson(await brokenCopy(await writeAndLinkChapters(ids.map((id) => ({ change: withId(id) }))), { folder }), { look });
+    return { folders, problems: problems.map(({ place, message }) => `${place}: ${message}`) };
+  };
+  assert.deepEqual(await checked(["same", "other", "same"]), {
+    folders: ["ontology.en.pictures", "same.en.pictures", "other.en.pictures"], problems: ['chapter 3 (same): Its id is taken by chapter 1.'],
+  });
+  assert.deepEqual(await checked(["ontology"]), { folders: ["ontology.en.pictures"], problems: ['chapter 1 (ontology): Its id is taken by the overview.'] });
+});
+
+test("more than 5 chapters are no problem, but a question for the author", async () => {
+  const askedAboutChapters = async (count) => {
+    const { problems, questions } = await check(await writeAndLinkChapters(Array.from({ length: count }, (_, i) => ({ change: withId(`part-${i + 1}`), step: 6 }))));
+    assert.deepEqual(problems, []);
+    return questions.filter((question) => question.startsWith("chapters: "));
+  };
+  assert.deepEqual(await askedAboutChapters(5), []);
+  assert.deepEqual(await askedAboutChapters(6), ["chapters: There are 6, and usually 5 are the most. Is each of them needed?"]);
+});
+
+test("a half-written lesson is named, and the others are checked all the same", async () => {
+  const noSteps = "steps: There are none, or one of them has no sentences.";
+  for (const change of ["delete lesson.steps", "lesson.steps = []", "lesson.steps[1] = []"]) assert.deepEqual(await problemsOf(`(lesson) => { ${change}; }`), [noSteps]);
+  assert.deepEqual(await problemsOf((lesson) => { delete lesson.asides[1].beats; }), ["aside 2: It has no sentences."]);
+  assert.deepEqual(await problemsOf((lesson) => { delete lesson.asides[1].question; }), ["aside 2: It has no question."]);
+  assert.deepEqual(await problemsOf(await writeAndLinkChapters([
+    { change: (lesson) => { lesson.id = "begun"; delete lesson.steps; } },
+    { change: (lesson) => { lesson.id = "written"; lesson.sources = []; } },
+  ])), [`chapter 1 (begun), ${noSteps}`, "chapter 2 (written), sources: There are none."]);
+});
+
+test("the question that leads to a chapter is read like every other text of the overview", async () => {
+  assert.deepEqual(await problemsOf(await writeAndLinkChapters([{ change: withId("fine"), question: "What does a GPU do?" }])), [
+    'chapter 1, question: "GPU" is not explained. Say what it means when it first appears, and put those words under abbreviations.',
+  ]);
 });

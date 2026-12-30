@@ -21,6 +21,10 @@ const LOOKS = [
   { name: "phone", theme: "dark", viewport: PHONE, size: "on a phone", columns: 4 },
   { name: "phone-light", theme: "light", viewport: PHONE, size: "on a phone" },
 ];
+const COLUMNS_OF_SENTENCES = 3;
+const SHEET_WIDTH = 1600;
+// Whoever looks at a taller one sees it so much smaller that small labels cannot be read.
+const TALLEST_SHEET = 2100;
 const TABS = 4;
 // Long enough for everything in a scene to arrive where it belongs.
 const FRAMES = 60;
@@ -164,6 +168,14 @@ function inOrderOfLesson(shots, { steps, asides }) {
   return Array.from({ length: tellings }, (_, telling) => LOOKS.map((_look, i) => shots[i * tellings + telling])).flat();
 }
 
+/** Spreads the pictures of one look over as many sheets as it takes for none to get too tall. */
+function sheetsOf(name, files, { columns, viewport }) {
+  const rowHeight = (SHEET_WIDTH / columns) * (viewport.height / viewport.width);
+  const most = columns * Math.max(1, Math.floor(TALLEST_SHEET / rowHeight));
+  const count = Math.ceil(files.length / most);
+  return Array.from({ length: count }, (_, i) => ({ sheet: i ? `${name}-${i + 1}` : name, columns, shown: files.slice(i * most, (i + 1) * most) }));
+}
+
 /** Joins pictures on one sheet, so that they can be compared at a glance. */
 async function joinPictures(browser, files, { sheet, columns, picturesFolder, pageFolder }) {
   const path = join(picturesFolder, `${sheet}.png`);
@@ -171,7 +183,7 @@ async function joinPictures(browser, files, { sheet, columns, picturesFolder, pa
   const pictures = files.map((file) => `<img src="${pathToFileURL(file).href}">`).join("");
   await writeFile(page, `<style>body{margin:0;background:#888;display:grid;grid-template-columns:repeat(${columns},1fr);gap:8px}img{width:100%}</style>${pictures}`);
   const tab = await browser.newPage(IN_ITS_OWN_WINDOW);
-  await tab.setViewport({ width: 1600, height: 500 });
+  await tab.setViewport({ width: SHEET_WIDTH, height: 500 });
   await tab.goto(pathToFileURL(page).href);
   await tab.screenshot({ path, fullPage: true });
   return path;
@@ -190,7 +202,8 @@ export async function lookInChrome(lessonFile, { picturesFolder }) {
   try {
     await rm(picturesFolder, { recursive: true, force: true });
     await mkdir(picturesFolder, { recursive: true });
-    const page = await buildLesson(lessonFile, { outFolder: pageFolder, voice: withoutVoice }).catch((error) => error);
+    // The questions of the chapters take room from the picture. A chapter whose scene breaks must not hide this lesson.
+    const page = await buildLesson(lessonFile, { outFolder: pageFolder, voice: withoutVoice, onlyListsChapters: true }).catch((error) => error);
     if (page instanceof Error) return { errors: [{ place: "scene", message: page.message.replace(/\s+/g, " ") }], images: [], pictures: [], textsInPictures: [] };
 
     browser = await openChrome();
@@ -199,10 +212,11 @@ export async function lookInChrome(lessonFile, { picturesFolder }) {
     const taken = shots.flatMap((shot) => shot.files);
     const isOfSentence = (file) => file.includes(".sentence-");
     const sentenceFiles = taken.filter(isOfSentence), files = taken.filter((file) => !isOfSentence(file));
+    const takenIn = ({ name }, among) => among.filter((file) => file.endsWith(`.${name}.png`));
     const sheets = [
-      ...LOOKS.filter(({ columns }) => columns).map(({ name, columns }) => ({ sheet: `overview.${name}`, columns, shown: files.filter((file) => file.endsWith(`.${name}.png`)) })),
-      { sheet: `sentences.${LOOKS[0].name}`, columns: 3, shown: sentenceFiles.filter((file) => file.endsWith(`.${LOOKS[0].name}.png`)) },
-    ].filter(({ shown }) => shown.length);
+      ...LOOKS.filter(({ columns }) => columns).flatMap((look) => sheetsOf(`overview.${look.name}`, takenIn(look, files), look)),
+      ...sheetsOf(`sentences.${LOOKS[0].name}`, takenIn(LOOKS[0], sentenceFiles), { ...LOOKS[0], columns: COLUMNS_OF_SENTENCES }),
+    ];
     const overviews = await Promise.all(sheets.map(({ shown, ...sheet }) => joinPictures(browser, shown, { ...sheet, picturesFolder, pageFolder })));
     return {
       errors: errorsByPlace(seen.errors, lesson),

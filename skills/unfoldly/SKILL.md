@@ -132,10 +132,10 @@ unfoldly check ~/unfoldly/<name>/<language>.mjs --out ~/unfoldly/<name>
 - **Problems** have to go. Fix the cause in the lesson or the scene. Do not silence one with a wrong `source`, `invented` or `names`.
 - **Questions** are yours to answer, honestly, one after the other. When the answer is not a clear yes, change the lesson. The ones you have
   answered come again in every round.
-- **Look at the pictures** on the four sheets it writes, with the list at the end of `picture.md`. "No problems" says nothing about them: in the first round
+- **Look at the pictures** on the sheets it writes and names, with the list at the end of `picture.md`. "No problems" says nothing about them: in the first round
   it is the usual result, and the pictures still have five faults. Expect two or three rounds.
   `overview.dark.png`, `overview.light.png` and `overview.phone.png` show how each step ends, `sentences.dark.png` every sentence while it is being spoken, with the parts that
-  are pointed out. Things that come a sentence too early or too late are to be seen only there.
+  are pointed out. Things that come a sentence too early or too late are to be seen only there. A long lesson has more of them, such as `sentences.dark-2.png`: open each one.
 
 Let the lesson be spoken when its text is written, and again whenever it has changed:
 

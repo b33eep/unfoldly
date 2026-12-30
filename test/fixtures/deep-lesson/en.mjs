@@ -8,7 +8,7 @@ export default {
   steps: lever.steps.slice(0, 2),
   asides: lever.asides.slice(0, 1),
   deeper: [
-    { question: "How does an AI find an answer?", step: 2, lesson: "../../../lessons/ontology/en.mjs" },
+    { question: "How does a program find an answer?", step: 2, lesson: "../../../lessons/ontology/en.mjs" },
     { question: "What does the block do?", step: 1, lesson: "./block/en.mjs" },
   ],
 };

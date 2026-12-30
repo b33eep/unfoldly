@@ -50,7 +50,7 @@ test("a lesson and its chapters build into one file, each with its own pictures,
   assert.equal(overview.title, "Why a stick can lift a stone");
   assert.deepEqual(overview.chapters.map(({ id, question, title }) => [id, question, title]), [
     ["block", "What does the block do?", "What the block does"],
-    ["ontology", "How does an AI find an answer?", "How an AI works with an ontology"],
+    ["ontology", "How does a program find an answer?", "How an AI works with an ontology"],
   ], "in the order of the steps they go deeper into");
   const [block, ontology] = overview.chapters;
   assert.deepEqual([overview, block, ontology].map(({ steps, asides }) => [steps.length, asides.length]), [[2, 1], [2, 1], [6, 2]]);
@@ -62,6 +62,12 @@ test("a lesson and its chapters build into one file, each with its own pictures,
   assert.deepEqual([block.steps[1][0].text, block.asides[0].beats[0].text, block.words.block], ["The stick turns on it.", "No.", "Turning point"]);
   assert.equal(block.sources[0].title, "A book about blocks");
   assert.doesNotMatch(html, /<(?:script|link|img)[^>]+(?:src|href)="(?!data:)/, "nothing is loaded from elsewhere");
+}));
+
+test("a lesson can be built with nothing of its chapters but the questions that lead to them", () => withEmptyHome(async (home) => {
+  const page = await buildLesson(new URL("./fixtures/deep-lesson/en.mjs", import.meta.url), { outFolder: home, voice: silentVoice, onlyListsChapters: true });
+  const { chapters } = embeddedLesson(await readFile(page, "utf8"));
+  assert.deepEqual(chapters, [{ id: 1, question: "What does the block do?" }, { id: 2, question: "How does a program find an answer?" }]);
 }));
 
 test("both languages tell the same story with the same pictures", async () => {

@@ -146,7 +146,7 @@ describe("the page of a lesson", { concurrency: 6, timeout: 90000 }, () => {
 
     await page.click("#progress button:nth-child(2)");
     await until(isDone);
-    assert.deepEqual(await chapters(), ["What does the block do?", "How does an AI find an answer?"]);
+    assert.deepEqual(await chapters(), ["What does the block do?", "How does a program find an answer?"]);
     await page.click("#suggestions button");
     await until(isDone);
     const left = { ...(await state()), text: await shownText() };

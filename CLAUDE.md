@@ -16,10 +16,10 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | `npm ci --ignore-scripts` | Installs the dependencies |
 | `npm test` | Fast tests, no browser, no voice |
 | `npm run test:browser` | Opens the lesson in Chrome with real voices, pictures land in `shots/` |
-| `npm run proof` | Everything: linter, tests, building and listening to the lessons, browser tests. About three minutes. The browser checks need a machine that is not busy: when several run into a time limit, look at the load and run them again |
+| `npm run proof` | Everything: linter, tests, building and listening to the lessons, browser tests. About four minutes. The browser checks need a machine that is not busy: when several run into a time limit, look at the load and run them again |
 | `node src/cli.js` | Lists `build`, `listen`, `check`, `open`, `wait` and `send` |
-| `node src/cli.js check <lesson>` | Names what keeps a lesson from being shown, asks what only its author can judge, and leaves pictures of every step (dark, light, on a phone) and of every sentence. 10 to 20 seconds, needs Chrome |
-| `node src/cli.js listen <lesson>` | Speaks every sentence and names those the voice says wrong |
+| `node src/cli.js check <lesson>` | Names what keeps a lesson from being shown, asks what only its author can judge, and leaves pictures of every step (dark, light, on a phone) and of every sentence. 10 to 20 seconds for the lesson and for each of its chapters, needs Chrome |
+| `node src/cli.js listen <lesson>` | Speaks every sentence, those of its chapters too, and names those the voice says wrong |
 
 ## Where things are
 
@@ -58,7 +58,7 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | 7 The lesson knows its reader and the purpose | Done |
 | 2 Nothing is cut off on a phone | Done |
 | 3 One page holds several lessons | Done |
-| 4 The check knows chapters | Pending |
+| 4 The check knows chapters | Done |
 | 5 A chapter arrives while the page is open | Pending |
 | 6 The command makes chapters | Pending |
 | 8 The reader can try it out | Pending |

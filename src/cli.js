@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { dirname } from "node:path";
+import { basename, dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { buildLesson } from "./build/build-lesson.js";
 import { checkLesson } from "./check/check-lesson.js";
@@ -49,7 +49,10 @@ async function check(files, outFolder) {
     list(problems);
     if (questions.length) console.log("Judge these yourself:");
     list(questions);
-    if (pictures.length) console.log(`Look at the pictures, this check cannot judge them: overview.dark.png, overview.light.png, overview.phone.png and sentences.dark.png in ${dirname(pictures[0])}`);
+    if (pictures.length) console.log("Look at the pictures, this check cannot judge them:");
+    for (const [folder, inFolder] of Map.groupBy(pictures, dirname)) {
+      console.log(`  ${folder}: ${inFolder.map((picture) => basename(picture)).filter((name) => /^(overview|sentences)\./.test(name)).join(", ")}`);
+    }
     if (problems.length) process.exitCode = 1;
   }
 }

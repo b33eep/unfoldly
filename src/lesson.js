@@ -12,14 +12,16 @@ export async function loadLesson(lessonFile, { languages } = {}) {
   return { lesson, language: await loadLanguage(lesson.language, { folder: languages }), file, scene: new URL(lesson.scene, file) };
 }
 
+/** The chapters a lesson names, in the order of the steps they go deeper into. */
+export const chaptersInOrder = ({ deeper }) => deeper.toSorted((one, other) => one.step - other.step);
+
 /**
  * Loads a lesson and after it its chapters, each a lesson file of its own with the `question` that leads to it.
- * They come in the order of the steps they go deeper into. A chapter has no chapters itself.
+ * A chapter has no chapters itself.
  */
 export async function loadWithChapters(lessonFile, options) {
   const overview = await loadLesson(lessonFile, options);
-  const inOrder = overview.lesson.deeper.toSorted((one, other) => one.step - other.step);
-  const chapters = await Promise.all(inOrder.map(async ({ question, lesson: path }) => {
+  const chapters = await Promise.all(chaptersInOrder(overview.lesson).map(async ({ question, lesson: path }) => {
     const { lesson, ...rest } = await loadLesson(new URL(path, overview.file), options);
     return { ...rest, lesson: { ...lesson, question } };
   }));

@@ -4,7 +4,7 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { after, before, describe, test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkLesson } from "../src/check/check-lesson.js";
 import { brokenCopy } from "../test/fixtures/broken-copy.js";
 import { problemsOfScene } from "./small-scene.js";
@@ -221,6 +221,40 @@ describe("the check looks at the pictures", { concurrency: 3, timeout: 180000 },
     const [first, second] = await Promise.all([1, 2].map((i) => readFile(join(pictures, `step-2.sentence-${i}.dark.png`))));
     assert.notDeepEqual(first, second, "another sentence is bright");
     assert.ok(showsScene(await readFile(join(pictures, "sentences.dark.png"))), "the sheet shows them");
+  });
+
+  test("a lesson with chapters passes, and the pictures of each one are in a folder of its own", async () => {
+    const out = await mkdtemp(join(folder, "out-"));
+    const { failed, printed } = await check(fileURLToPath(new URL("../test/fixtures/deep-lesson/en.mjs", import.meta.url)), "--out", out);
+    assert.equal(failed, false, printed);
+    for (const name of ["deep", "ontology", "block"]) {
+      assert.ok(printed.includes(join(out, `${name}.en.pictures`)), `it says where the pictures of ${name} are`);
+      assert.ok((await readdir(join(out, `${name}.en.pictures`))).includes("step-2.dark.png"), `${name} has pictures`);
+    }
+  });
+
+  test("a chapter whose scene does not build leaves the pictures of the overview", async () => {
+    const chapter = await brokenCopy((lesson) => { lesson.id = "broken"; lesson.scene = "./scene.mjs"; }, { folder });
+    await writeFile(join(dirname(chapter), "scene.mjs"), "export const frame = {;");
+    const overview = await brokenCopy(`(lesson) => { lesson.deeper = [{ question: "How does this part work?", step: 1, lesson: ${JSON.stringify(pathToFileURL(chapter).href)} }]; }`, { folder });
+    const { problems, pictures } = await checkLesson(overview, { outFolder: await mkdtemp(join(folder, "out-")) });
+    assert.deepEqual(problems.map(({ place }) => place), ["chapter 1 (broken), scene"]);
+    assert.ok(pictures.some((file) => file.endsWith(join("ontology.en.pictures", "overview.phone.png"))));
+  });
+
+  test("the pictures of a long lesson are spread over several sheets, none of them taller than one can look at", async () => {
+    const long = await brokenCopy((lesson) => { lesson.steps.push(...lesson.steps.slice(0, 3), ...lesson.steps.slice(0, 3)); }, { folder });
+    const out = await mkdtemp(join(folder, "out-"));
+    const { pictures } = await checkLesson(long, { outFolder: out });
+    const sheets = pictures.filter((file) => /^(overview|sentences)/.test(basename(file)));
+    assert.deepEqual(sheets.map((file) => basename(file)), [
+      "overview.dark.png", "overview.dark-2.png", "overview.light.png", "overview.light-2.png", "overview.phone.png", "overview.phone-2.png",
+      "sentences.dark.png", "sentences.dark-2.png", "sentences.dark-3.png",
+    ]);
+    for (const sheet of sheets) {
+      const file = await readFile(sheet);
+      assert.ok(file.readUInt32BE(PNG_HEIGHT_OFFSET) <= 1.35 * file.readUInt32BE(PNG_WIDTH_OFFSET), `${basename(sheet)} is not too tall`);
+    }
   });
 
   test("a broken copy fails on each point", async () => {

@@ -96,10 +96,17 @@ Option 3. Depth comes at once as a fuller answer, and as a chapter where the pic
 
 ### Story 4: The check knows chapters
 
-**Status:** Pending
+**Status:** Done
 
-- [ ] `check` checks every chapter, and names a missing file, another language, two chapters with the same id, a step that does not exist, and a chapter with chapters. With more than five it asks the author whether each is needed.
-- [ ] The sheets stay readable: a sheet never gets taller than it is easy to look at, whatever the number of steps.
+- [x] `check` checks every chapter, and names a missing file, another language, two chapters with the same id, a step that does not exist, and a chapter with chapters. With more than five it asks the author whether each is needed.
+- [x] The sheets stay readable: a sheet never gets taller than it is easy to look at, whatever the number of steps.
+
+**Implementation Notes:**
+- Each chapter is checked like a lesson of its own, one after the other, with a folder for its pictures. Its place says which one, such as `chapter 1 (block), step 2, picture`.
+- The page in which the overview is looked at lists the questions of its chapters, because they take room from the picture, and does not hold the chapters. Considered: the whole page. A scene that breaks in one chapter would then hide everything else.
+- What is half-written is named, and the other lessons are checked all the same. A chapter whose id is taken is looked at only once that is fixed: two would share a folder.
+- A sheet is at most 2100 pixels tall at a width of 1600. The next one is called `sentences.dark-2.png`, and the command names every one.
+- `listen` goes through the chapters too.
 
 ### Story 5: A chapter arrives while the page is open
 
