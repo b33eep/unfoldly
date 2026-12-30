@@ -21,6 +21,19 @@ It is a plugin for [Claude Code](https://code.claude.com), for curious people of
 
 These are three of the five steps the command made for this question. The page tells them aloud, and the picture changes with each sentence.
 
+Ask for a large topic in detail, and a voice leads you through it:
+
+```
+/unfoldly How does the power grid work, in detail?
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/guided-tour.dark.png">
+  <img src="docs/pictures/guided-tour.light.png" alt="A guided tour about the power grid. At the left the list of its eleven chapters, with the fourth one open. Beside it a drawing: the voltage goes up from the power station to the long lines and then down in steps to a house with a kettle, and the step the voice speaks of is bright. Below are the sentences, with the one being told marked, the time, 6:03 of 21:54, and a field to ask in.">
+</picture>
+
+This tour has eleven chapters and lasts 22 minutes. The part the voice speaks of is bright, and you can ask at any moment.
+
 - **Be led through a large topic.** Ask for one "in detail", and you get a guided tour: start it once, and the voice goes through all chapters by itself, with a new picture for each scene. It opens with the first chapter, and
   the others arrive while you listen. Short on time? Take only the most important chapters.
 - **Have your own documents explained.** Name a file or a folder, such as a contract or an offer, and the page is made from it. The sources button shows for each sentence which file it is from.
