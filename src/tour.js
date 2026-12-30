@@ -1,4 +1,4 @@
-// A tour leads through a large topic: its file names the chapters in order, and each chapter is a file with its scenes.
+// A tour leads through a large topic: its file names the chapters in order, and each chapter is a file with its scenes. A chapter that `isBeingMade` is planned, and its file may be there half-written.
 import { existsSync } from "node:fs";
 import { loadLanguage } from "./languages.js";
 import { importLessonFile, toFileUrl } from "./lesson.js";
@@ -14,9 +14,13 @@ const isText = (value) => typeof value === "string" && value.trim() !== "";
 const missing = (names, thing) => names.filter((name) => !isText(thing[name])).map((name) => `It has no ${name}.`);
 const listOr = (value) => (Array.isArray(value) ? value : []);
 
-/** Loads a chapter as far as possible. Its `number` stands before its title, and its `place` is what its author finds it by. One that cannot be read has a `reason` in place of its scenes. */
-async function loadChapter({ file: path, ...planned }, number, tourFile) {
+/**
+ * Loads a chapter as far as possible. Its `number` stands before its title, and its `place` is what its author finds it by. One that cannot be read has a `reason` in place of its scenes.
+ * With `onlyReady`, one that `isBeingMade` has no scenes yet, whatever is in its file. Otherwise it is like any other.
+ */
+async function loadChapter({ file: path, isBeingMade, minutes, ...planned }, number, tourFile, { onlyReady }) {
   const chapter = { ...planned, number, place: isText(planned.id) ? `chapter ${number} (${planned.id})` : `chapter ${number}` };
+  if (onlyReady && isBeingMade) return { ...CHAPTER_DEFAULTS, ...chapter, isBeingMade, minutes, scenes: [] };
   if (!isText(path)) return { ...chapter, reason: "It names no file." };
   const file = new URL(path, tourFile);
   if (!existsSync(file)) return { ...chapter, reason: `There is no file "${path}".` };
@@ -39,9 +43,14 @@ function problemsOfScene({ sentences, scene, ...rest }) {
   return [...missing(["id", "title"], rest), ...(scene ? [] : ["It has no scene."]), ...(sentences.length ? silent : ["It has no sentences."])];
 }
 
+const at = (place) => (message) => ({ place, message });
+
+/** The page says how long the tour is before all of it is there. */
+const problemsOfLength = ({ minutes, place }) => (Number.isFinite(minutes) && minutes > 0 ? [] : [at(place)("It is still being made, so it needs its planned minutes, a number.")]);
+
 function problemsOfChapter(chapter) {
-  const at = (place) => (message) => ({ place, message });
   const own = missing(["id", "title"], chapter).map(at(chapter.place));
+  if (chapter.isBeingMade) return [...own, ...problemsOfLength(chapter)];
   if (chapter.reason) return [...own, at(chapter.place)(chapter.reason)];
   if (!chapter.scenes.length) return [...own, at(chapter.place)("It has no scenes.")];
   return [...own, ...chapter.scenes.flatMap((scene, i) => {
@@ -54,18 +63,22 @@ function problemsOfChapter(chapter) {
 /** What keeps each chapter from being told, with the chapter itself. */
 export const problemsByChapter = (chapters) => chapters.map((chapter) => {
   const owner = ownerOfId(chapter, chapters);
-  const taken = owner ? [{ place: chapter.place, message: `Its id is taken by chapter ${chapters.indexOf(owner) + 1}.` }] : [];
+  const taken = owner ? [`Its id is taken by chapter ${chapters.indexOf(owner) + 1}.`].map(at(chapter.place)) : [];
   return { chapter, problems: [...taken, ...problemsOfChapter(chapter)] };
 });
 
 /** What the tour itself lacks, whatever is in its chapters. */
-export const problemsOfPlan = ({ chapters, ...tour }) => [...missing(["id", "title"], tour), ...(chapters.length ? [] : ["It has no chapters."])].map((message) => ({ place: "tour", message }));
+export function problemsOfPlan({ chapters, ...tour }) {
+  const isReady = ({ isBeingMade }) => !isBeingMade;
+  const without = !chapters.length ? ["It has no chapters."] : chapters.some(isReady) ? [] : ["None of its chapters is ready."];
+  return [...missing(["id", "title"], tour), ...without].map(at("tour"));
+}
 
-/** Loads a tour with its language, and its chapters as far as possible. The `scene` of each scene is the address of what draws it. */
-export async function loadTour(tourFile, { languages } = {}) {
+/** Loads a tour with its language, and its chapters as far as possible, or with `onlyReady` those that are not being made any more. The `scene` of each scene is the address of what draws it. */
+export async function loadTour(tourFile, { languages, onlyReady = false } = {}) {
   const file = toFileUrl(tourFile);
   const { chapters: planned, ...tour } = await importLessonFile(file);
-  const chapters = await Promise.all(planned.map((chapter, i) => loadChapter(chapter, i + 1, file)));
+  const chapters = await Promise.all(planned.map((chapter, i) => loadChapter(chapter, i + 1, file, { onlyReady })));
   return { tour: { subtitle: "", ...tour, chapters }, language: await loadLanguage(tour.language, { folder: languages }) };
 }
 
@@ -77,9 +90,9 @@ export function requireChapters(id, { chapters }) {
   return named;
 }
 
-/** Loads a tour, or `onlyChapter` of it, and throws when something is missing that telling it needs. */
+/** Loads a tour with the chapters that are ready, or `onlyChapter` of it, which may still be being made. Throws when something is missing that telling it needs. */
 export async function loadAndRequireTellableTour(tourFile, { onlyChapter, languages } = {}) {
-  const { tour, language } = await loadTour(tourFile, { languages });
+  const { tour, language } = await loadTour(tourFile, { languages, onlyReady: onlyChapter === undefined });
   const chapters = requireChapters(onlyChapter, tour);
   const inThem = problemsByChapter(tour.chapters).filter(({ chapter }) => chapters.includes(chapter)).flatMap(({ problems }) => problems);
   const problems = [...problemsOfPlan(tour), ...inThem].map(({ place, message }) => `  ${place}: ${message}`);

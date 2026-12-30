@@ -11,6 +11,9 @@ main { height: 100dvh; min-width: 0; display: grid; grid-template: auto minmax(0
 #contents :focus-visible { outline-offset: -2px; }
 #contents .number { min-width: 1.3rem; color: var(--quiet); }
 #contents .left-out > button { color: var(--quiet); font-style: italic; }
+#contents small { display: block; color: var(--quiet); font-size: 0.85rem; font-style: normal; }
+#contents .new { color: var(--accent); }
+#contents .being-made > button { color: var(--quiet); }
 #contents li button[aria-current] { color: var(--accent); }
 #contents li li button { padding: 0.3rem 1.1rem 0.3rem 3rem; font-size: 0.92rem; color: var(--quiet); }
 #contents li li button[aria-current] { color: var(--ink); box-shadow: inset 3px 0 var(--accent); }
@@ -22,7 +25,8 @@ header div { flex: 1; min-width: 0; }
 #where { overflow: hidden; text-overflow: ellipsis; }
 #title { margin: 0; font-size: 1.45rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
 #more { width: 2.5rem; height: 2.5rem; font-size: 1.25rem; color: var(--quiet); }
-#stage { position: relative; min-height: 0; }
+#stage { position: relative; min-height: 0; transition: opacity 0.4s; }
+#stage.past { opacity: 0.3; }
 #picture { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 #trying { width: min(46rem, 100% - 3rem); margin: 0 auto; }

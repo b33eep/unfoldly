@@ -1,5 +1,5 @@
 // Puts a page together: one HTML file with its looks, its scenes, its player and what it tells.
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -70,7 +70,7 @@ async function writeInOneGo(target, html) {
 }
 
 /**
- * `kind` names the page, its looks and its player in `src/player`. `tell()` returns everything the player reads from the page. It is
+ * `kind` names the page, its looks and its player in `src/player`. `tell()` returns everything the player reads from the page, which adds the `version` of all that. It is
  * called only once the scenes are bundled, so that nothing is spoken for a scene that does not build. `scenes` are the addresses of what draws, and `words` what the page says before its player runs. Returns the path of the file.
  */
 export async function writePage({ kind, tell, scenes, words, outFolder, name }) {
@@ -82,7 +82,8 @@ export async function writePage({ kind, tell, scenes, words, outFolder, name }) 
     readFile(join(PLAYER, "base.css"), "utf8"),
     readFile(join(PLAYER, `${kind}.css`), "utf8"),
   ]);
-  const blocks = { STYLE: base + looks, SCENES: drawing, PLAYER: player, TOLD: safeJson(told) };
+  const version = createHash("sha256").update(drawing).update(JSON.stringify(told)).digest("base64url");
+  const blocks = { STYLE: base + looks, SCENES: drawing, PLAYER: player, TOLD: safeJson({ ...told, version }) };
   const html = page.replace(/\{\{(\w+)\}\}/g, (_, block) => blocks[block] ?? escapeHtml(words[block]));
 
   await mkdir(outFolder, { recursive: true });

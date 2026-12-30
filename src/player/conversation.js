@@ -7,8 +7,8 @@ const SLOW_AFTER_MS = 1500;
 /**
  * `lesson` is what a conversation needs from the player:
  * `whereabouts()` for the session, `showQuestion(question)` returning whether it is still shown,
- * `showNotice(text)`, `tellAnswer(answer)` with its `beats` and where its question was asked, `countChapters()`, `interrupt()` returning how to go on afterwards,
- * and `addChapters()` returning whether that worked. A page that has no `addChapters` leaves the new ones to the next time it is loaded.
+ * `showNotice(text)`, `tellAnswer(answer)` with its `beats` and where its question was asked, `interrupt()` returning how to go on afterwards,
+ * `takeChapters()` once there are new ones, returning whether that worked, and `known()`: what the page has of them, for the session to compare. `showConnection(isConnected)`, where there is one, is called whenever that changes.
  */
 export function startConversation({ form, field, button, texts, lesson }) {
   let attempt = null; // An AbortController while the reader speaks a question, until it is sent or called off.
@@ -106,16 +106,21 @@ export function startConversation({ form, field, button, texts, lesson }) {
   function connect() {
     // A page opened as a file has no session behind it.
     if (!location.protocol.startsWith("http")) return;
-    const channel = new EventSource(`events?chapters=${lesson.countChapters()}`);
-    channel.onopen = () => { form.hidden = false; };
+    const channel = new EventSource(`events?${new URLSearchParams(lesson.known())}`);
+    channel.onopen = () => {
+      form.hidden = false;
+      lesson.showConnection?.(true);
+    };
+    // The browser goes on trying.
+    channel.onerror = () => lesson.showConnection?.(false);
     channel.addEventListener("answer", (event) => {
       const answer = JSON.parse(event.data);
       if (attempt) { heldAnswer = answer; return; }
       hint(texts.invite);
       lesson.tellAnswer(answer);
     });
-    if (lesson.addChapters) channel.addEventListener("grown", async () => {
-      const isTaken = await lesson.addChapters();
+    channel.addEventListener("grown", async () => {
+      const isTaken = await lesson.takeChapters();
       await fetch("taken", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isTaken }) });
     });
   }
@@ -136,5 +141,7 @@ export function startConversation({ form, field, button, texts, lesson }) {
     talk: () => { if (!form.hidden) talk(); },
     callOff,
     isListening: () => Boolean(recording),
+    /** From the moment the reader wants to speak until their question is sent. */
+    isTalking: () => Boolean(attempt),
   };
 }

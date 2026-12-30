@@ -238,16 +238,26 @@ What was wrong with it:
 
 **As a** reader **I want** to begin before everything is finished **so that** I do not wait half an hour.
 
-- [ ] The page opens with the first chapter, and the list shows the others as still being made.
-- [ ] A chapter that arrives can be opened at once. What is being told goes on.
-- [ ] If the tour gets to a chapter that is missing, the page says so and goes on by itself when it arrives.
-- [ ] A corrected chapter takes the place of the old one on the open page, unless it is being told.
-- [ ] Until all chapters are there, both ways show their planned length with "about".
-- [ ] If the page is closed meanwhile, the file has all chapters in the end.
-- [ ] A chapter out of a question appears in the list, after a yes.
+- [x] The page opens with the first chapter, and the list shows the others as still being made.
+- [x] A chapter that arrives can be opened at once. What is being told goes on.
+- [x] If the tour gets to a chapter that is missing, the page says so and goes on by itself when it arrives.
+- [x] A corrected chapter takes the place of the old one on the open page, unless it is being told.
+- [x] Until all chapters are there, both ways show their planned length with "about".
+- [x] If the page is closed meanwhile, the file has all chapters in the end.
+- [x] A chapter out of a question appears in the list, after a yes.
 
 **Priority:** Medium
-**Status:** Pending
+**Implementation Notes:**
+- In the tour file a planned chapter has `isBeingMade: true` and its planned `minutes`. Whoever makes the tour takes the mark away once the chapter is ready. Considered: a chapter counts as being made while its file is missing. But an agent has a file long before it is ready, and a wrong path would go unnoticed.
+- A planned chapter has its place in the order. When the tour gets there, the voice says that it is still being made, for who only listens sees no text. The last picture stays, faint. Without the session the page asks to be opened again later.
+- `grow` exchanges every chapter for the one just built. The voice going on by itself stays in the version it began with until it leaves the chapter. Who chooses a place gets the newest one, also in the same chapter. After the end nothing is told, so the last chapter is exchanged at once.
+- A chapter that arrives does not begin while the reader writes or speaks a question. Then the play button says "Go on".
+- A page tells the server which version it has, and each question which version its chapter is from. So a question about a scene that has been corrected since is still understood.
+- A chapter out of a question is one like any other: all of the tour includes it, and on the short way it is an extra. When it was not planned from the beginning, it is marked "New" until it is opened. The yes is asked for by the session (Story 7).
+- An older file, in which a chapter is missing or being made again, is refused.
+- The tour of the trial, begun with one chapter while the other ten came one after the other: each of the 231 sentences told once, half a second at most for each arrival.
+
+**Status:** Done
 
 ### Story 7: `/unfoldly` makes tours
 

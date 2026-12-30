@@ -67,6 +67,18 @@ test("what the tour itself lacks is named", async () => {
   assert.deepEqual(await problemsOf((tour) => { delete tour.title; tour.chapters = []; }), ["tour: It has no title.", "tour: It has no chapters."]);
 });
 
+test("a chapter that is still being made is named in the whole tour, and can be checked alone", async () => {
+  const change = (tour, { ground }) => {
+    Object.assign(tour.chapters[1], { isBeingMade: true, minutes: 2 });
+    tour.title = "Where 40 springs get their water";
+    ground.scenes[0].sentences[0] = { text: "There are 40 springs.", source: "A book about stones", focus: ["lava"] };
+  };
+  const whole = await check(change);
+  assert.deepEqual(whole.problems, ["chapter 2 (ground): It is marked with isBeingMade. Take that away once it is ready."]);
+  assert.deepEqual(whole.looked, ["cloud", "spring"].map((id) => join("spring-water.en.pictures", id)));
+  assert.deepEqual(await problemsOf(change, { onlyChapter: "ground" }), ['chapter 2 (ground), scene 1, sentence 1: focus names "lava", which is not one of the parts.']);
+});
+
 test("one chapter can be checked alone, whatever the others are like", async () => {
   const change = (tour, { cloud, ground }) => {
     tour.chapters[2].file = "./missing.mjs";

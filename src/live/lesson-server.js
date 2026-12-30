@@ -35,12 +35,19 @@ export function readLesson(html) {
 }
 
 /**
- * Where a question was asked: the `place`, as its answer names it, and what the session has to know about the picture there. Throws when a tour has no such scene.
+ * What a tour has at each place, without its sounds: a question can come from a page that still tells an earlier version of a chapter.
+ */
+const outlineOf = ({ chapters }) => chapters.map(({ id, title, scenes = [] }) => ({ id, title, scenes: scenes.map((scene) => ({ id: scene.id, title: scene.title, parts: scene.parts, controls: scene.controls })) }));
+
+/**
+ * Where a question was asked: the `place`, as its answer names it, and what the session has to know about the picture there. Who waits for a chapter of a tour has none before them. Throws when a tour has no such scene.
  * A question from a lesson that is not known belongs to the overview.
  */
-function requirePlaceAsked(overview, { lesson, step, chapter, scene }) {
+function requirePlaceAsked(overview, outlines, { lesson, step, chapter, scene, version }) {
   if (overview.isTour) {
-    const found = overview.chapters.find(({ id }) => id === chapter)?.scenes.find(({ id }) => id === scene);
+    const inChapter = (outlines.get(version) ?? overview.chapters).find(({ id }) => id === chapter);
+    if (inChapter && scene === undefined) return { place: { chapter }, title: inChapter.title };
+    const found = inChapter?.scenes.find(({ id }) => id === scene);
     if (!found) throw new Error("There is no such scene.");
     return { place: { chapter, scene }, title: found.title, parts: found.parts, controls: found.controls };
   }
@@ -49,7 +56,7 @@ function requirePlaceAsked(overview, { lesson, step, chapter, scene }) {
 }
 
 /**
- * Serves a built page. `readPage` reads it again from its file once chapters have been added there. `onGone` is called when no
+ * Serves a built page. `readPage` reads it again from its file once chapters have been added or corrected there. `onGone` is called when no
  * reader has the page open any more.
  */
 export function createLessonServer(builtPage, { readPage, onGone = () => {}, hear = hearLocally, prepare = prepareHearing, takesChaptersWithin = TAKES_CHAPTERS_WITHIN_MS } = {}) {
@@ -57,6 +64,7 @@ export function createLessonServer(builtPage, { readPage, onGone = () => {}, hea
   const key = randomBytes(24).toString("base64url");
   let html = builtPage;
   let overview = readLesson(html);
+  const outlines = new Map([[overview.version, outlineOf(overview)]]); // Of every version the page may still have in parts.
   let askedIn = overview.isTour ? {} : { lesson: overview.id }; // Where the session has its last question from. Its answer is about the picture there.
   const pages = new Set();
   const questions = [];
@@ -90,10 +98,11 @@ export function createLessonServer(builtPage, { readPage, onGone = () => {}, hea
     },
     "GET events": (request, response) => {
       clearTimeout(goneTimer);
-      const shown = new URL(request.url, "http://page").searchParams.get("chapters");
+      const { searchParams } = new URL(request.url, "http://page");
+      const shown = searchParams.get("chapters"), version = searchParams.get("version");
       response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" }).write(": open\n\n");
-      // It was loaded before a chapter came, and connects only now.
-      if (shown !== null && Number(shown) < overview.chapters.length) response.write(eventOf("grown", {}));
+      // It was loaded before a chapter came, and connects only now. A tour names its version, for its chapters are counted from the beginning.
+      if ((shown !== null && Number(shown) < overview.chapters.length) || (version !== null && version !== overview.version)) response.write(eventOf("grown", {}));
       pages.add(response);
       response.on("close", () => {
         pages.delete(response);
@@ -115,7 +124,7 @@ export function createLessonServer(builtPage, { readPage, onGone = () => {}, hea
     "POST ask": async (request, response) => {
       const { question, sentence, show, ...asked } = await readJson(request, MAX_ASK);
       if (typeof question !== "string" || question.length > MAX_QUESTION_LETTERS) throw new Error("Not a question.");
-      questions.push({ question, sentence, show, ...requirePlaceAsked(overview, asked) });
+      questions.push({ question, sentence, show, ...requirePlaceAsked(overview, outlines, asked) });
       deliverQuestions();
       reply(response, 200, { ok: true });
     },
@@ -143,13 +152,15 @@ export function createLessonServer(builtPage, { readPage, onGone = () => {}, hea
       const grown = await readPage();
       const lesson = readLesson(grown);
       if (lesson.id !== overview.id) { reply(response, 409, { error: "The file holds another lesson by now." }); return; }
-      if (overview.chapters.some(({ id }) => !lesson.chapters.some((chapter) => chapter.id === id))) {
+      const isIn = (chapters, { id, isBeingMade }) => chapters.some((chapter) => chapter.id === id && (isBeingMade || !chapter.isBeingMade));
+      if (overview.chapters.some((chapter) => !isIn(lesson.chapters, chapter))) {
         reply(response, 409, { error: "The file lacks a chapter that the open page has. Run grow again if another one ran at the same time. If the chapter was renamed or removed, open the page again." });
         return;
       }
       const before = { html, overview };
       html = grown;
       overview = lesson;
+      outlines.set(lesson.version, outlineOf(lesson));
       const areTaken = pages.size ? await bringChapters() : undefined;
       if (areTaken === false) {
         ({ html, overview } = before);

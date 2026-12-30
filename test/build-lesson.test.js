@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { buildLesson } from "../src/build/build-lesson.js";
 import { brokenCopy } from "./fixtures/broken-copy.js";
+import { tourCopy } from "./fixtures/tour-copy.js";
 
 const lessonFile = (path) => new URL(`./lessons/ontology/${path}`, import.meta.url);
 const silentVoice = async (beats, { voices }) =>
@@ -120,6 +121,39 @@ test("a tour whose chapters cannot be told is refused with the reasons, and noth
       + "  chapter 5 (nowhere): It names no file.",
   });
   assert.ok(!(await readdir(home)).includes("out"));
+}));
+
+test("a tour builds with the chapters that are ready, and the others stand in it with their title and planned length", () => withEmptyHome(async (home) => {
+  const tourWith = (change) => tourCopy((tour, chapters) => {
+    for (const chapter of tour.chapters.slice(1)) Object.assign(chapter, { isBeingMade: true, minutes: 2 });
+    // An agent is still writing it.
+    chapters.ground.scenes[0].sentences = [];
+    change?.(tour, chapters);
+  }, { folder: home });
+  const { chapters, waiting } = embeddedTour(await readFile(await buildLesson(await tourWith(), { outFolder: home, voice: silentVoice }), "utf8"));
+  assert.deepEqual(chapters.map(({ id, title, number, inShortWay, minutes, scenes }) => [id, title, number, Boolean(inShortWay), minutes, scenes.length]), [
+    ["cloud", "Rain falls", 1, true, undefined, 2], ["ground", "Down into the ground", 2, false, 2, 0], ["spring", "Out at the spring", 3, true, 2, 0],
+  ]);
+  assert.match(waiting.text, /still being made/);
+  assert.ok(waiting.audio, "the voice can say it");
+
+  const refused = async (change, reasons) => assert.rejects(buildLesson(await tourWith(change), { outFolder: home, voice: silentVoice }), { message: `The tour cannot be told.\n${reasons.map((reason) => `  ${reason}`).join("\n")}` });
+  await refused(({ chapters: [, ground, spring] }) => { delete ground.minutes; spring.minutes = "2"; }, ["chapter 2 (ground)", "chapter 3 (spring)"].map((place) => `${place}: It is still being made, so it needs its planned minutes, a number.`));
+  await refused(({ chapters: [cloud, ground] }) => { ground.id = "cloud"; delete ground.title; Object.assign(cloud, { isBeingMade: true, minutes: 1 }); }, [
+    "tour: None of its chapters is ready.", "chapter 2 (cloud): Its id is taken by chapter 1.", "chapter 2 (cloud): It has no title.",
+  ]);
+}));
+
+test("a finished tour can say too that a chapter is being made, for one may be added later", () => withEmptyHome(async (home) => {
+  const { waiting } = embeddedTour(await readFile(await buildLesson(await tourCopy(() => {}, { folder: home }), { outFolder: home, voice: silentVoice }), "utf8"));
+  assert.ok(waiting.audio);
+}));
+
+test("a page says which version of a tour it is", () => withEmptyHome(async (home) => {
+  const versionOf = async (change) => embeddedTour(await readFile(await buildLesson(await tourCopy(change, { folder: home }), { outFolder: home, voice: silentVoice }), "utf8")).version;
+  const first = await versionOf();
+  assert.ok(first);
+  assert.notEqual(await versionOf((_, { spring }) => { spring.scenes[0].sentences[0].text = "Here it runs out."; }), first);
 }));
 
 test("a scene that is not in its file stops a tour before anything is spoken", () => withEmptyHome(async (home) => {

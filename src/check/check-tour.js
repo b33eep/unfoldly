@@ -54,7 +54,7 @@ function problemsOfWhole({ chapters }) {
   return [
     ...(chapters.some(isInShortWay) ? [] : [{ place: "tour", message: "The short way is empty. Mark the chapters it needs with inShortWay: true." }]),
     // One that cannot be read may have some.
-    ...(chapters.some(({ sources }) => !sources || sources.length) ? [] : [{ place: "tour", message: "None of its chapters names a source." }]),
+    ...(chapters.some(({ sources, isBeingMade }) => isBeingMade || !sources || sources.length) ? [] : [{ place: "tour", message: "None of its chapters names a source." }]),
   ];
 }
 
@@ -81,7 +81,7 @@ async function checkWhole({ tour, language }, { readable, ends, picturesFolder, 
  * each scene ends with, too: only there can somebody see whether the chapters look alike.
  */
 export async function checkTour(tourFile, { outFolder, onlyChapter, look, compare }) {
-  const loaded = await loadTour(tourFile);
+  const loaded = await loadTour(tourFile, { onlyReady: onlyChapter === undefined });
   const { tour, language } = loaded;
   const wanted = requireChapters(onlyChapter, tour);
   const picturesFolder = join(outFolder, `${tour.id ?? "tour"}.${language.code}.pictures`);
@@ -90,6 +90,7 @@ export async function checkTour(tourFile, { outFolder, onlyChapter, look, compar
 
   // One after the other: each look takes several tabs of Chrome.
   for (const { chapter, problems } of chosen) {
+    if (chapter.isBeingMade) { found.push({ ...NOTHING, problems: [...problems, { place: chapter.place, message: "It is marked with isBeingMade. Take that away once it is ready." }] }); continue; }
     if (problems.length) { found.push({ ...NOTHING, problems }); continue; }
     const checked = await checkChapter(chapter, loaded, { picturesFolder, look });
     const withChapter = ({ place, message }) => ({ place: `${chapter.place}, ${place}`, message });
@@ -97,7 +98,7 @@ export async function checkTour(tourFile, { outFolder, onlyChapter, look, compar
   }
 
   if (onlyChapter === undefined) {
-    const readable = chosen.filter(({ problems }) => !problems.length).map(({ chapter }) => chapter);
+    const readable = chosen.filter(({ chapter, problems }) => !chapter.isBeingMade && !problems.length).map(({ chapter }) => chapter);
     found.push(await checkWhole(loaded, { readable, ends: found.flatMap(({ ends = [] }) => ends), picturesFolder, compare }));
   }
   return { problems: found.flatMap(({ problems }) => problems), questions: found.flatMap(({ questions }) => questions), pictures: found.flatMap(({ pictures }) => pictures) };

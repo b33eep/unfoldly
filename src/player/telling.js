@@ -11,10 +11,10 @@ export const secondsOf = (beat, voice) => beat.seconds?.[voice.id] ?? readingMs(
  * `status` is one of "idle" (nothing told yet), "telling", "paused", "done" (told to the end)
  * and "shown" (a line that is not told). `onStatus(status)` is called whenever it is set.
  * `setFocus(parts)` points out parts of the picture, or none. `trial` lets the reader change it by themselves.
- * With `canBeginAnywhere` a sentence can be chosen, and is told with those after it. `onSentence(span)` is called with each one that begins.
+ * With `canBeginAnywhere` a sentence can be chosen, and is told with those after it, by `onChoose(sentence, tellFromThere)`. `onSentence(span)` is called with each one that begins.
  * With `waitsForReader` the voice waits after a sentence that lets the reader try something, and whenever they do, until they go on.
  */
-export function createTelling({ text, setFocus, trial = NO_TRIAL, voice, onStatus, canBeginAnywhere = false, waitsForReader = false, onSentence = () => {} }) {
+export function createTelling({ text, setFocus, trial = NO_TRIAL, voice, onStatus, canBeginAnywhere = false, onChoose = (_, tellFromThere) => tellFromThere(), waitsForReader = false, onSentence = () => {} }) {
   const audio = new Audio();
   let picture = {}; // As the sentences have it.
   let tried; // What the reader has changed in it.
@@ -47,12 +47,13 @@ export function createTelling({ text, setFocus, trial = NO_TRIAL, voice, onStatu
     text.querySelectorAll("span").forEach((span, first) => {
       span.role = "button";
       span.tabIndex = 0;
-      span.onclick = () => tell(beats, from, { sentence: first });
+      span.onclick = () => onChoose(first, () => tell(beats, from, { sentence: first }));
       span.onkeydown = (event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
         span.click();
-        text.querySelectorAll("span")[first].focus({ preventScroll: true });
+        // There can be other sentences by now.
+        text.querySelector(".now")?.focus({ preventScroll: true });
       };
     });
   }

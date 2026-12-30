@@ -55,13 +55,16 @@ export async function buildTourPage({ tour, language }, { outFolder, voice }) {
   const scenes = tour.chapters.flatMap((chapter) => chapter.scenes);
 
   async function tell() {
-    const voiced = (await voiceLists(scenes.map(({ sentences }) => sentences), voice, language)).values();
+    // Also in a finished one: a question of the reader can lead to one more chapter.
+    const waiting = { text: language.texts.waiting };
+    const voiced = (await voiceLists([[waiting], ...scenes.map(({ sentences }) => sentences)], voice, language)).values();
+    const [saidWhileWaiting] = voiced.next().value;
     let number = 0;
     const chapters = tour.chapters.map((chapter) => ({
       ...chapter, place: undefined,
       scenes: chapter.scenes.map((scene) => ({ ...scene, scene: number++, sentences: voiced.next().value })),
     }));
-    return { ...tour, ...spokenBy(language), chapters };
+    return { ...tour, ...spokenBy(language), waiting: saidWhileWaiting, chapters };
   }
 
   return writePage({

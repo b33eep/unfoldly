@@ -203,8 +203,8 @@ const conversation = startConversation({
     showQuestion,
     showNotice: telling.show,
     tellAnswer,
-    countChapters: () => chapters.length,
-    addChapters,
+    known: () => ({ chapters: chapters.length }),
+    takeChapters: addChapters,
     interrupt: telling.interrupt,
   },
 });

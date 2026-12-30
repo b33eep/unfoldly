@@ -4,18 +4,30 @@ import { secondsOf } from "./telling.js";
 /** Seconds of silence after a sentence, longer where a scene or a chapter ends. */
 const REST = { sentence: 0.35, scene: 0.9, chapter: 1.5 };
 
-/** Every scene of the tour in order. Each knows its `chapter`, and each of its sentences the rest after it. */
-export function scenesOf(chapters) {
-  return chapters.flatMap((chapter) => chapter.scenes.map((scene, i) => {
+/** Every scene of a chapter in order. Each knows its `chapter`, and each of its sentences the rest after it. For a chapter that is still being made one stands in its place that `isAwaited`. */
+export function scenesOf(chapter) {
+  if (chapter.isBeingMade) return [{ chapter, isAwaited: true, title: chapter.title, beats: [] }];
+  return chapter.scenes.map((scene, i) => {
     const restAtEnd = i === chapter.scenes.length - 1 ? REST.chapter : REST.scene;
     const beats = scene.sentences.map((sentence, k) => ({ ...sentence, rest: k === scene.sentences.length - 1 ? restAtEnd : REST.sentence }));
     return { ...scene, chapter, beats };
-  }));
+  });
 }
 
 /** How many seconds these sentences take at the usual speed, with the rests after them. */
 export const lengthOf = (beats, voice) => beats.reduce((sum, beat) => sum + secondsOf(beat, voice) + beat.rest, 0);
-export const lengthOfAll = (scenes, voice) => scenes.reduce((sum, { beats }) => sum + lengthOf(beats, voice), 0);
+/** The same for scenes. A chapter that is still being made takes as long as it is planned to. */
+export const lengthOfAll = (scenes, voice) => scenes.reduce((sum, { beats, isAwaited, chapter }) => sum + (isAwaited ? chapter.minutes * 60 : lengthOf(beats, voice)), 0);
+
+/** The same place among other scenes, which can hold a newer version of its chapter. Where that says something else, the sentence begins again, and what was awaited begins with its first scene. */
+export function placeAmong(scenes, { scene, ...position }) {
+  const inChapter = scenes.filter(({ chapter }) => chapter.id === scene.chapter.id);
+  const same = inChapter.find(({ id }) => id === scene.id);
+  if (!same) return { scene: inChapter[0], sentence: 0 };
+  const sentence = Math.min(position.sentence, Math.max(0, same.beats.length - 1));
+  const isUnchanged = same.beats[sentence]?.text === scene.beats[position.sentence]?.text;
+  return isUnchanged ? { scene: same, ...position } : { scene: same, sentence };
+}
 
 /**
  * Where the reader is and where it goes on. `way` holds those of the `scenes` they have chosen to hear. A scene that is not among them belongs to an extra:
@@ -34,6 +46,14 @@ export function createRoute(scenes, way) {
     isExtra,
     around,
     left: () => left,
+    /** Takes newer versions of the scenes, at the same places. */
+    renew(newScenes, newWay) {
+      ({ scene } = placeAmong(newScenes, { scene, sentence: 0 }));
+      left = left && placeAmong(newScenes, left);
+      scenes = newScenes;
+      way = newWay;
+    },
+    way: () => way,
     /** Goes to a scene. `from` is the place the reader leaves for it. */
     enter(next, from) {
       if (way.includes(next)) left = null;

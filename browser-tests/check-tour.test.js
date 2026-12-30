@@ -32,8 +32,8 @@ const PNG_WIDTH_OFFSET = 16, PNG_HEIGHT_OFFSET = 20; // Where both stand in the 
 describe("the check looks at a tour", { concurrency: 2, timeout: 180000 }, () => {
   test("a good tour passes, with pictures of every scene in a folder for each chapter, flat or in 3D", async () => {
     const out = await emptyFolder();
-    const { failed, printed } = await check(TOUR, "--out", out);
-    assert.equal(failed, false, printed);
+    const { failed, printed, complaint } = await check(TOUR, "--out", out);
+    assert.equal(failed, false, printed + complaint);
     const pictures = join(out, "spring-water.en.pictures");
     const inFolder = async (chapter) => (await readdir(join(pictures, chapter))).sort();
     const looks = (name) => ["dark", "light", "phone"].map((look) => `${name}.${look}.png`);
