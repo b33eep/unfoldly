@@ -19,7 +19,7 @@ const SPEEDS = [1, 1.25, 1.5, 0.85];
 const tour = readTour(document);
 const { language, texts, voices, credits, version, waiting } = tour;
 const el = Object.fromEntries(
-  ["contents", "chapters", "open-contents", "close-contents", "extra", "where", "title", "more", "stage", "picture", "trial", "choices", "words", "text", "ask", "question", "mic", "progress", "back", "pause", "next", "time", "speed", "sound", "voice", "panel", "intro", "start", "start-short"]
+  ["contents", "chapters", "open-contents", "close-contents", "extra", "where", "title", "more", "stage", "picture", "trial", "choices", "words", "text", "ask", "question", "mic", "no-session", "progress", "back", "pause", "next", "time", "speed", "sound", "voice", "panel", "intro", "start", "start-short"]
     .map((id) => [id, document.getElementById(id)]),
 );
 const page = document.querySelector("main");
@@ -276,6 +276,7 @@ const conversation = startConversation({
   form: el.ask,
   field: el.question,
   button: el.mic,
+  noSession: el["no-session"],
   texts,
   lesson: {
     whereabouts: () => {

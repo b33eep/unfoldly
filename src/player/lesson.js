@@ -13,7 +13,7 @@ import { fill } from "./wording.js";
 const overview = readOverview(document);
 const { texts, voices, credits } = overview;
 const el = Object.fromEntries(
-  ["picture", "stage", "text", "trial", "ask", "question", "suggestions", "next", "progress", "again", "pause", "sound", "voice", "mic", "more", "panel", "intro", "title", "start"]
+  ["picture", "stage", "text", "trial", "ask", "question", "suggestions", "next", "progress", "again", "pause", "sound", "voice", "mic", "no-session", "more", "panel", "intro", "title", "start"]
     .map((id) => [id, document.getElementById(id)]),
 );
 
@@ -201,6 +201,7 @@ const conversation = startConversation({
   form: el.ask,
   field: el.question,
   button: el.mic,
+  noSession: el["no-session"],
   texts,
   lesson: {
     whereabouts: () => ({ lesson: lesson.id, step: step + 1, sentence: telling.sentences(), show: telling.picture() }),

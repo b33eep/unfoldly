@@ -59,6 +59,7 @@ export default {
     question: "Question or remark",
     invite: "Ask or say something …",
     thinking: "Claude is thinking …",
+    noSession: "You can ask questions when you open this page from Claude.",
     disconnected: "The connection to Claude is closed. Open the lesson again from the session.",
     speak: "Speak",
     speakHint: "Speak (S)",

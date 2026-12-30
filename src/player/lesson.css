@@ -8,7 +8,7 @@ main { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto auto
 #text span.now { opacity: 1; }
 #text.done span { opacity: 1; }
 #foot { display: flex; align-items: center; gap: 1.25rem; min-height: 2.75rem; margin-top: 0.75rem; }
-#ask { flex: 1 1 14rem; min-width: 11rem; }
+#ask, #no-session { flex: 1 1 14rem; min-width: 11rem; }
 /* On a small screen a long list scrolls, so that the picture keeps its room. */
 #suggestions { display: grid; gap: 0.1rem; max-height: 34vh; overflow: auto; margin: 0 -0.3rem; padding: 0 0.3rem; }
 #suggestions:empty { display: none; }
@@ -31,4 +31,10 @@ main { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto auto
 #intro h1 { margin: 0; max-width: 16ch; font-size: clamp(2rem, 1.2rem + 3.4vw, 4rem); line-height: 1.08; letter-spacing: -0.02em; font-weight: 600; text-wrap: balance; }
 #start { font-size: 1.25rem; font-weight: 600; color: var(--accent); padding: 0.4rem 0; }
 .waiting #words, .waiting #corner, .waiting #progress { visibility: hidden; }
-@media (max-width: 40rem) { #foot { flex-wrap: wrap; } #words { width: calc(100% - 2rem); } }
+@media (max-width: 40rem) {
+  #foot { flex-wrap: wrap; }
+  /* Beside the button, not above it: each line here is taken from the picture. */
+  #ask, #no-session { flex-basis: 11rem; }
+  #no-session { font-size: 0.85rem; }
+  #words { width: calc(100% - 2rem); }
+}

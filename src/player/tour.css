@@ -55,7 +55,8 @@ footer > button svg, #close-contents svg { width: 1.4rem; height: 1.4rem; }
 #pause { color: var(--accent); }
 #pause.asks { display: flex; align-items: center; gap: 0.3rem; width: auto; padding-right: 0.6rem; font-weight: 600; white-space: nowrap; }
 #pause svg { width: 1.8rem; height: 1.8rem; }
-#ask { flex: 1 1 10rem; max-width: 30rem; margin: 0 1rem; color: var(--ink); }
+#ask, #no-session { flex: 1 1 10rem; max-width: 30rem; margin: 0 1rem; }
+#ask { color: var(--ink); }
 #speed { width: auto; min-width: 3.4rem; margin-left: auto; font-variant-numeric: tabular-nums; }
 
 #intro { position: fixed; inset: 0; overflow: auto; display: grid; place-content: safe center; justify-items: start; padding: 2rem; background: var(--ground); }
@@ -88,6 +89,6 @@ footer > button svg, #close-contents svg { width: 1.4rem; height: 1.4rem; }
   footer { flex-wrap: wrap; padding: 0 0.5rem 0.4rem; }
   /* The words on the button need their room. The list leads everywhere too. */
   footer:has(.asks) :is(#back, #next) { display: none; }
-  #ask { order: -1; flex-basis: 100%; margin: 0 0.5rem; }
+  #ask, #no-session { order: -1; flex-basis: 100%; margin: 0 0.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { #words { scroll-behavior: auto; } }

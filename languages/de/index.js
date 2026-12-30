@@ -59,6 +59,7 @@ export default {
     question: "Frage oder Bemerkung",
     invite: "Frag oder sag etwas …",
     thinking: "Claude überlegt …",
+    noSession: "Fragen kannst du, wenn du die Seite aus Claude öffnest.",
     disconnected: "Die Verbindung zu Claude ist zu. Öffne die Lektion neu aus der Session.",
     speak: "Sprechen",
     speakHint: "Sprechen (S)",

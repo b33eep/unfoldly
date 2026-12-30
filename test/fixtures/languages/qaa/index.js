@@ -53,6 +53,7 @@ export default {
     question: "Noitseuq",
     invite: "Etivni",
     thinking: "Gnikniht",
+    noSession: "Noissesontuohtiw",
     disconnected: "Detcennocsid",
     speak: "Kaeps",
     speakHint: "Tnihkaeps",

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, describe, test } from "node:test";
@@ -267,6 +268,30 @@ describe("the page of a tour", { concurrency: 4, timeout: 90000 }, () => {
     await until(sceneIs("ways"));
     assert.deepEqual(await page.$eval("#contents", (list) => [list.scrollTop, list.querySelector("li li [aria-current]").textContent]), [300, "Three ways for a drop"]);
   }, { viewport: { width: 375, height: 620, hasTouch: true, isMobile: true } }));
+
+  for (const [device, viewport] of [["wide", { width: 1280, height: 800 }], ["phone", { width: 375, height: 620, hasTouch: true, isMobile: true }]]) {
+    test(`a tour opened from its file says how one can ask: ${device}`, () => browserPage(offline, async ({ page, shoot }) => {
+      assert.deepEqual(await textsOf(page, "#no-session"), ["You can ask questions when you open this page from Claude."]);
+      const { bottom } = await page.$eval("footer", (footer) => footer.getBoundingClientRect().toJSON());
+      assert.ok(bottom <= viewport.height, "everything still fits");
+      await shoot(`tour-no-session-${device}`);
+    }, { viewport }));
+  }
+
+  test("a tour on a website says so too, for no session is behind it", async () => {
+    const html = await readFile(tour.file);
+    const website = createServer(({ url }, response) => (url === "/" ? response.setHeader("Content-Type", "text/html").end(html) : response.writeHead(404).end()));
+    await new Promise((resolve) => website.listen(0, "127.0.0.1", resolve));
+    try {
+      await browserPage(`http://127.0.0.1:${website.address().port}/`, async ({ page }) => {
+        await page.waitForSelector("#no-session:not([hidden])", { timeout: 5000 });
+        assert.ok(await page.$eval("#ask", (form) => form.hidden));
+      }, { expectedErrors: ["Failed to load resource: the server responded with a status of 404 (Not Found)"] });
+    } finally {
+      website.closeAllConnections();
+      website.close();
+    }
+  });
 
   test("the sources say where the sentence and the picture of this moment are from, and go along with the voice", async () => {
     const file = await tourCopy((_, { ground: { scenes: [stone, clay], sources } }) => {

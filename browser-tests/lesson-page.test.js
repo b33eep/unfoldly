@@ -50,6 +50,7 @@ describe("the page of a lesson", { concurrency: 6, timeout: 90000 }, () => {
       await shoot(`step-${step}`);
     }
     assert.ok(await page.$eval("#ask", (form) => form.hidden), "without a session there is no field to ask in");
+    assert.match(await page.$eval("#no-session", (line) => (line.checkVisibility() ? line.textContent : "")), /Claude/, "and the page says how one can");
   }));
 
   test("pause holds the voice, and play goes on at the same place", () => browserPage(offline, async ({ page, state, until, label }) => {
