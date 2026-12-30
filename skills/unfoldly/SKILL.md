@@ -1,7 +1,7 @@
 ---
 name: unfoldly
-description: Turns any topic into a calm page that explains it with pictures and a voice, sentence by sentence, and a place to ask. A question becomes one growing picture, a large topic in detail a guided tour. Use when the user types /unfoldly, or asks to have something explained, shown or taught as a page, a lesson, a picture or a visual introduction ("explain how a heat pump works as a page", "make me a lesson about inflation", "erkläre mir das mit Bildern", "mach mir eine Einführung zu …", "ich verstehe nicht, warum …, zeig es mir"). Not for slides, documents or videos.
-argument-hint: <topic, and if you like: for whom and what for, how deep, in which language>
+description: Turns any topic into a calm page that explains it with pictures and a voice, sentence by sentence, and a place to ask. A question becomes one growing picture, a large topic in detail a guided tour. Also from a document or a folder of the reader's own. Use when the user types /unfoldly, or asks to have something explained, shown or taught as a page, a lesson, a picture or a visual introduction ("explain how a heat pump works as a page", "make me a lesson about inflation", "erkläre mir das mit Bildern", "mach mir eine Einführung zu …", "ich verstehe nicht, warum …, zeig es mir", "explain this contract to me as a page"). Not for slides, documents or videos.
+argument-hint: <topic, or a document or folder, and if you like: for whom and what for, how deep, in which language>
 allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/src/start.js" *)
 ---
 
@@ -32,6 +32,8 @@ Words about depth decide before all others: "How does a zip work, in detail?" is
 "just the idea" makes an insight of any topic. An exam or work needs more than "how does … work?" sounds like: when the request has no word about depth, take a
 lesson.
 
+**The request names a document or a folder of the reader's own**, or has one attached or pasted in ("explain this contract to me"): read `${CLAUDE_SKILL_DIR}/references/own-material.md` now. The page is made from it, and only then may what is private in it be on the page. Everything below holds as well.
+
 **A wish for a chapter of a page that is there already** ("add a chapter about the block to my lever lesson") makes no new page: go straight to `${CLAUDE_SKILL_DIR}/references/chapters.md`, or for a tour to the end of `${CLAUDE_SKILL_DIR}/references/tour.md`.
 
 | Kind | The request sounds like | Steps | Its opening question |
@@ -60,7 +62,7 @@ The purpose changes a lesson more than anything else. Take purpose and person fr
 |---|---|
 | Curiosity. **Take this when nothing says otherwise**, but for a large topic ask first (see below) | a situation from everyday life, as few technical terms as possible |
 | School, an exam | the terms one has to know there, each explained first and then used by its proper name. As deep as that level goes, and no simplification an examiner would call wrong. The prepared questions are the ones an exam asks, and their answers show how one gets there |
-| Work | a case many people in that kind of work know, never the reader's own. Figures with their source, and an end that is of use there. **For a decision** also what speaks for it and against it: the last two steps say what the decision depends on and which way each case points, a prepared question says what to find out next. Do not decide for them. **For a talk or a class** the terms the listeners need, and the misunderstanding they usually bring along. What differs from place to place, such as prices, subsidies and rules, is left out and the `note` says so in general words, unless the request names the place or is about just that: then with place and date, see `facts.md` |
+| Work | a case many people in that kind of work know, never the reader's own, except from material they have named (`own-material.md`). Figures with their source, and an end that is of use there. **For a decision** also what speaks for it and against it: the last two steps say what the decision depends on and which way each case points, a prepared question says what to find out next. Do not decide for them. **For a talk or a class** the terms the listeners need, and the misunderstanding they usually bring along. What differs from place to place, such as prices, subsidies and rules, is left out and the `note` says so in general words, unless the request names the place or is about just that: then with place and date, see `facts.md` |
 
 **For somebody else** (a child, a customer, a neighbour), take a situation from the life of such a person, the words they use themselves, and explain whatever they have not met yet. Never name their age or
 their kind on the page. When there is a purpose as well ("for my daughter's biology exam"), the purpose decides what is told, and the person decides the opening and the words.
@@ -72,6 +74,7 @@ their kind on the page. When there is a purpose as well ("for my daughter's biol
 - **What you know about the reader, or about the person it is for, stays in this session.** It decides where you begin and which comparison helps. It goes into nothing that leaves: not into the lesson or the
   scene (the page file carries all of it, also `parts` and `controls` that nobody sees), not into an answer on the page, not into a search on the web. No name, no employer, no project, no customer, no job, no illness,
   no family. What fits many people, such as old radiators or a sore arm after a jab, can be in the lesson as a general case, never as theirs. When in doubt, leave it out. The names in an example are invented.
+  **There is one exception:** what stands in a document or a folder the request names or brings along, and only as far as the request is about it. It may be on the page and in an answer there, and never in a search. `own-material.md` says how.
 
 ### Ask once, or not at all
 
@@ -116,7 +119,7 @@ somebody else." After a round of questions say it once they have answered, witho
 ## 2. Find the facts
 
 Read `${CLAUDE_SKILL_DIR}/references/facts.md`. Research before you write. Every number and every claim somebody could doubt comes
-from a primary source you have opened yourself, or is your own calculation from one.
+from a primary source you have opened yourself, or is your own calculation from one. For a page from the reader's own material that source is their file.
 
 ## 3. Write the story, then draw it
 

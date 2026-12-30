@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { buildLesson } from "../src/build/build-lesson.js";
 import { loadLanguage } from "../src/languages.js";
+import { tourCopy } from "../test/fixtures/tour-copy.js";
 import { browserPage, prepareLesson, rest } from "./browser-page.js";
 
 let tour;
@@ -267,11 +268,57 @@ describe("the page of a tour", { concurrency: 4, timeout: 90000 }, () => {
     assert.deepEqual(await page.$eval("#contents", (list) => [list.scrollTop, list.querySelector("li li [aria-current]").textContent]), [300, "Three ways for a drop"]);
   }, { viewport: { width: 375, height: 620, hasTouch: true, isMobile: true } }));
 
+  test("the sources say where the sentence and the picture of this moment are from, and go along with the voice", async () => {
+    const file = await tourCopy((_, { ground: { scenes: [stone, clay], sources } }) => {
+      sources.push({ title: "Costs of the well", file: "costs.csv" });
+      Object.assign(stone, { pictureSource: "A book about stones" });
+      stone.sentences[0].source = "Costs of the well";
+      clay.sentences[0].source = "Costs of the well";
+      clay.sentences.push({ text: "It holds all year." });
+    });
+    after(() => rm(dirname(file), { recursive: true, force: true }));
+    await browserPage(await silentTour(() => 1, file), async ({ page, until }) => {
+      const now = () => textsOf(page, "#panel .source-now");
+      const from = (sources) => [`What is told and shown now is from: ${sources}`];
+      await clickOn(page, "Between the stones");
+      await page.click("#more");
+      assert.deepEqual(await now(), from("Costs of the well (costs.csv), A book about stones"));
+      await until(() => document.querySelector("#text .now")?.textContent === "Water flows around it.");
+      assert.deepEqual(await now(), from("A book about stones"), "the picture is still the same");
+      await until(() => document.querySelector("#text .now")?.textContent === "Clay holds it back.");
+      assert.deepEqual(await now(), from("Costs of the well (costs.csv)"));
+      await until(() => document.querySelector("#text .now")?.textContent === "It holds all year.");
+      assert.deepEqual(await now(), [], "nothing is claimed for a sentence without a source");
+    });
+  });
+
   test("the sources of all chapters are in one list, each under its title", () => browserPage(offline, async ({ page, shoot }) => {
     await page.click("#more");
     assert.deepEqual(await textsOf(page, "#panel :is(h2, a, p)"), ["Rain falls", "A book about rain", "Down into the ground", "A book about stones", "The stone is drawn much too large.", (await loadLanguage("en")).credits]);
     await shoot("tour-sources");
   }));
+
+  for (const [device, viewport] of [["wide", { width: 1280, height: 800 }], ["phone", { width: 375, height: 620, hasTouch: true, isMobile: true }]]) {
+    test(`a tour from material of one's own says so at its start and names the files without a link: ${device}`, async () => {
+      const file = await tourCopy((copy, { ground }) => {
+        copy.isFromOwnMaterial = true;
+        ground.sources = [{ title: "Costs of the well", file: "/Users/robin/client/costs.csv", note: "Row 3" }, { title: "plan.docx, page 2", file: "plan.docx" }, { file: "untitled.txt" }];
+      });
+      after(() => rm(dirname(file), { recursive: true, force: true }));
+      await browserPage(await silentTour(() => 1, file), async ({ page, shoot }) => {
+        await page.click("#more");
+        assert.deepEqual(await textsOf(page, "#panel li"), ["A book about rain", "Costs of the well (costs.csv)Row 3", "plan.docx, page 2", "untitled.txt"]);
+        assert.deepEqual(await textsOf(page, "#panel a"), ["A book about rain"]);
+        await shoot(`own-material-sources-${device}`);
+      }, { viewport, beforeStart: async (page) => {
+        const [notice] = await textsOf(page, "#intro .own-material");
+        assert.match(notice, /made from somebody’s own material/);
+        await page.screenshot({ path: `shots/own-material-start-${device}.png` });
+        const { top, bottom } = await page.$eval("#start", (start) => start.getBoundingClientRect().toJSON());
+        assert.ok(top >= 0 && bottom <= viewport.height, "the way in is still in view");
+      } });
+    });
+  }
 });
 
 /** Builds a tour whose sentences have no sound and last as long as `secondsOf(voice id)` says, and returns its address. */

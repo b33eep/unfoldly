@@ -274,6 +274,8 @@ export function createTelling({ text, setFocus, trial = NO_TRIAL, voice, onStatu
     isHeld: () => isHeld,
     /** What was told last, the picture it began with, and the `change` the reader has made in it, if any. */
     told: () => told && { ...told, change: tried },
+    /** The sentence that is told, or was the last to be. None while only a line is shown. */
+    sentenceNow: () => (["idle", "shown"].includes(status) ? undefined : told?.beats[at]),
     /** The sentences the reader has before them, or had before they asked. */
     sentences: () => (told?.beats ?? []).map((beat) => beat.text).join(" "),
     status: () => status,

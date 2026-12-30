@@ -2,6 +2,7 @@
 import { existsSync } from "node:fs";
 import { loadLanguage } from "./languages.js";
 import { importLessonFile, toFileUrl } from "./lesson.js";
+import { withOnlyFileNames } from "./own-material.js";
 
 /** What a chapter and a scene may leave out. */
 const CHAPTER_DEFAULTS = { sources: [], abbreviations: {}, invented: [], names: [] };
@@ -25,9 +26,9 @@ async function loadChapter({ file: path, isBeingMade, minutes, ...planned }, num
   const file = new URL(path, tourFile);
   if (!existsSync(file)) return { ...chapter, reason: `There is no file "${path}".` };
   try {
-    const { scenes, ...told } = await importLessonFile(file);
+    const { scenes, sources = [], ...told } = await importLessonFile(file);
     return {
-      ...CHAPTER_DEFAULTS, ...told, ...chapter,
+      ...CHAPTER_DEFAULTS, ...told, ...chapter, sources: withOnlyFileNames(sources),
       scenes: listOr(scenes).map((scene) => ({ ...SCENE_DEFAULTS, ...scene, sentences: listOr(scene.sentences), scene: isText(scene.scene) ? new URL(scene.scene, file) : undefined })),
     };
   } catch (error) {

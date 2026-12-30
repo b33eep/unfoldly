@@ -5,6 +5,7 @@ import { loadTour, problemsByChapter, problemsOfPlan, requireChapters } from "..
 import { doubtfulAbbreviations, unexplainedAbbreviations } from "./abbreviations.js";
 import { claimsWithoutSource, doubtfulClaims } from "./claims.js";
 import { judge } from "./judge.js";
+import { pathsInPlan, problemsOfOwnMaterial, withFileNames } from "./own-material.js";
 import { repeatedSentences } from "./repeats.js";
 import { unreadableSentences } from "./sentences.js";
 import { placedBeats } from "./tellings.js";
@@ -33,7 +34,7 @@ async function checkChapter(chapter, { tour, language }, { picturesFolder, look 
   // Each scene has a page of its own, so that one that breaks leaves the others. A tour without a title is a problem of the plan, not of this chapter.
   const pages = chapter.scenes.map((scene) => (options) => buildTourPage({ tour: { ...tour, title: String(tour.title ?? ""), chapters: [{ ...chapter, scenes: [scene] }] }, language }, options));
   const seen = await look(chapter, { pages, picturesFolder: join(picturesFolder, chapter.id) });
-  return judge({ lesson: chapter, language, texts: textsOfChapter(chapter, seen.textsInPictures), ...seen }, [unusuallyManyScenes, unusuallyManySentences, noSources, cutTitle]);
+  return judge({ lesson: { ...chapter, isFromOwnMaterial: tour.isFromOwnMaterial }, language, texts: textsOfChapter(chapter, seen.textsInPictures), ...seen }, [unusuallyManyScenes, unusuallyManySentences, noSources, cutTitle]);
 }
 
 /** The title and the subtitle stand there before the first chapter begins, and any chapter can have the source for them. So nobody can judge them before all chapters can be read. */
@@ -41,20 +42,23 @@ function judgeTitles({ tour, language }) {
   const { chapters } = tour;
   const all = (name) => chapters.flatMap((chapter) => chapter[name]);
   // The words of the first chapter count, for that is what is told next.
-  const lesson = { sources: all("sources"), invented: all("invented"), names: all("names"), abbreviations: Object.assign({}, ...all("abbreviations").toReversed()) };
+  const lesson = withFileNames({ sources: all("sources"), invented: all("invented"), names: all("names"), abbreviations: Object.assign({}, ...all("abbreviations").toReversed()) });
   const texts = textsOfPlan(tour);
   const isOfPlan = ({ place }) => texts.some((text) => text.isOfPlan && text.place === place);
   const ask = (rules) => rules.flatMap((rule) => rule({ lesson, texts, language })).filter(isOfPlan);
   return { problems: ask([unexplainedAbbreviations, claimsWithoutSource]), questions: ask([doubtfulClaims, doubtfulAbbreviations]) };
 }
 
-function problemsOfWhole({ chapters }) {
+function problemsOfWhole(tour) {
+  const { chapters } = tour;
   if (!chapters.length) return [];
   const isInShortWay = ({ inShortWay }) => inShortWay;
   return [
     ...(chapters.some(isInShortWay) ? [] : [{ place: "tour", message: "The short way is empty. Mark the chapters it needs with inShortWay: true." }]),
     // One that cannot be read may have some.
     ...(chapters.some(({ sources, isBeingMade }) => isBeingMade || !sources || sources.length) ? [] : [{ place: "tour", message: "None of its chapters names a source." }]),
+    ...problemsOfOwnMaterial({ saysSo: tour.isFromOwnMaterial, sources: chapters.flatMap(({ sources = [] }) => sources), place: "tour", isIncomplete: chapters.some(({ sources, isBeingMade }) => isBeingMade || !sources) }),
+    ...pathsInPlan(tour),
   ];
 }
 

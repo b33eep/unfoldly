@@ -28,6 +28,9 @@ button { cursor: pointer; }
 #panel h2:first-child { margin-top: 0; }
 #panel a { color: inherit; }
 #panel p { margin: 1rem 0 0; }
+#panel .source-now { margin: 0 0 1.2rem; color: var(--ink); }
 #panel small, #panel p { color: var(--quiet); font-size: 0.9rem; }
 #panel small { display: block; }
+#intro .own-material { max-width: 34rem; margin: 0; padding-left: 0.9rem; border-left: 2px solid var(--accent); font-size: 1rem; line-height: 1.45; color: var(--quiet); }
+#intro .own-material:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

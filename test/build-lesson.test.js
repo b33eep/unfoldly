@@ -3,6 +3,7 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { buildLesson } from "../src/build/build-lesson.js";
 import { brokenCopy } from "./fixtures/broken-copy.js";
 import { tourCopy } from "./fixtures/tour-copy.js";
@@ -154,6 +155,38 @@ test("a page says which version of a tour it is", () => withEmptyHome(async (hom
   const first = await versionOf();
   assert.ok(first);
   assert.notEqual(await versionOf((_, { spring }) => { spring.scenes[0].sentences[0].text = "Here it runs out."; }), first);
+}));
+
+const OWN_MATERIAL = /<p class="own-material">This page is made from somebody’s own material\..*?<\/p>/;
+
+test("the start of a tour says that it is made from material of one's own, also while only chapters without such a source are ready", () => withEmptyHome(async (home) => {
+  const pageOf = async (change) => readFile(await buildLesson(await tourCopy(change, { folder: home }), { outFolder: home, voice: silentVoice }), "utf8");
+  const costs = { title: "Costs of the well", file: "costs.csv", note: "Row 3" };
+  assert.doesNotMatch(await pageOf(), OWN_MATERIAL);
+  assert.match(await pageOf((tour) => { tour.isFromOwnMaterial = true; Object.assign(tour.chapters[1], { isBeingMade: true, minutes: 2 }); }), OWN_MATERIAL);
+  assert.match(await pageOf((_, { ground }) => { ground.sources = [costs]; }), OWN_MATERIAL, "also when its author forgot to say so");
+}));
+
+test("the start of a short page says so too, for the lesson and for each of its chapters", () => withEmptyHome(async (home) => {
+  const pageOf = async (change) => readFile(await buildLesson(await brokenCopy(change, { folder: home }), { outFolder: home, voice: silentVoice }), "utf8");
+  assert.doesNotMatch(await pageOf("() => {}"), OWN_MATERIAL);
+  assert.match(await pageOf("(lesson) => { lesson.isFromOwnMaterial = true; }"), OWN_MATERIAL);
+  const chapter = await brokenCopy('(lesson) => { lesson.id = "costs"; lesson.sources = [{ title: "Costs", file: "costs.csv" }]; }', { folder: home });
+  assert.match(await pageOf(`(lesson) => { lesson.deeper = [{ question: "What does it cost?", step: 1, lesson: ${JSON.stringify(pathToFileURL(chapter).href)} }]; }`), OWN_MATERIAL);
+}));
+
+test("of a file of one's own only the name gets into the page, never its folder", () => withEmptyHome(async (home) => {
+  const file = await tourCopy((_, { cloud, ground }) => {
+    cloud.sources = [{ title: "Costs", file: "/Users/robin/secret-client/costs.csv" }, { title: "Offer", file: "offer.pdf", url: "file:///Users/robin/secret-client/offer.pdf" }, { title: "Folder", file: "~/secret-client/tender/" }, { title: "Letter", file: "C:\\Users\\robin\\secret-client\\letter.pdf" }];
+    ground.sources.push({ title: "Plan", file: "../secret-client/plan.docx" });
+  }, { folder: home });
+  const html = await readFile(await buildLesson(file, { outFolder: home, voice: silentVoice }), "utf8");
+  const { chapters: [cloud, ground] } = embeddedTour(html);
+  assert.deepEqual([...cloud.sources, ground.sources.at(-1)].map((source) => source.file), ["costs.csv", "offer.pdf", "tender", "letter.pdf", "plan.docx"]);
+  assert.doesNotMatch(html, /secret-client/);
+
+  const lesson = await brokenCopy('(copy) => { copy.sources.push({ title: "Costs", file: "~/secret-client/costs.csv" }); }', { folder: home });
+  assert.doesNotMatch(await readFile(await buildLesson(lesson, { outFolder: home, voice: silentVoice }), "utf8"), /secret-client/);
 }));
 
 test("a scene that is not in its file stops a tour before anything is spoken", () => withEmptyHome(async (home) => {

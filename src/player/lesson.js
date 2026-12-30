@@ -4,7 +4,7 @@ import { startConversation } from "./conversation.js";
 import { readOverview, runScenesOf } from "./page-data.js";
 import { ICON } from "./icons.js";
 import { connectSoundButtons, preferredVoice } from "./sound-buttons.js";
-import { fillSourcesPanel } from "./sources-panel.js";
+import { createSourcesPanel, sourcesNamed } from "./sources-panel.js";
 import { createStage } from "./stage.js";
 import { createTelling } from "./telling.js";
 import { createTrial } from "./trial.js";
@@ -26,7 +26,15 @@ let aside = null; // While something beside the lesson is shown: the `picture` t
 const voice = preferredVoice(voices);
 
 const trial = createTrial({ slider: el.trial, onTry: (change) => telling.tryOut(change) });
-const telling = createTelling({ text: el.text, setFocus: (parts) => stage.setFocus(parts), trial, voice, onStatus: followStatus });
+const telling = createTelling({ text: el.text, setFocus: (parts) => stage.setFocus(parts), trial, voice, onStatus: followStatus, onSentence: () => sourcesPanel.followSentence() });
+const sourcesPanel = createSourcesPanel({
+  panel: el.panel, button: el.more, texts, credits,
+  sourcesNow() {
+    const sentence = telling.sentenceNow();
+    // An answer is not from there. A prepared question has a source of its own.
+    return sentence && (sentence.source || !aside) ? sourcesNamed(lesson.sources, [sentence.source, lesson.pictureSource]) : [];
+  },
+});
 const stage = createStage({ room: el.stage, picture: el.picture, controlsNow: telling.picture });
 const sound = connectSoundButtons({ soundButton: el.sound, voiceButton: el.voice, voices, voice, texts, telling });
 const isChapter = () => lesson !== overview;
@@ -43,6 +51,7 @@ function showStatus(status) {
 }
 
 function followStatus(status) {
+  sourcesPanel.followSentence();
   showStatus(status);
   // Whatever is told now would speak into an open microphone.
   if (status === "telling") conversation.callOff();
@@ -178,11 +187,6 @@ function showQuestion(question) {
   return telling.show(question);
 }
 
-function togglePanel(open = el.panel.hidden) {
-  el.panel.hidden = !open;
-  el.more.setAttribute("aria-expanded", String(open));
-}
-
 function fillProgress() {
   el.progress.replaceChildren(...lesson.steps.map((_, i) => {
     const mark = document.createElement("button");
@@ -222,7 +226,7 @@ const KEYS = {
 function handleKey(event) {
   if (event.key === "Escape") {
     conversation.callOff();
-    togglePanel(false);
+    sourcesPanel.close();
     el.question.blur();
     return;
   }
@@ -256,7 +260,7 @@ function openLesson(next) {
   document.title = lesson.title;
   el.title.textContent = lesson.title;
   fillProgress();
-  fillSourcesPanel(el.panel, [{ sources: lesson.sources, note: lesson.note }], credits);
+  sourcesPanel.fill([{ sources: lesson.sources, note: lesson.note }]);
   telling.clear(lesson.start);
   markStep(0);
   stage.fit();
@@ -303,7 +307,6 @@ el.next.onclick = goOn;
 el.pause.onclick = telling.togglePause;
 el.again.onclick = telling.repeat;
 el.again.innerHTML = ICON.repeat;
-el.more.onclick = () => togglePanel();
 document.addEventListener("keydown", handleKey);
 addEventListener("hashchange", followAddress);
 

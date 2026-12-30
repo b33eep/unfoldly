@@ -8,7 +8,7 @@ import { readTour, runScenesOf } from "./page-data.js";
 import { showProgress } from "./progress.js";
 import { createRoute, lengthOfAll, placeAmong } from "./route.js";
 import { connectSoundButtons, preferredVoice } from "./sound-buttons.js";
-import { fillSourcesPanel } from "./sources-panel.js";
+import { createSourcesPanel, sourcesNamed } from "./sources-panel.js";
 import { createStage } from "./stage.js";
 import { createTelling } from "./telling.js";
 import { createTrial } from "./trial.js";
@@ -40,10 +40,19 @@ const voice = preferredVoice(voices);
 const trial = createTrial({ slider: el.trial, choices: el.choices, onTry: (change) => telling.tryOut(change) });
 const telling = createTelling({
   text: el.text, setFocus: (parts) => stage.setFocus(parts), trial, voice, onStatus: followStatus,
-  canBeginAnywhere: true, onChoose: chooseSentence, waitsForReader: true, onSentence: keepInView,
+  canBeginAnywhere: true, onChoose: chooseSentence, waitsForReader: true,
+  onSentence(sentence) { keepInView(sentence); sourcesPanel.followSentence(); },
 });
 const stage = createStage({ room: el.stage, picture: el.picture, controlsNow: telling.picture });
 const sound = connectSoundButtons({ soundButton: el.sound, voiceButton: el.voice, voices, voice, texts, telling });
+const sourcesPanel = createSourcesPanel({
+  panel: el.panel, button: el.more, texts, credits,
+  sourcesNow() {
+    const sentence = telling.sentenceNow();
+    // An answer, and that a chapter is still being made, are not from there.
+    return sentence && !aside && !isAwaiting ? sourcesNamed(shown.chapter.sources, [sentence.source, shown.pictureSource]) : [];
+  },
+});
 const contents = createContents({
   nav: el.contents, list: el.chapters, openButton: el["open-contents"], closeButton: el["close-contents"], page, texts,
   onChoose: choose,
@@ -61,6 +70,7 @@ function chooseSentence(sentence, tellFromThere) {
 }
 
 function followStatus(status) {
+  sourcesPanel.followSentence();
   // Whatever is told now would speak into an open microphone.
   if (status === "telling") {
     conversation.callOff();
@@ -132,7 +142,7 @@ function renewChapters(toldId) {
 /** The list at the side, the sources, and the two ways at the start. */
 function refreshAllThatListsChapters() {
   contents.fill({ scenes: chapters.scenes(), way: route.way(), current: route.scene(), isNew: chapters.isNew });
-  fillSourcesPanel(el.panel, chapters.all(), credits);
+  sourcesPanel.fill(chapters.all());
   offerWays();
 }
 
@@ -297,11 +307,6 @@ function setSpeed(next) {
   el.speed.setAttribute("aria-label", `${texts.speed}: ${el.speed.textContent}`);
 }
 
-function togglePanel(open = el.panel.hidden) {
-  el.panel.hidden = !open;
-  el.more.setAttribute("aria-expanded", String(open));
-}
-
 const KEYS = {
   ArrowRight: goOn,
   ArrowLeft: goBack,
@@ -315,7 +320,7 @@ function handleKey(event) {
   if (event.key === "Escape") {
     conversation.callOff();
     el.question.blur();
-    togglePanel(false);
+    sourcesPanel.close();
     contents.close();
     return;
   }
@@ -375,7 +380,6 @@ el.back.onclick = goBack;
 el.next.onclick = goOn;
 el.pause.onclick = togglePause;
 el.speed.onclick = () => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]);
-el.more.onclick = () => togglePanel();
 // Writing takes a while. The tour would have moved on from what the question is about.
 el.question.oninput = () => {
   telling.interrupt();

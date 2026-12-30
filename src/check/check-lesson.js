@@ -3,10 +3,12 @@ import { join } from "node:path";
 import { buildLesson } from "../build/build-lesson.js";
 import { chaptersToLookAt, loadChapters, problemsOfChapters } from "../chapters.js";
 import { loadLesson } from "../lesson.js";
+import { isFromOwnMaterial } from "../own-material.js";
 import { isTour } from "../tour.js";
 import { checkTour } from "./check-tour.js";
 import { judge } from "./judge.js";
 import { lookInChrome } from "./look-in-chrome.js";
+import { problemsOfOwnMaterial } from "./own-material.js";
 import { unreadableSentences } from "./sentences.js";
 import { replaceOverviewOfTour } from "./sheets.js";
 import { textsOfLesson } from "./texts-of-lesson.js";
@@ -40,31 +42,39 @@ function unreadable(lesson) {
   ];
 }
 
-async function checkAlone(lessonFile, { lesson, language }, { outFolder, look }) {
+/** Looks at one lesson of a page. `isOwnMaterial` says whether anything in that page is from material of one's own. */
+async function checkAlone(lessonFile, { lesson, language }, { outFolder, look, isOwnMaterial }) {
   const gaps = unreadable(lesson);
   if (gaps.length) return { problems: gaps, questions: [], pictures: [] };
 
   // The questions of the chapters take room from the picture. A chapter whose scene breaks must not hide this lesson.
   const page = (options) => buildLesson(lessonFile, { ...options, onlyListsChapters: true });
   const seen = await look(lesson, { pages: [page], picturesFolder: join(outFolder, `${lesson.id}.${language.code}.pictures`) });
-  return judge({ lesson, language, texts: textsOfLesson(lesson, seen.textsInPictures), ...seen }, [unusuallyManySteps, unusuallyManyChapters]);
+  return judge({ lesson: { ...lesson, isFromOwnMaterial: isOwnMaterial }, language, texts: textsOfLesson(lesson, seen.textsInPictures), ...seen }, [unusuallyManySteps, unusuallyManyChapters]);
 }
 
 /** Checks a lesson and every chapter it names. */
 async function checkWithChapters(lessonFile, { outFolder, look }) {
   const overview = await loadLesson(lessonFile);
   const chapters = await loadChapters(overview);
-  const own = await checkAlone(lessonFile, overview, { outFolder, look });
+  const lessons = [overview, ...chapters.filter(({ reason }) => !reason)].map(({ lesson }) => lesson);
+  const options = { outFolder, look, isOwnMaterial: isFromOwnMaterial(lessons) };
+  const own = await checkAlone(lessonFile, overview, options);
+
+  const ownMaterial = problemsOfOwnMaterial({
+    saysSo: lessons.some((lesson) => lesson.isFromOwnMaterial), sources: lessons.flatMap(({ sources }) => sources),
+    place: "isFromOwnMaterial", isIncomplete: chapters.some(({ reason }) => reason),
+  });
 
   const inside = [];
   // One after the other: each look takes several tabs of Chrome.
   for (const chapter of chaptersToLookAt(overview, chapters)) {
     const withChapter = (found) => found.map(({ place, message }) => ({ place: `${chapter.place}, ${place}`, message }));
-    const { problems, questions, pictures } = await checkAlone(chapter.file, chapter, { outFolder, look });
+    const { problems, questions, pictures } = await checkAlone(chapter.file, chapter, options);
     inside.push({ problems: withChapter(problems), questions: withChapter(questions), pictures });
   }
   return {
-    problems: [...own.problems, ...problemsOfChapters(overview, chapters), ...inside.flatMap(({ problems }) => problems)],
+    problems: [...own.problems, ...ownMaterial, ...problemsOfChapters(overview, chapters), ...inside.flatMap(({ problems }) => problems)],
     questions: [...own.questions, ...inside.flatMap(({ questions }) => questions)],
     pictures: [...own.pictures, ...inside.flatMap(({ pictures }) => pictures)],
   };

@@ -1,5 +1,6 @@
 import { inOrderOfSteps, loadAndRequireFittingChapters } from "../chapters.js";
 import { loadLesson, tellings } from "../lesson.js";
+import { isFromOwnMaterial } from "../own-material.js";
 import { voiceBeats } from "../speech/voice.js";
 import { isTour, loadAndRequireTellableTour } from "../tour.js";
 import { writePage } from "./page.js";
@@ -21,7 +22,7 @@ async function voiceLessons(lessons, voice, language) {
 }
 
 /** What a page of either kind says by itself, in its language. */
-const wordsOf = ({ code, texts }, { title }) => ({ ...texts, language: code, title });
+const wordsOf = ({ code, texts }, { title }, told) => ({ ...texts, language: code, title, fromOwnMaterial: isFromOwnMaterial(told) ? texts.fromOwnMaterial : "" });
 const spokenBy = ({ texts, voices, credits }) => ({ texts, voices, credits });
 
 /**
@@ -42,7 +43,7 @@ export async function buildLesson(lessonFile, { outFolder, voice = voiceBeats, l
 
   return writePage({
     kind: "lesson", outFolder, name: `${lesson.id}.${language.code}.html`,
-    tell, scenes: lessons.map(({ scene }) => scene), words: wordsOf(language, lesson),
+    tell, scenes: lessons.map(({ scene }) => scene), words: wordsOf(language, lesson, lessons.map((loaded) => loaded.lesson)),
   });
 }
 
@@ -69,6 +70,6 @@ export async function buildTourPage({ tour, language }, { outFolder, voice }) {
 
   return writePage({
     kind: "tour", outFolder, name: `${tour.id}.${language.code}.html`,
-    tell, scenes: scenes.map(({ scene }) => scene), words: { ...wordsOf(language, tour), subtitle: tour.subtitle },
+    tell, scenes: scenes.map(({ scene }) => scene), words: { ...wordsOf(language, tour, [tour, ...tour.chapters]), subtitle: tour.subtitle },
   });
 }

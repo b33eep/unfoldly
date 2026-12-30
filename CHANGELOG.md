@@ -12,6 +12,8 @@ What each version changes for the people who use it. The format follows [Keep a 
 - **It opens with the first chapter.** The others arrive while you listen, and corrected ones take the place of the old.
 - **Ask and try things out in a tour.** It stops for your question or your hand on a slider or a button, and goes on where it stopped.
 - **Flat pictures** where they show more than 3D: a table, a comparison, a curve, something cut open from the side.
+- **A page from your own documents.** Name a file or a folder in the request, and the tour or the short page is made from it. The sources button shows for each sentence which file it is from, Claude is told to let nothing from it get into a search on the web, and the start of the page says that it has to be looked through before it is passed on.
+- **Where a sentence is from.** The sources button now begins with the source of what is told and shown at that moment, on every page.
 - For authors: `check` and `listen` take a tour or, with `--chapter`, one of its chapters. `check` also names texts that lie on each other or are too small for a phone, and asks about sentences that repeat what another chapter has said.
 
 ### Changed

@@ -28,6 +28,7 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | `src/build` | Turns a lesson and its chapters into one HTML file |
 | `src/player` | The two pages, `lesson` and `tour`, each with its `.html`, `.css` and `.js`, and what they share: telling, the picture, asking, microphone |
 | `src/tour.js` | A tour: a file that names chapters, each a file with scenes. `buildLesson` takes it like a lesson. The smallest is in `test/fixtures/tour`, one with everything a real one has in `skills/unfoldly/example/tour` |
+| `src/own-material.js` | A page made from documents of one's own: a source that is a `file`, and the mark `isFromOwnMaterial` |
 | `src/speech` | Voice and hearing, both on this machine |
 | `src/check` | Says whether a lesson is good enough to show |
 | `src/drawing` | What every scene has in common: `unfoldly/scene` for 3D, `unfoldly/flat` for flat ones in HTML and SVG, and `unfoldly/drawing`, the vendored engine with a limit of its own |
@@ -76,4 +77,4 @@ Ask how something works, and watch it explained. A Claude Code plugin: one comma
 | 5 The check knows tours and flat scenes | Done |
 | 6 Chapters arrive while the reader listens | Done |
 | 7 `/unfoldly` makes tours | Done |
-| 8 A tour can be made from material of one's own | Pending |
+| 8 A tour can be made from material of one's own | Done |

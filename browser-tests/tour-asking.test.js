@@ -1,7 +1,10 @@
 // Asking and trying things out in a tour.
 import assert from "node:assert/strict";
+import { rm } from "node:fs/promises";
+import { dirname } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { pathToFileURL } from "node:url";
+import { tourCopy } from "../test/fixtures/tour-copy.js";
 import { browserPage, prepareLesson, rest } from "./browser-page.js";
 
 let tour;
@@ -283,4 +286,34 @@ describe("asking in a tour", { concurrency: 4, timeout: 60000 }, () => {
       assert.ok(await page.$eval("#stage", (stage) => stage.clientHeight) > 150, "the picture keeps its room");
     }
   }, { viewport: { width: 320, height: 620, hasTouch: true, isMobile: true } }));
+});
+
+test("while a question is asked and answered, the sources do not name one for it, and then that of the tour again", { timeout: 60000 }, async () => {
+  const file = await tourCopy((_, { ground: { scenes: [stone] } }) => {
+    stone.pictureSource = "A book about stones";
+    stone.sentences[1].source = "A book about stones";
+  });
+  const asked = await prepareLesson("en", file);
+  after(async () => { await asked.remove(); await rm(dirname(file), { recursive: true, force: true }); });
+  const { address, ended, command } = await asked.openSession();
+  await browserPage(address, async ({ page, until }) => {
+    const now = () => page.$eval("#panel .source-now", (line) => (line.checkVisibility() ? line.textContent : null));
+    const ofTour = "What is told and shown now is from: A book about stones";
+    await clickOn(page, "Between the stones");
+    await page.click("#more");
+    assert.equal(await now(), ofTour);
+    const question = command("wait");
+    await page.type("#question", "Why is it round?");
+    await page.keyboard.press("Enter");
+    await question;
+    assert.equal(await now(), null, "the question is not from there");
+    await command("send", "--say", "Water has made it round.");
+    await until(says("Water has made it round."));
+    assert.equal(await now(), null, "nor is the answer");
+    await until(() => document.getElementById("pause").textContent === "Go on");
+    await page.click("#pause");
+    await until(says("Water flows around it."));
+    assert.equal(await now(), ofTour);
+  });
+  await ended;
 });

@@ -54,6 +54,8 @@ export default {
     switchVoice: "{current}. Zur {other} wechseln",
     voiceHint: "{current} (V wechselt)",
     sources: "Quellen",
+    sourcesNow: "Was jetzt erzählt und gezeigt wird, steht in: {sources}",
+    fromOwnMaterial: "Diese Seite ist aus eigenen Unterlagen gemacht. Darin können Namen und Zahlen stehen, die nicht für alle bestimmt sind: Sieh sie durch, bevor du sie weitergibst.",
     question: "Frage oder Bemerkung",
     invite: "Frag oder sag etwas …",
     thinking: "Claude überlegt …",

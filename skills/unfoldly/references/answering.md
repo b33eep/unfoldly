@@ -52,7 +52,7 @@ unfoldly send --beats '[{"text":"Then both sides are equally long.","show":{"vie
   picture of the lesson, not with the one the reader sees. Within an answer it works as in the lesson: `show` and `focus` stay until another sentence changes them, and `"focus":null` ends pointing out.
   Without any `show` the reader keeps the picture they see. A `try` belongs into a lesson only, an answer has none.
 - The reader knows only what the lesson has said up to `step`, or the tour up to this scene. If the answer needs a word from later on, explain it in the same sentence.
-- Nothing you know about the reader goes into an answer or into a search: others may be looking at the page. When their question names something of their own, answer it as a general case: "With old radiators …".
+- Nothing you know about the reader goes into an answer or into a search: others may be looking at the page. When their question names something of their own, answer it as a general case: "With old radiators …". On a page made from their own material an answer may say what that material says about the topic, and still nothing of it goes into a search: see `own-material.md`.
 - Use only the `parts` and `controls` that came with the question.
 - What the sources of the lesson say comes first, well-known facts are fine. A number needs a source you have read. A made-up one says so: "Say it measures 3." If you do not know, look it up when
   that takes seconds. Otherwise say what you do not know.

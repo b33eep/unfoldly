@@ -179,7 +179,26 @@ test("a chapter without a source is a question, and a tour without any is a prob
   const asked = await questionsOf(() => {});
   assert.ok(asked.includes("chapter 3 (spring), sources: There are none. Does this chapter say only what another one has a source for?"), asked.join("\n"));
   assert.deepEqual(await problemsOf((_, { cloud, ground }) => { cloud.sources = []; ground.sources = []; }), ["tour: None of its chapters names a source."]);
-  assert.deepEqual(await problemsOf((_, { cloud }) => { cloud.sources = [{ title: "A book" }]; }), ["chapter 1 (cloud), source 1: It needs a title and a web address."]);
+  assert.deepEqual(await problemsOf((_, { cloud }) => { cloud.sources = [{ title: "A book" }]; }), ["chapter 1 (cloud), source 1: It needs a title, and a web address as url or the name of a file as file."]);
+});
+
+test("a tour from material of one's own says so once for all its chapters, and carries no path", async () => {
+  const change = (more = () => {}) => (tour, chapters) => {
+    tour.isFromOwnMaterial = true;
+    chapters.ground.sources = [{ title: "Costs of the well", file: "costs.csv", note: "Row 3" }];
+    more(tour, chapters);
+  };
+  assert.deepEqual(await problemsOf(change()), []);
+  const forgotten = change((tour) => { delete tour.isFromOwnMaterial; });
+  assert.deepEqual(await problemsOf(forgotten), ["tour: A source is a file of one's own. Say so with isFromOwnMaterial: true, and the start of the page says it too."]);
+  assert.deepEqual(await problemsOf(forgotten, { onlyChapter: "ground" }), [], "whoever makes one chapter cannot change the tour");
+  assert.deepEqual(await problemsOf((tour) => { tour.isFromOwnMaterial = true; }), ["tour: The page is made from material of one's own, and none of its sources names a file."]);
+  assert.deepEqual(await problemsOf(change((tour, { cloud }) => { tour.subtitle = "After ~/client/plan.docx."; cloud.scenes[0].title = "Rain in /home/robin/client"; })), [
+    'chapter 1 (cloud), scenes: "/home/robin/client" is a path. It would be in the page: say only the name of the file.',
+    'tour: "~/client/plan.docx" is a path. It would be in the page: say only the name of the file.',
+  ]);
+  assert.deepEqual(await problemsOf(change((tour) => { tour.note = "From ~/client."; })), ['tour: "~/client" is a path. It would be in the page: say only the name of the file.'], "whatever is in the file of the tour gets into the page");
+  assert.deepEqual(await problemsOf(change((tour, { ground }) => { tour.title = "What costs-2026.csv says"; ground.sources[0].file = "costs-2026.csv"; })), [], "a file has its name in the title, too");
 });
 
 test("the author of a whole tour is asked for what was said again in other words, which the check cannot see", async () => {

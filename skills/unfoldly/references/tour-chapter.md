@@ -7,6 +7,7 @@ Read `plan.md` and `shapes.mjs` of the tour first, then the example: the folder 
 in 3D. Then:
 
 1. **Facts.** `${CLAUDE_SKILL_DIR}/references/facts.md` says what a source is. One to three for a chapter are enough. **A figure from the plan is taken as it stands there**, with its source, and so are its days and its order. When your source says something else, keep the plan and say so when you are done.
+   **When the plan has a section "Material"**, read `${CLAUDE_SKILL_DIR}/references/own-material.md`: your sources are the files it names for your chapter, and you make no search and open no address.
 2. **Text**, all scenes in one go. Read it aloud in your head, then let it be spoken (`listen`), and reword what the voice says wrong.
 3. **Pictures.**
 4. `check`, look at every sheet, correct, again. Two or three rounds.
@@ -56,7 +57,7 @@ export default {
       ],
     },
   ],
-  sources: [{ title: LOCKS, url: "https://…", note: "What stands there, in the language of the tour" }],
+  sources: [{ title: LOCKS, url: "https://…", note: "What stands there, in the language of the tour" }],   // file: "offer.pdf" in place of url for the reader's own
   abbreviations: {},                           // short forms, each with the words of a sentence that explain it: { N: "north pole" }
   invented: [], names: [],                     // see facts.md
   note: "What this chapter simplifies, and what is invented in it.",

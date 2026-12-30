@@ -23,6 +23,7 @@ These are three of the five steps the command made for this question. The page t
 
 - **Be led through a large topic.** Ask for one "in detail", and you get a guided tour: start it once, and the voice goes through all chapters by itself, with a new picture for each scene. It opens with the first chapter, and
   the others arrive while you listen. Short on time? Take only the most important chapters.
+- **Have your own documents explained.** Name a file or a folder, such as a contract or an offer, and the page is made from it. The sources button shows for each sentence which file it is from.
 - **Go deeper where you want to.** When you ask something the pictures cannot show, Claude offers to make a chapter about it.
 - **Try it yourself** where that shows more than watching: move the block under the lever, and see where it gets easy.
 - **Ask on the page**, by typing or speaking. The answer comes from your Claude session, is spoken, and can change the picture.
@@ -77,6 +78,9 @@ Your lessons are in `~/unfoldly`, a folder for each topic. `~` is your home fold
 
 unfoldly counts and reports nothing, and it switches off the reports of the library that downloads the voice. What does leave your machine is what leaves it in every Claude session: your topic and the text of your questions go to Claude, and
 Claude searches the web for facts.
+
+**Your own documents.** Claude is told to read them only when your request names them or brings them along, and never to change them. Their text goes to Claude like everything a session reads. Claude is told that nothing from them may get into a search on the web. The page holds names and figures from them, says so at its start, and names the files without their folders. unfoldly publishes nothing, so look through the page before you
+pass it on.
 
 If you have the skill `last30days`, Claude can use it for topics where it helps to know what people experience. You do not need it.
 

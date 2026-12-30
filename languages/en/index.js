@@ -54,6 +54,8 @@ export default {
     switchVoice: "{current}. Switch to: {other}",
     voiceHint: "{current} (V switches)",
     sources: "Sources",
+    sourcesNow: "What is told and shown now is from: {sources}",
+    fromOwnMaterial: "This page is made from somebody’s own material. It may hold names and figures that are not meant for everybody: look through it before you pass it on.",
     question: "Question or remark",
     invite: "Ask or say something …",
     thinking: "Claude is thinking …",

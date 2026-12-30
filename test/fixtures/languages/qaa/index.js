@@ -48,6 +48,8 @@ export default {
     switchVoice: "Eciovhctiws {current} {other}",
     voiceHint: "Tniheciov {current}",
     sources: "Secruos",
+    sourcesNow: "Secruoswon {sources}",
+    fromOwnMaterial: "Lairetamnwomorf",
     question: "Noitseuq",
     invite: "Etivni",
     thinking: "Gnikniht",
