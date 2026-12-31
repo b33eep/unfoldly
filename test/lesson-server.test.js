@@ -56,6 +56,65 @@ test("a question asked in a chapter carries what that chapter has, and its answe
   assert.equal((await events.read()).value, 'event: answer\ndata: {"beats":[{"text":"Because."}],"lesson":"valves"}\n\n');
 }, { html: GROWN_PAGE }));
 
+test("a question asked in a tour carries its chapter, scene and sentence with what the reader has set, and its answer says where it belongs", () => withServer(async ({ origin, page, agent }) => {
+  await ask({ origin, page }, { question: "Why?", chapter: "ground", scene: "stone", sentence: "Water flows around it.", show: { near: 2 } });
+  assert.deepEqual(await (await fetch(`${origin}/wait`, { headers: agent })).json(), {
+    question: "Why?", chapter: "ground", scene: "stone", title: "Between the stones", sentence: "Water flows around it.", show: { near: 2 },
+    parts: { stone: "A stone" }, controls: { near: "1 is near" },
+  });
+
+  const events = (await fetch(`${page}events`)).body.pipeThrough(new TextDecoderStream()).getReader();
+  await events.read();
+  await fetch(`${origin}/send`, { method: "POST", headers: agent, body: '{"beats":[{"text":"Because."}]}' });
+  assert.equal((await events.read()).value, 'event: answer\ndata: {"beats":[{"text":"Because."}],"chapter":"ground","scene":"stone"}\n\n');
+
+  const lost = await ask({ origin, page }, { question: "Why?", chapter: "ground", scene: "lava" });
+  assert.equal(lost.status, 400);
+}, { html: `<script id="tour" type="application/json">${JSON.stringify({
+  id: "spring", title: "A spring", language: "en",
+  chapters: [
+    { id: "cloud", title: "Rain", scenes: [{ id: "drops", title: "Drops", parts: {}, controls: {} }] },
+    { id: "ground", title: "The ground", scenes: [{ id: "stone", title: "Between the stones", parts: { stone: "A stone" }, controls: { near: "1 is near" } }] },
+  ],
+})}</script>` }));
+
+const tourPage = (tour) => `<script id="tour" type="application/json">${JSON.stringify({ id: "spring", title: "A spring", ...tour })}</script>`;
+const CLOUD = { id: "cloud", title: "Rain", scenes: [{ id: "drops", title: "Drops", parts: {}, controls: {} }] };
+const PLANNED = { id: "ground", title: "The ground", isBeingMade: true, minutes: 2, scenes: [] };
+const UNFINISHED_TOUR = tourPage({ version: "one", chapters: [CLOUD, PLANNED] });
+const GROWN_TOUR = tourPage({ version: "two", chapters: [CLOUD, { ...PLANNED, isBeingMade: undefined, scenes: [{ id: "stone", title: "A stone", parts: {}, controls: {} }] }] });
+
+test("a question asked while a chapter is still being made belongs to that chapter", () => withServer(async ({ origin, page, agent }) => {
+  await ask({ origin, page }, { question: "How long does it take?", chapter: "ground", show: {} });
+  assert.deepEqual(await (await fetch(`${origin}/wait`, { headers: agent })).json(), { question: "How long does it take?", chapter: "ground", title: "The ground", show: {} });
+  assert.equal((await ask({ origin, page }, { question: "Why?", chapter: "sea" })).status, 400);
+}, { html: UNFINISHED_TOUR }));
+
+test("a question from a page that still tells an older version gets what is on that page", () => withServer(async ({ origin, page, agent }) => {
+  await fetch(`${origin}/grow`, { method: "POST", headers: agent, body: "{}" });
+  const titleFrom = async (question) => {
+    assert.equal((await ask({ origin, page }, { question: "Why?", chapter: "cloud", ...question })).status, 200);
+    return (await (await fetch(`${origin}/wait`, { headers: agent })).json()).title;
+  };
+  assert.equal(await titleFrom({ scene: "drops", version: "one" }), "Drops");
+  assert.equal(await titleFrom({ scene: "rain", version: "two" }), "Heavy rain");
+  assert.equal((await ask({ origin, page }, { question: "Why?", chapter: "cloud", scene: "drops", version: "two" })).status, 400);
+}, { html: UNFINISHED_TOUR, readPage: async () => tourPage({ version: "two", chapters: [{ ...CLOUD, scenes: [{ id: "rain", title: "Heavy rain", parts: {}, controls: {} }] }, PLANNED] }) }));
+
+test("a page of a tour that connects with another version than the file has is told so", () => withServer(async ({ origin, page, agent }) => {
+  await fetch(`${origin}/grow`, { method: "POST", headers: agent, body: "{}" });
+  const firstEvents = async (version) => (await (await fetch(`${page}events?version=${version}`)).body.pipeThrough(new TextDecoderStream()).getReader().read()).value;
+  assert.equal(await firstEvents("one"), ": open\n\nevent: grown\ndata: {}\n\n");
+  assert.equal(await firstEvents("two"), ": open\n\n");
+}, { html: UNFINISHED_TOUR, readPage: async () => GROWN_TOUR }));
+
+test("an older file in which a chapter is still being made does not take it from the open page", () => withServer(async ({ origin, page, agent }) => {
+  const grown = await fetch(`${origin}/grow`, { method: "POST", headers: agent, body: "{}" });
+  assert.equal(grown.status, 409);
+  assert.match((await grown.json()).error, /lacks a chapter that the open page has/);
+  assert.equal(await (await fetch(page)).text(), GROWN_TOUR);
+}, { html: GROWN_TOUR, readPage: async () => UNFINISHED_TOUR }));
+
 const sayTaken = ({ origin, page }, isTaken) => fetch(`${page}taken`, { method: "POST", headers: { Origin: origin }, body: JSON.stringify({ isTaken }) });
 
 test("the session learns when the page could not take a chapter, and the page before is served again", () => withServer(async ({ origin, page, agent }) => {

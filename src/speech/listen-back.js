@@ -2,11 +2,9 @@
 import { readFile } from "node:fs/promises";
 import { loadAndRequireFittingChapters } from "../chapters.js";
 import { tellings } from "../lesson.js";
+import { isTour, loadAndRequireTellableTour } from "../tour.js";
 import { hear, SAMPLE_RATE } from "./hearing.js";
-import { speakToFile } from "./voice.js";
-
-const WAV_HEADER = 44;
-const VOICE_RATE = 24000;
+import { speakToFile, VOICE_RATE, WAV_HEADER } from "./voice.js";
 
 /** The voice writes 24,000 values per second, the hearing model takes 16,000. */
 function toHearingRate(wav) {
@@ -30,11 +28,19 @@ const GLUED_AMOUNT = /(?<=\p{L})(?=[$€£]\d)/gu;
  */
 const asSpoken = (text, { toSpeech }) => toSpeech(text.replace(GLUED_AMOUNT, " ")).toLowerCase().normalize("NFC").replaceAll("ß", "ss").replace(/[^\p{L}\p{N}\p{S}%‰/§]/gu, "");
 
-/** Listens to a lesson and its chapters. */
-export async function listenBack(lessonFile) {
+async function beatsOfLesson(lessonFile) {
   const lessons = await loadAndRequireFittingChapters(lessonFile);
-  const [{ language }] = lessons;
-  const beats = lessons.flatMap(({ lesson }) => tellings(lesson)).flat();
+  return { language: lessons[0].language, beats: lessons.flatMap(({ lesson }) => tellings(lesson)).flat() };
+}
+
+async function beatsOfTour(tourFile, onlyChapter) {
+  const { tour, language } = await loadAndRequireTellableTour(tourFile, { onlyChapter });
+  return { language, beats: tour.chapters.flatMap(({ scenes }) => scenes.flatMap(({ sentences }) => sentences)) };
+}
+
+/** Listens to a lesson and its chapters, or to a tour or `onlyChapter` of it, the id of one. */
+export async function listenBack(lessonFile, { onlyChapter } = {}) {
+  const { language, beats } = await (await isTour(lessonFile) ? beatsOfTour(lessonFile, onlyChapter) : beatsOfLesson(lessonFile));
   const recordings = beats.flatMap(({ text, spoken = text }) => language.voices.map(({ id }) => ({ voice: id, written: spoken })));
   const differences = [];
   for (const { voice, written } of recordings) {

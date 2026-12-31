@@ -104,9 +104,46 @@ test("a lesson says where its facts come from", async () => {
     lesson.sources[1].url = "somewhere";
     lesson.sources[2].title = "";
   }), [
-    "source 2: It needs a title and a web address.",
-    "source 3: It needs a title and a web address.",
+    "source 2: It needs a title, and a web address as url or the name of a file as file.",
+    "source 3: It needs a title, and a web address as url or the name of a file as file.",
   ]);
+});
+
+const FROM_FILE = 'lesson.isFromOwnMaterial = true; lesson.sources.push({ title: "Costs of 2026", file: "costs.csv", note: "" });';
+
+test("a file of one's own is a source like a page on the web, and the start of the page has to say so", async () => {
+  const said = 'lesson.steps.at(-1).push({ text: "The pump costs 41,300 dollars.", source: "Costs of 2026" });';
+  assert.deepEqual(await problemsOf(`(lesson) => { ${FROM_FILE} ${said} }`), []);
+  assert.deepEqual(await problemsOf(`(lesson) => { ${FROM_FILE} ${said} delete lesson.isFromOwnMaterial; }`), [
+    "isFromOwnMaterial: A source is a file of one's own. Say so with isFromOwnMaterial: true, and the start of the page says it too.",
+  ]);
+  assert.deepEqual(await problemsOf((lesson) => { lesson.isFromOwnMaterial = true; }), [
+    "isFromOwnMaterial: The page is made from material of one's own, and none of its sources names a file.",
+  ]);
+});
+
+test("a short page and its chapters are from own material together", async () => {
+  const chapter = (more) => brokenCopy(`(lesson) => { lesson.id = "costs"; ${more} }`, { folder });
+  const pageWith = async (more, own = "") => problemsOf(`(lesson) => { ${own} lesson.deeper = [{ question: "What does it cost?", step: 1, lesson: ${JSON.stringify(pathToFileURL(await chapter(more)).href)} }]; }`);
+  assert.deepEqual(await pageWith(FROM_FILE, "lesson.isFromOwnMaterial = true;"), [], "a chapter names the file");
+  assert.deepEqual(await pageWith('lesson.note = "From ~/client.";', FROM_FILE), ['chapter 1 (costs), note: "~/client" is a path. It would be in the page: say only the name of the file.'], "though that chapter has no file itself");
+  const missing = await problemsOf('(lesson) => { lesson.isFromOwnMaterial = true; lesson.deeper = [{ question: "What does it cost?", step: 1, lesson: "./missing.mjs" }]; }');
+  assert.deepEqual(missing, ['chapter 1: There is no file "./missing.mjs".'], "one that cannot be read may name a file");
+});
+
+test("a path on this machine is named wherever a page from own material would carry it", async () => {
+  const change = (more) => `(lesson) => { ${FROM_FILE} ${more} }`;
+  const named = (place, path) => `${place}: "${path}" is a path. It would be in the page: say only the name of the file.`;
+  assert.deepEqual(await problemsOf(change('lesson.note = "From /Users/robin/client/plan.docx.";')), [named("note", "/Users/robin/client/plan.docx")]);
+  assert.deepEqual(await problemsOf(change('lesson.parts.machine = "Drawn after C:\\\\client\\\\plan.docx";')), [named("parts", "C:\\client\\plan.docx")]);
+  for (const name of ["file", "place", "scene"]) assert.deepEqual(await problemsOf(change(`lesson.parts.${name} = "In ~/client";`)), [named("parts", "~/client")], `also under a name of the author such as ${name}`);
+  assert.deepEqual(await problemsOf(change('lesson.sources.at(-1).note = "Row 3 of client/2026/costs.csv";')), [named("sources", "client/2026/costs.csv")]);
+  assert.deepEqual(await problemsOf(change(""), { textsInPictures: [{ step: 0, texts: ["~/client"] }] }), [named("step 1, picture", "~/client")]);
+  assert.deepEqual(await problemsOf(change('lesson.parts.machine = "In kilometers/hour, and/or as https://example.org/home/costs.csv says. Read costs.csv.";')), []);
+  for (const path of ["D:/client/plan", "/c/Users/robin/client"]) assert.deepEqual(await problemsOf(change(`lesson.parts.machine = "In ${path}.";`)), [named("parts", path)], "as Git Bash writes it on Windows");
+  assert.deepEqual(await problemsOf(change('lesson.parts.machine = "Nach „/Users/robin/plan.docx“ gezeichnet."; lesson.parts.links = "/Users/robin/plan.docx";')), [named("parts", "/Users/robin/plan.docx")]);
+  assert.deepEqual(await problemsOf(change('lesson.parts.machine = "Am 31.12.2026 und/oder 24/7, see www.example.org/a/report.html.";')), []);
+  assert.deepEqual(await problemsOf((lesson) => { lesson.note = "On Linux it is /home/robin."; }), [], "a lesson about computers can speak of paths");
 });
 
 test("an abbreviation nobody explains is named once, where it first appears", async () => {
@@ -315,10 +352,10 @@ test("the lesson is compared with what Chrome saw of its scene", async () => {
   };
   const { default: lesson } = await import("./lessons/ontology/en.mjs");
   const scene = { parts: Object.keys(lesson.parts), controls: Object.keys(lesson.controls) };
-  assert.deepEqual(await problemsWith({ scene }), []);
-  assert.deepEqual(await problemsWith({ scene: { ...scene, controls: ["view", "links", "press", "norule"] } }), ['controls: The scene has no control "wrong".']);
-  assert.deepEqual(await problemsWith({ scene: { ...scene, controls: lesson.controls } }), ["scene: A lesson needs a list of names, but the export controls is something else."]);
-  assert.deepEqual(await problemsWith({ scene, images: ["a", undefined, "b", undefined, "a"] }), ["step 5: The picture is the same as in step 1."]);
+  assert.deepEqual(await problemsWith({ scenes: [scene] }), []);
+  assert.deepEqual(await problemsWith({ scenes: [{ ...scene, controls: ["view", "links", "press", "norule"] }] }), ['controls: The scene has no control "wrong".']);
+  assert.deepEqual(await problemsWith({ scenes: [{ ...scene, controls: lesson.controls }] }), ["scene: A lesson needs a list of names, but the export controls is something else."]);
+  assert.deepEqual(await problemsWith({ scenes: [scene], images: ["a", undefined, "b", undefined, "a"] }), ["step 5: The picture is the same as in step 1."]);
 });
 
 test("a picture that is cut off is named with its size and its own edges, and one cause only once", async () => {

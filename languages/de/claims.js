@@ -12,7 +12,7 @@ export const amountWords = wholeWords(`${FROM_TEN_ON}|(?:\\p{L}+ )?(?:prozent\\p
 export const smallNumberWords = wholeWords(`(?:${TWO_TO_NINE})(?:mal|fach\\p{L}*|einhalb\\p{L}*)?|eineinhalb\\p{L}*|anderthalb|(?:drei)?(?:drit|vier|fünf|sechs|sieb|ach|neun|zehn)tel[ns]?|(?:zweit|dritt|viert|fünft|sechst|siebt|acht|neunt|zehnt)e[nrsm]?|hälften?|halb(?:e[nrsm]?|ier\\p{L}*)?|(?:ver)?doppel\\p{L}*|ver(?:${TWO_TO_NINE}|zehn)fach\\p{L}*`);
 
 /** Short forms every reader knows. The voice speaks units in full. */
-export const familiarShortForms = [...unitsInFull, "US", "USA", "UK", "EU", "TV", "OK", "Chr", "Dr", "Nr", "St", "Mt"];
+export const familiarShortForms = [...unitsInFull, "US", "USA", "UK", "EU", "TV", "OK", "Chr", "Dr", "Nr", "St", "Mt", "Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
 /** Short words that often follow a number, so that nobody takes them for a unit. */
 export const shortWords = (

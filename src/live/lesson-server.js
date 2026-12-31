@@ -27,11 +27,36 @@ const reply = (response, status, value) => response.writeHead(status, { "Content
 
 const eventOf = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 
-/** The lesson as the builder put it into the page. A page built by version 0.1 has no chapters. */
-export const readLesson = (html) => ({ chapters: [], ...JSON.parse(html.match(/<script id="lesson" type="application\/json">(.*?)<\/script>/s)[1]) });
+/** The lesson or the tour as the builder put it into the page, and which of them it is. A page built by version 0.1 has no chapters. */
+export function readLesson(html) {
+  const [, kind, told] = html.match(/<script id="(lesson|tour)" type="application\/json">(.*?)<\/script>/s) ?? [];
+  if (!told) throw new Error("This is not a page of unfoldly.");
+  return { chapters: [], ...JSON.parse(told), isTour: kind === "tour" };
+}
 
 /**
- * Serves a built page. `readPage` reads it again from its file once chapters have been added there. `onGone` is called when no
+ * What a tour has at each place, without its sounds: a question can come from a page that still tells an earlier version of a chapter.
+ */
+const outlineOf = ({ chapters }) => chapters.map(({ id, title, scenes = [] }) => ({ id, title, scenes: scenes.map((scene) => ({ id: scene.id, title: scene.title, parts: scene.parts, controls: scene.controls })) }));
+
+/**
+ * Where a question was asked: the `place`, as its answer names it, and what the session has to know about the picture there. Who waits for a chapter of a tour has none before them. Throws when a tour has no such scene.
+ * A question from a lesson that is not known belongs to the overview.
+ */
+function requirePlaceAsked(overview, outlines, { lesson, step, chapter, scene, version }) {
+  if (overview.isTour) {
+    const inChapter = (outlines.get(version) ?? overview.chapters).find(({ id }) => id === chapter);
+    if (inChapter && scene === undefined) return { place: { chapter }, title: inChapter.title };
+    const found = inChapter?.scenes.find(({ id }) => id === scene);
+    if (!found) throw new Error("There is no such scene.");
+    return { place: { chapter, scene }, title: found.title, parts: found.parts, controls: found.controls };
+  }
+  const { id, title, parts, controls } = overview.chapters.find((one) => one.id === lesson) ?? overview;
+  return { place: { lesson: id }, step, title, parts, controls };
+}
+
+/**
+ * Serves a built page. `readPage` reads it again from its file once chapters have been added or corrected there. `onGone` is called when no
  * reader has the page open any more.
  */
 export function createLessonServer(builtPage, { readPage, onGone = () => {}, hear = hearLocally, prepare = prepareHearing, takesChaptersWithin = TAKES_CHAPTERS_WITHIN_MS } = {}) {
@@ -39,7 +64,8 @@ export function createLessonServer(builtPage, { readPage, onGone = () => {}, hea
   const key = randomBytes(24).toString("base64url");
   let html = builtPage;
   let overview = readLesson(html);
-  let askedIn = overview.id; // The lesson the session has its last question from. Its answer is about the picture there.
+  const outlines = new Map([[overview.version, outlineOf(overview)]]); // Of every version the page may still have in parts.
+  let askedIn = overview.isTour ? {} : { lesson: overview.id }; // Where the session has its last question from. Its answer is about the picture there.
   const pages = new Set();
   const questions = [];
   const waiting = new Set();
@@ -51,10 +77,10 @@ export function createLessonServer(builtPage, { readPage, onGone = () => {}, hea
   const deliverQuestions = () => {
     while (questions.length && waiting.size) {
       const [response] = waiting;
-      const question = questions.shift();
+      const { place, ...question } = questions.shift();
       waiting.delete(response);
-      askedIn = question.lesson;
-      reply(response, 200, question);
+      askedIn = place;
+      reply(response, 200, { ...question, ...place });
     }
   };
   const tellPages = (event, data) => {
@@ -72,10 +98,11 @@ export function createLessonServer(builtPage, { readPage, onGone = () => {}, hea
     },
     "GET events": (request, response) => {
       clearTimeout(goneTimer);
-      const shown = new URL(request.url, "http://page").searchParams.get("chapters");
+      const { searchParams } = new URL(request.url, "http://page");
+      const shown = searchParams.get("chapters"), version = searchParams.get("version");
       response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" }).write(": open\n\n");
-      // It was loaded before a chapter came, and connects only now.
-      if (shown !== null && Number(shown) < overview.chapters.length) response.write(eventOf("grown", {}));
+      // It was loaded before a chapter came, and connects only now. A tour names its version, for its chapters are counted from the beginning.
+      if ((shown !== null && Number(shown) < overview.chapters.length) || (version !== null && version !== overview.version)) response.write(eventOf("grown", {}));
       pages.add(response);
       response.on("close", () => {
         pages.delete(response);
@@ -95,10 +122,9 @@ export function createLessonServer(builtPage, { readPage, onGone = () => {}, hea
       reply(response, 200, { ok: true });
     },
     "POST ask": async (request, response) => {
-      const { question, lesson, step, sentence, show } = await readJson(request, MAX_ASK);
+      const { question, sentence, show, ...asked } = await readJson(request, MAX_ASK);
       if (typeof question !== "string" || question.length > MAX_QUESTION_LETTERS) throw new Error("Not a question.");
-      const { id, title, parts, controls } = overview.chapters.find((chapter) => chapter.id === lesson) ?? overview;
-      questions.push({ question, step, sentence, show, lesson: id, title, parts, controls });
+      questions.push({ question, sentence, show, ...requirePlaceAsked(overview, outlines, asked) });
       deliverQuestions();
       reply(response, 200, { ok: true });
     },
@@ -119,20 +145,22 @@ export function createLessonServer(builtPage, { readPage, onGone = () => {}, hea
     "POST /send": async (request, response) => {
       const { beats } = await readJson(request, MAX_ANSWER);
       if (!pages.size) { reply(response, 409, { error: "No page is open." }); return; }
-      tellPages("answer", { beats, lesson: askedIn });
+      tellPages("answer", { beats, ...askedIn });
       reply(response, 200, { ok: true });
     },
     "POST /grow": async (_, response) => {
       const grown = await readPage();
       const lesson = readLesson(grown);
       if (lesson.id !== overview.id) { reply(response, 409, { error: "The file holds another lesson by now." }); return; }
-      if (overview.chapters.some(({ id }) => !lesson.chapters.some((chapter) => chapter.id === id))) {
+      const isIn = (chapters, { id, isBeingMade }) => chapters.some((chapter) => chapter.id === id && (isBeingMade || !chapter.isBeingMade));
+      if (overview.chapters.some((chapter) => !isIn(lesson.chapters, chapter))) {
         reply(response, 409, { error: "The file lacks a chapter that the open page has. Run grow again if another one ran at the same time. If the chapter was renamed or removed, open the page again." });
         return;
       }
       const before = { html, overview };
       html = grown;
       overview = lesson;
+      outlines.set(lesson.version, outlineOf(lesson));
       const areTaken = pages.size ? await bringChapters() : undefined;
       if (areTaken === false) {
         ({ html, overview } = before);

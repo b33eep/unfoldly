@@ -50,6 +50,7 @@ describe("the page of a lesson", { concurrency: 6, timeout: 90000 }, () => {
       await shoot(`step-${step}`);
     }
     assert.ok(await page.$eval("#ask", (form) => form.hidden), "without a session there is no field to ask in");
+    assert.match(await page.$eval("#no-session", (line) => (line.checkVisibility() ? line.textContent : "")), /Claude/, "and the page says how one can");
   }));
 
   test("pause holds the voice, and play goes on at the same place", () => browserPage(offline, async ({ page, state, until, label }) => {
@@ -229,6 +230,9 @@ describe("the page of a lesson", { concurrency: 6, timeout: 90000 }, () => {
     const left = { ...(await state()), text: await shownText() };
     await shoot("chapters");
 
+    await page.click("#more");
+    const sourceNow = () => page.$eval("#panel .source-now", (line) => (line.checkVisibility() ? line.textContent : null));
+    const sourceOfOverview = await sourceNow();
     await page.click("#suggestions a:nth-of-type(1)");
     await until(() => globalThis.unfoldly.state().lesson === "block" && globalThis.unfoldly.state().at > 0, 5000);
     const opened = await state();
@@ -246,6 +250,7 @@ describe("the page of a lesson", { concurrency: 6, timeout: 90000 }, () => {
     await until(() => globalThis.unfoldly.state().lesson === "deep");
     const { lesson: id, step, inAside, done, sim } = await state();
     assert.deepEqual({ id, step, inAside, done, sim, text: await shownText() }, { id: "deep", step: 1, inAside: true, done: true, sim: left.sim, text: left.text });
+    assert.equal(await sourceNow(), sourceOfOverview, "the open sources are those of the overview again");
     assert.ok((await partsInPicture()).includes("stone"));
     assert.equal((await chapters()).length, 2, "it can be opened again");
     await shoot("back-from-a-chapter");

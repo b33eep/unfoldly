@@ -2,7 +2,7 @@
 
 ## What makes a good one
 
-- **One picture for the whole lesson.** It grows. Nothing jumps to another place, and no two steps look the same.
+- **One picture for the whole lesson**, in a tour one for each scene. It grows. Nothing jumps to another place, and no two steps look the same.
 - **Show the thing itself** where there is one: the motor, the wing, the loaf of bread. Boxes with links are for subjects that are relations.
   For an idea without a body, find the everyday thing it acts on: inflation is coins beside a loaf of bread, not an arrow going up.
 - **Cut it open** where what matters is inside.
@@ -27,9 +27,20 @@
   than the picture shows (bits, not surface), say so in the `note`.
 - **Let it move only where movement explains something:** a current that flows, a wheel that turns, a value that changes.
 
+## Flat or in 3D
+
+Decide this before you draw, for the whole lesson, in a tour for each scene: it is one or the other. In a tour flat is the usual case.
+
+| Take | When | Such as |
+|---|---|---|
+| **3D** | one has to see the thing in space to understand it: it turns, parts lie behind or inside each other, a direction leads towards the reader. Also when somebody shall recognise a real thing by its shape | a motor, a gear, a wing, the sun and the earth, a lever |
+| **Flat** | everything that matters lies in one plane, or the subject has no body: something seen cut open from the side, a comparison, a table, a course of events, amounts, a curve, a text, a screen | a lock, layers of skin, two offers, the way of a parcel, interest over the years, how a form is filled in |
+
+When both would do, take the one in which the reader sees more of the thing itself. Flat is quicker to draw, which is no reason to make a slide with words out of a thing one could show. For a flat scene go on with `flat.md`, and come back here for the last section, "Look at every picture". The sections between are for 3D.
+
 ## The scene file
 
-A scene imports `three`, `unfoldly/drawing` (the blocks) and `unfoldly/scene` (what every scene has in common), and exports three things:
+A scene in 3D imports `three`, `unfoldly/drawing` (the blocks) and `unfoldly/scene` (what every scene has in common), and exports three things:
 
 | Export | What it is |
 |---|---|

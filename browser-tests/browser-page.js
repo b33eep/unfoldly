@@ -89,7 +89,7 @@ export async function prepareLesson(language, source = join(ROOT, "test", "lesso
 }
 
 /** Opens an address in Chrome, runs the steps, and fails on any error the page reports, except for the expected ones. */
-export async function browserPage(address, run, { viewport = WIDE, theme = "dark", microphone, expectedErrors = [], beforeStart = async () => {} } = {}) {
+export async function browserPage(address, run, { viewport = WIDE, theme = "dark", microphone, expectedErrors = [], beforeStart = async () => {}, startButton = "#start" } = {}) {
   const browser = await openChrome([
     "--mute-audio",
     // As for a reader: no sound before the first click.
@@ -105,7 +105,7 @@ export async function browserPage(address, run, { viewport = WIDE, theme = "dark
     await page.setViewport(viewport);
     await page.goto(address);
     await beforeStart(page);
-    await page.click("#start");
+    await page.click(startButton);
     await run({
       page,
       state: () => page.evaluate(() => globalThis.unfoldly.state()),

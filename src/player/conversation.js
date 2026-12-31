@@ -5,11 +5,13 @@ import { startRecording } from "./microphone.js";
 const SLOW_AFTER_MS = 1500;
 
 /**
+ * `noSession` is the line that stands in place of the `form` on a page without a session behind it: one opened as a file, or from a website.
  * `lesson` is what a conversation needs from the player:
  * `whereabouts()` for the session, `showQuestion(question)` returning whether it is still shown,
- * `showNotice(text)`, `tellAnswer({ beats, lesson })`, `countChapters()`, `addChapters()` returning whether that worked, and `interrupt()` returning how to go on afterwards.
+ * `showNotice(text)`, `tellAnswer(answer)` with its `beats` and where its question was asked, `interrupt()` returning how to go on afterwards,
+ * `takeChapters()` once there are new ones, returning whether that worked, and `known()`: what the page has of them, for the session to compare. `showConnection(isConnected)`, where there is one, is called whenever that changes.
  */
-export function startConversation({ form, field, button, texts, lesson }) {
+export function startConversation({ form, field, button, noSession, texts, lesson }) {
   let attempt = null; // An AbortController while the reader speaks a question, until it is sent or called off.
   let recording = null;
   let heldAnswer = null; // It came while the microphone was open.
@@ -103,10 +105,18 @@ export function startConversation({ form, field, button, texts, lesson }) {
   }
 
   function connect() {
-    // A page opened as a file has no session behind it.
-    if (!location.protocol.startsWith("http")) return;
-    const channel = new EventSource(`events?chapters=${lesson.countChapters()}`);
-    channel.onopen = () => { form.hidden = false; };
+    if (!location.protocol.startsWith("http")) { noSession.hidden = false; return; }
+    const channel = new EventSource(`events?${new URLSearchParams(lesson.known())}`);
+    channel.onopen = () => {
+      form.hidden = false;
+      noSession.hidden = true;
+      lesson.showConnection?.(true);
+    };
+    channel.onerror = () => {
+      lesson.showConnection?.(false);
+      // The browser goes on trying when a session was lost, and gives up where there is none.
+      if (channel.readyState === EventSource.CLOSED) noSession.hidden = !form.hidden;
+    };
     channel.addEventListener("answer", (event) => {
       const answer = JSON.parse(event.data);
       if (attempt) { heldAnswer = answer; return; }
@@ -114,7 +124,7 @@ export function startConversation({ form, field, button, texts, lesson }) {
       lesson.tellAnswer(answer);
     });
     channel.addEventListener("grown", async () => {
-      const isTaken = await lesson.addChapters();
+      const isTaken = await lesson.takeChapters();
       await fetch("taken", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isTaken }) });
     });
   }
@@ -135,5 +145,7 @@ export function startConversation({ form, field, button, texts, lesson }) {
     talk: () => { if (!form.hidden) talk(); },
     callOff,
     isListening: () => Boolean(recording),
+    /** From the moment the reader wants to speak until their question is sent. */
+    isTalking: () => Boolean(attempt),
   };
 }

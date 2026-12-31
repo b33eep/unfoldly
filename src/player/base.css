@@ -1,0 +1,37 @@
+/* What every page of unfoldly looks like. */
+:root { color-scheme: dark; --ground: #030407; --ink: #eef1f5; --quiet: #8d97a5; --line: #2a303a; --accent: #f07a2c; }
+@media (prefers-color-scheme: light) { :root { color-scheme: light; --ground: #e2e1e0; --ink: #1d232c; --quiet: #626b78; --line: #c5c4c1; --accent: #b8500f; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; background: var(--ground); color: var(--ink); font-family: ui-sans-serif, -apple-system, "Helvetica Neue", sans-serif; overflow: hidden; }
+button, input { font: inherit; color: inherit; background: none; border: 0; border-radius: 0.4rem; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* High enough for a finger, with a thin line in its middle. */
+#trial { display: block; width: 100%; height: 2.75rem; margin: 0.25rem 0 0; appearance: none; cursor: pointer; background: linear-gradient(var(--quiet), var(--quiet)) center / 100% 2px no-repeat; }
+:is(#trial, #choices).coming { visibility: hidden; }
+#trial::-webkit-slider-thumb { appearance: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--accent); }
+#trial::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border: 0; border-radius: 50%; background: var(--accent); }
+#ask { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+#ask:focus-within { border-color: var(--accent); }
+#no-session { margin: 0; color: var(--quiet); font-size: 0.95rem; line-height: 1.35; }
+#question { flex: 1; min-width: 0; padding: 0.5rem 0; }
+#question:focus { outline: 0; }
+#mic { --level: 0; width: 2.5rem; height: 2.5rem; display: grid; place-items: center; color: var(--quiet); border-radius: 50%; }
+#mic:hover { color: var(--ink); }
+#mic svg { width: 1.3rem; height: 1.3rem; }
+#mic.listening { color: var(--accent); box-shadow: 0 0 0 calc(2px + var(--level) * 8px) color-mix(in srgb, var(--accent) 28%, transparent); }
+#mic:disabled { opacity: 0.4; cursor: default; }
+#question::placeholder { color: var(--quiet); opacity: 1; }
+#panel { position: fixed; top: 3.9rem; right: 1.25rem; width: min(22rem, 100% - 2.5rem); max-height: calc(100% - 6rem); overflow: auto; padding: 1.1rem 1.25rem; background: var(--ground); border: 1px solid var(--line); border-radius: 0.6rem; font-size: 0.95rem; line-height: 1.45; }
+#panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+#panel h2 { margin: 1.4rem 0 0.5rem; font-size: 1rem; }
+#panel h2:first-child { margin-top: 0; }
+#panel a { color: inherit; }
+#panel p { margin: 1rem 0 0; }
+#panel .source-now { margin: 0 0 1.2rem; color: var(--ink); }
+#panel small, #panel p { color: var(--quiet); font-size: 0.9rem; }
+#panel small { display: block; }
+#intro .own-material { max-width: 34rem; margin: 0; padding-left: 0.9rem; border-left: 2px solid var(--accent); font-size: 1rem; line-height: 1.45; color: var(--quiet); }
+#intro .own-material:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

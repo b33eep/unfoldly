@@ -9,12 +9,13 @@
 </head>
 <body class="waiting">
 <main>
-  <div id="stage"><canvas id="picture" role="img" aria-label="{{picture}}"></canvas></div>
+  <div id="stage"><div id="picture" aria-label="{{picture}}"></div></div>
   <section id="words">
     <p id="text" aria-live="polite"></p>
     <input id="trial" type="range" hidden>
     <div id="foot">
       <form id="ask" hidden><input id="question" autocomplete="off" maxlength="500" placeholder="{{invite}}" aria-label="{{question}}"><button id="mic" type="button"></button></form>
+      <p id="no-session" hidden>{{noSession}}</p>
       <div id="suggestions"></div>
       <button id="next" type="button">{{next}}</button>
     </div>
@@ -29,8 +30,8 @@
   <button id="more" type="button" aria-label="{{sources}}" title="{{sources}}" aria-expanded="false">⋯</button>
 </div>
 <aside id="panel" hidden></aside>
-<div id="intro"><h1 id="title">{{title}}</h1><button id="start" type="button">{{start}}</button></div>
-<script id="lesson" type="application/json">{{LESSON}}</script>
+<div id="intro"><h1 id="title">{{title}}</h1><p class="own-material">{{fromOwnMaterial}}</p><button id="start" type="button">{{start}}</button></div>
+<script id="lesson" type="application/json">{{TOLD}}</script>
 <script id="scenes">{{SCENES}}</script>
 <!-- When a scene has broken, the browser has said so, and there is nothing to show. -->
 <script>if (globalThis.unfoldlyScenes) { {{PLAYER}} }</script>

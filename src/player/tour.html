@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="{{language}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>{{title}}</title>
+<style>{{STYLE}}</style>
+</head>
+<body class="waiting">
+<nav id="contents" aria-label="{{chapters}}">
+  <div id="topic"><p>{{title}}</p><button id="close-contents" type="button" aria-label="{{closeChapters}}" title="{{closeChapters}}"></button></div>
+  <ol id="chapters"></ol>
+</nav>
+<main>
+  <header>
+    <button id="open-contents" type="button" aria-expanded="false" aria-controls="contents">{{chapters}}</button>
+    <div><p id="place"><span id="extra" hidden></span><span id="where"></span></p><h1 id="title"></h1></div>
+    <button id="more" type="button" aria-label="{{sources}}" title="{{sources}}" aria-expanded="false">⋯</button>
+  </header>
+  <div id="stage"><div id="picture" aria-label="{{picture}}"></div></div>
+  <div id="trying"><input id="trial" type="range" hidden><div id="choices" role="group" hidden></div></div>
+  <section id="words"><p id="text"></p></section>
+  <div id="course"><div id="progress" aria-hidden="true"></div><span id="time"></span></div>
+  <footer>
+    <button id="back" type="button" aria-label="{{back}}" title="{{back}}"></button>
+    <button id="pause" type="button" title="{{pauseHint}}"></button>
+    <button id="next" type="button" aria-label="{{next}}" title="{{next}}"></button>
+    <form id="ask" hidden><input id="question" autocomplete="off" maxlength="500" placeholder="{{invite}}" aria-label="{{question}}"><button id="mic" type="button"></button></form>
+    <p id="no-session" hidden>{{noSession}}</p>
+    <button id="speed" type="button" title="{{speed}}"></button>
+    <button id="sound" type="button" title="{{soundHint}}"></button>
+    <button id="voice" type="button"></button>
+  </footer>
+</main>
+<aside id="panel" hidden></aside>
+<div id="intro">
+  <h1>{{title}}</h1>
+  <p id="subtitle">{{subtitle}}</p>
+  <p class="own-material">{{fromOwnMaterial}}</p>
+  <div id="ways">
+    <button id="start" type="button"><b>{{whole}}</b><span></span></button>
+    <button id="start-short" type="button"><b>{{short}}</b><span></span></button>
+  </div>
+</div>
+<script id="tour" type="application/json">{{TOLD}}</script>
+<script id="scenes">{{SCENES}}</script>
+<!-- When a scene has broken, the browser has said so, and there is nothing to show. -->
+<script>if (globalThis.unfoldlyScenes) { {{PLAYER}} }</script>
+</body>
+</html>

@@ -9,6 +9,13 @@ export function runScenesOf(newerPage) {
   return Boolean(globalThis.unfoldlyScenes);
 }
 
+/** Reads a tour from a page whose scenes have run. Each scene comes with its `drawing`. */
+export function readTour(page) {
+  const { scenes: drawings } = globalThis.unfoldlyScenes;
+  const { chapters, ...tour } = JSON.parse(page.getElementById("tour").textContent);
+  return { ...tour, chapters: chapters.map((chapter) => ({ ...chapter, scenes: chapter.scenes.map((scene) => ({ ...scene, drawing: drawings[scene.scene] })) })) };
+}
+
 /** Reads the overview with its chapters from a page whose scenes have run. Each comes with its own scene. */
 export function readOverview(page) {
   const { scenes } = globalThis.unfoldlyScenes;

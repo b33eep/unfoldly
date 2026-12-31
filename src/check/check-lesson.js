@@ -1,48 +1,27 @@
-// Says whether a lesson is good enough to show, and names each problem with its place.
+// Says whether a lesson or a tour is good enough to show, and names each problem with its place.
 import { join } from "node:path";
+import { buildLesson } from "../build/build-lesson.js";
 import { chaptersToLookAt, loadChapters, problemsOfChapters } from "../chapters.js";
 import { loadLesson } from "../lesson.js";
-import { splitSentences } from "../live/beats.js";
-import { doubtfulAbbreviations, unexplainedAbbreviations } from "./abbreviations.js";
-import { claimsWithoutSource, doubtfulClaims, inventedWithoutNote, unknownSources } from "./claims.js";
+import { isFromOwnMaterial } from "../own-material.js";
+import { isTour } from "../tour.js";
+import { checkTour } from "./check-tour.js";
+import { judge } from "./judge.js";
 import { lookInChrome } from "./look-in-chrome.js";
-import { brokenScene, cutOffPictures, notInScene, samePictures } from "./pictures.js";
-import { placedBeats } from "./tellings.js";
+import { problemsOfOwnMaterial } from "./own-material.js";
+import { unreadableSentences } from "./sentences.js";
+import { replaceOverviewOfTour } from "./sheets.js";
 import { textsOfLesson } from "./texts-of-lesson.js";
-import { misplacedTrials, trialsOutOfRange, trialsToJudge, trialsWithoutEffect, trialsWithoutQuestion, unreadableTrials } from "./trials.js";
+import { unreadableTrials } from "./trials.js";
 
 const USUALLY_MOST_STEPS = 7;
 const USUALLY_MOST_CHAPTERS = 5;
-const MOST_WORDS = 25;
-const WORDS_TO_RECOGNIZE = 6;
-
-const unknownFocus = ({ lesson }) => placedBeats(lesson).flatMap(({ focus, place }) =>
-  (focus ?? []).filter((part) => !Object.hasOwn(lesson.parts, part))
-    .map((part) => ({ place, message: `focus names "${part}", which is not one of the parts.` })));
-
-const unknownControls = ({ lesson }) => [{ show: lesson.start, place: "start" }, ...placedBeats(lesson)].flatMap(({ show, try: trial, place }) =>
-  [...Object.keys(show ?? {}).map((control) => ({ control, by: "show sets" })), ...(trial ? [{ control: trial.control, by: "try names" }] : [])]
-    .filter(({ control }) => !Object.hasOwn(lesson.controls, control))
-    .map(({ control, by }) => ({ place, message: `${by} "${control}", which is not one of the controls.` })));
 
 const unusuallyManySteps = ({ lesson: { steps } }) => (steps.length > USUALLY_MOST_STEPS
   ? [{ place: "steps", message: `There are ${steps.length}, and usually ${USUALLY_MOST_STEPS} are the most. Is the picture still calm at the end, and does each step belong to the same topic?` }] : []);
 
 const unusuallyManyChapters = ({ lesson: { deeper } }) => (deeper.length > USUALLY_MOST_CHAPTERS
   ? [{ place: "chapters", message: `There are ${deeper.length}, and usually ${USUALLY_MOST_CHAPTERS} are the most. Is each of them needed?` }] : []);
-
-const wordsIn = (sentence) => sentence.split(" ").filter((word) => /[\p{L}\p{N}]/u.test(word));
-
-const longSentences = ({ lesson, language }) => placedBeats(lesson).flatMap(({ text, place }) =>
-  splitSentences(text, language).map(wordsIn).filter((words) => words.length > MOST_WORDS)
-    .map((words) => ({ place, message: `The sentence has ${words.length} words, ${MOST_WORDS} are the most: "${words.slice(0, WORDS_TO_RECOGNIZE).join(" ")} …"` })));
-
-const isSource = ({ title, url }) => Boolean(title) && /^https?:$/.test(URL.parse(url)?.protocol);
-
-function missingSources({ lesson: { sources } }) {
-  if (!sources.length) return [{ place: "sources", message: "There are none." }];
-  return sources.flatMap((source, i) => (isSource(source) ? [] : [{ place: `source ${i + 1}`, message: "It needs a title and a web address." }]));
-}
 
 /** Without these no rule can read the lesson. */
 function unreadable(lesson) {
@@ -58,50 +37,55 @@ function unreadable(lesson) {
   return [
     ...(isText(lesson.id) ? [] : [{ place: "id", message: "There is none." }]),
     ...(isText(lesson.title) ? [] : [{ place: "title", message: "There is none." }]),
-    ...placedBeats(lesson).flatMap(({ text, focus, place }) => [
-      ...(isText(text) ? [] : [{ place, message: "It has no text." }]),
-      ...(focus === undefined || focus === null || Array.isArray(focus) ? [] : [{ place, message: "focus has to be a list of parts." }]),
-    ]),
+    ...unreadableSentences(lesson),
     ...unreadableTrials(lesson),
   ];
 }
 
-const RULES = [
-  unknownFocus, unknownControls, longSentences, missingSources, unknownSources, unexplainedAbbreviations, claimsWithoutSource,
-  inventedWithoutNote, misplacedTrials, trialsWithoutQuestion, trialsOutOfRange, brokenScene, notInScene, samePictures, trialsWithoutEffect, cutOffPictures,
-];
-const QUESTIONS = [unusuallyManySteps, unusuallyManyChapters, doubtfulClaims, doubtfulAbbreviations, trialsToJudge];
-
-async function checkAlone(lessonFile, { lesson, language }, { outFolder, look }) {
+/** Looks at one lesson of a page. `isOwnMaterial` says whether anything in that page is from material of one's own. */
+async function checkAlone(lessonFile, { lesson, language }, { outFolder, look, isOwnMaterial }) {
   const gaps = unreadable(lesson);
   if (gaps.length) return { problems: gaps, questions: [], pictures: [] };
 
-  const seen = await look(lessonFile, { picturesFolder: join(outFolder, `${lesson.id}.${language.code}.pictures`) });
-  const material = { lesson, language, texts: textsOfLesson(lesson, seen.textsInPictures), ...seen };
-  const ask = (rules) => rules.flatMap((rule) => rule(material));
-  return { problems: ask(RULES), questions: ask(QUESTIONS), pictures: seen.pictures };
+  // The questions of the chapters take room from the picture. A chapter whose scene breaks must not hide this lesson.
+  const page = (options) => buildLesson(lessonFile, { ...options, onlyListsChapters: true });
+  const seen = await look(lesson, { pages: [page], picturesFolder: join(outFolder, `${lesson.id}.${language.code}.pictures`) });
+  return judge({ lesson: { ...lesson, isFromOwnMaterial: isOwnMaterial }, language, texts: textsOfLesson(lesson, seen.textsInPictures), ...seen }, [unusuallyManySteps, unusuallyManyChapters]);
 }
 
-/**
- * Checks a lesson and every chapter it names. Returns the `problems` with their places, the `questions` only somebody who reads
- * the lesson can answer, and the files with `pictures`: every step and aside in dark, light and on a phone, and every sentence, in
- * a folder for each lesson. `look` opens a lesson in Chrome.
- */
-export async function checkLesson(lessonFile, { outFolder = "dist", look = lookInChrome } = {}) {
+/** Checks a lesson and every chapter it names. */
+async function checkWithChapters(lessonFile, { outFolder, look }) {
   const overview = await loadLesson(lessonFile);
   const chapters = await loadChapters(overview);
-  const own = await checkAlone(lessonFile, overview, { outFolder, look });
+  const lessons = [overview, ...chapters.filter(({ reason }) => !reason)].map(({ lesson }) => lesson);
+  const options = { outFolder, look, isOwnMaterial: isFromOwnMaterial(lessons) };
+  const own = await checkAlone(lessonFile, overview, options);
+
+  const ownMaterial = problemsOfOwnMaterial({
+    saysSo: lessons.some((lesson) => lesson.isFromOwnMaterial), sources: lessons.flatMap(({ sources }) => sources),
+    place: "isFromOwnMaterial", isIncomplete: chapters.some(({ reason }) => reason),
+  });
 
   const inside = [];
   // One after the other: each look takes several tabs of Chrome.
   for (const chapter of chaptersToLookAt(overview, chapters)) {
     const withChapter = (found) => found.map(({ place, message }) => ({ place: `${chapter.place}, ${place}`, message }));
-    const { problems, questions, pictures } = await checkAlone(chapter.file, chapter, { outFolder, look });
+    const { problems, questions, pictures } = await checkAlone(chapter.file, chapter, options);
     inside.push({ problems: withChapter(problems), questions: withChapter(questions), pictures });
   }
   return {
-    problems: [...own.problems, ...problemsOfChapters(overview, chapters), ...inside.flatMap(({ problems }) => problems)],
+    problems: [...own.problems, ...ownMaterial, ...problemsOfChapters(overview, chapters), ...inside.flatMap(({ problems }) => problems)],
     questions: [...own.questions, ...inside.flatMap(({ questions }) => questions)],
     pictures: [...own.pictures, ...inside.flatMap(({ pictures }) => pictures)],
   };
+}
+
+/**
+ * Checks a lesson with its chapters, or a tour. Returns the `problems` with their places, the `questions` only somebody who reads
+ * it can answer, and the files with `pictures`: every step, aside or scene in dark, light and on a phone, and every sentence, in
+ * a folder for each lesson and each chapter of a tour. With `onlyChapter`, the id of one, nothing else of a tour is looked at. `look` opens a page in Chrome, and `compare` puts the scenes of a whole tour on sheets there.
+ */
+export async function checkLesson(lessonFile, { outFolder = "dist", onlyChapter, look = lookInChrome, compare = replaceOverviewOfTour } = {}) {
+  if (await isTour(lessonFile)) return checkTour(lessonFile, { outFolder, onlyChapter, look, compare });
+  return checkWithChapters(lessonFile, { outFolder, look });
 }

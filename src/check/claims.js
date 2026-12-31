@@ -1,4 +1,5 @@
-// Finds numbers that somebody could want to look up.
+// Finds numbers that somebody could want to look up, and looks at the sources for them.
+import { isOwnFile } from "../own-material.js";
 import { withoutNames } from "./names.js";
 
 // A digit inside a name, such as in CO2, EQ-07 or 3D, is no amount. In "mid-1980s" it is one.
@@ -76,10 +77,20 @@ export function doubtfulClaims(material) {
 }
 
 export function unknownSources({ lesson, texts }) {
-  const named = [...texts, { source: lesson.pictureSource, place: "pictureSource" }];
-  return named.filter(({ source }) => source && !isKnownSource(source, lesson)).map(({ source, place }) => ({ place, message: `"${source}" is not the title of one of the sources.` }));
+  const named = [...texts, { source: lesson.pictureSource, place: "pictureSource" }].filter(({ source }) => source && !isKnownSource(source, lesson));
+  // Every text in the picture of a scene has the same one.
+  return Map.groupBy(named, ({ source, place }) => JSON.stringify([source, place])).values().map(([first]) => first).toArray().map(({ source, place }) => ({ place, message: `"${source}" is not the title of one of the sources.` }));
 }
 
 export function inventedWithoutNote({ lesson: { invented, note } }) {
   return invented.length && !note ? [{ place: "note", message: "It has to say what is invented in this lesson." }] : [];
+}
+
+const isWebAddress = ({ url }) => /^https?:$/.test(URL.parse(url)?.protocol);
+const isSource = (source) => Boolean(source.title) && (isOwnFile(source) || isWebAddress(source));
+
+export function missingSources({ lesson: { sources, scenes } }) {
+  // A chapter of a tour can live from what the others have a source for.
+  if (!sources.length && !scenes) return [{ place: "sources", message: "There are none." }];
+  return sources.flatMap((source, i) => (isSource(source) ? [] : [{ place: `source ${i + 1}`, message: "It needs a title, and a web address as url or the name of a file as file." }]));
 }

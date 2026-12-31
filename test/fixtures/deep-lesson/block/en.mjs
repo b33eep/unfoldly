@@ -9,7 +9,7 @@ export default {
   controls: { near: "1 shows the block from close by" },
   steps: [
     [{ text: "This is the block." }],
-    [{ text: "The stick turns on it.", show: { near: 1 } }],
+    [{ text: "The stick turns on it.", show: { near: 1 }, source: "A book about blocks" }],
   ],
   asides: [{ question: "Is it heavy?", beats: [{ text: "No.", show: { near: 0 } }] }],
   sources: [{ title: "A book about blocks", url: "https://example.org/blocks" }],
